@@ -12,7 +12,7 @@ repository; excerpts here have home paths shortened to `~`.
 | Game executable | `Contents/MacOS/Deus Ex Human Revolution - Directors Cut`, i386 only |
 | Executable SHA-256 | `629e708756a66e0964ca988dcf587d3eafe02452743eb39d41f28fa24dfe6eca` |
 | Bundled libraries | `Contents/Resources/libfmodex.dylib`, `Contents/Resources/libsteam_api.dylib`, `Contents/Frameworks/QuincyKit.framework` |
-| mac32 | fork `master` at `dcfed5b` (equal to upstream `v0.1`) |
+| mac32 | fork `master`; the baseline is `dcfed5b` (equal to upstream `v0.1`) |
 | Host build | Xcode 27.2 (27B52), macOS 27.2 SDK. Builds without warnings. |
 | Guest libraries | Prebuilt, from the upstream `v0.1` release zip (checksum verified). Temporary: see Toolchain. |
 
@@ -83,6 +83,46 @@ Steam was not in operation. The run stopped before the Steam check.
 Conclusion: the generic DiRT 3 changes (M2) move this game from "stops in an
 initializer" to "stops in sound setup". The first DXHR-specific gap is in OpenAL.
 
+## M2 and M3 progress (2026-12-10)
+
+Ten commits on the fork `master`, `ce8be55` to `bfbdfb3`. Each bridge commit has a
+test program in `tests/`. Where the code comes from the DiRT 3 launcher, the commit
+message gives credit.
+
+| Order | Stop in the game | Correction | Test |
+|---|---|---|---|
+| 1 | `_CFAllocatorCreate`, in a static initializer | Allocators with the callbacks of the program | `cf_allocator` |
+| 2 | `_CFStringFindWithOptions` | Range result as two 4-byte words | `cf_string_find` |
+| 3 | `_stat64` | The 10.5 names for the 64-bit-inode calls | `stat64` |
+| 4 | Jump to address 0 from `_GetProcessInformation`, a weak import that was absent | Process Manager record with the i386 layout | `process_info` |
+| 5 | `_alcIsExtensionPresent` | OpenAL queries, `alcGetProcAddress`, vector setters | `openal` |
+| 6 | `_dispatch_semaphore_create` | libdispatch functions, queues, groups, semaphores | `dispatch` |
+| 7 | `_CreateEvent` | Carbon events that the program makes are real | `carbon_events` |
+| 8 | `_HIObjectCreate` | HIObject subclasses with handlers in the program | `hiobject` |
+| 9 | `_FSGetCatalogInfo`, in `main` | File Manager record with the i386 layout | `fs_catalog` |
+| 10 | `_SecRequirementCreateWithString` | Code signing queries sent to the host | `code_signing` |
+
+State after these commits:
+
+- All static initializers complete. The game runs its `main` function.
+- Current stop: `_CRYPTO_set_mem_functions` (OpenSSL 0.9.8 `libcrypto`), called from `main`.
+- With all DiRT 3 startup patches and the OpenAL correction (experiment, not committed),
+  the game goes past `libcrypto` and stops at `_GetIndResource` (Resource Manager).
+  Thus the DiRT 3 `libcrypto` bridge is sufficient for that step.
+- **The test programs are written but not run.** They need the i386 linker of
+  Xcode 26.2. Each commit builds without warnings with Xcode 27.2, and the game
+  confirms each correction by its progress.
+
+Answers to open questions in the design document:
+
+- Question 3: yes. The game calls `SecRequirementCreateWithString`, `SecCodeCopySelf`
+  and `SecCodeCheckValidity` in `main`. With the calls sent to the host (the answer is
+  about the mac32 process), the game continues. The effect of a failed check later in
+  the game is not known.
+- The executable has 94 weak imports that mac32 does not have (OpenGL 3 functions,
+  CoreText, OpenCL, printing). mac32 binds them to 0. `mac32 check` does not count
+  them. A call to one of them is a jump to address 0.
+
 ## Checkpoints
 
 Record one row for each fork commit that changes behavior.
@@ -90,3 +130,4 @@ Record one row for each fork commit that changes behavior.
 | mac32 commit | Options window | Main menu | New game | First mission complete | Save | Quit | Load after relaunch |
 |---|---|---|---|---|---|---|---|
 | `dcfed5b` (upstream) | No. Stops in a static initializer (`_CFAllocatorCreate`). | No | No | No | No | No | No |
+| `bfbdfb3` | No. All initializers complete; stops in `main` at OpenSSL `libcrypto` (`_CRYPTO_set_mem_functions`). | No | No | No | No | No | No |
