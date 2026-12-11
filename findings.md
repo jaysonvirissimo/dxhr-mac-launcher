@@ -241,8 +241,8 @@ Open problems and notes:
 
 ## M4: gameplay (2026-12-10 and 2026-12-11, in progress)
 
-14 commits on the fork `master`, `b63f401` to `4facff8` (pushed). Rows 1 to 7 fill
-gaps found in the import list before play (plan step 1); rows 8 to 14 are stops and
+15 commits on the fork `master`, `b63f401` to `c066d7c` (pushed). Rows 1 to 7 fill
+gaps found in the import list before play (plan step 1); rows 8 to 15 are stops and
 faults seen while playing.
 
 | Order | Commit | Stop in the game | Correction | Test |
@@ -261,10 +261,11 @@ faults seen while playing.
 | 12 | `8779f77` | Crash after the switch (property of a disposed window) | A disposed window stays allocated; calls with its handle fail | `disposed_window` |
 | 13 | `5dcf399` | Display options offer only 800x600 | The printf family prints `%@` (the object's description); the game joins its mode names with it | `printf_object` |
 | 14 | `4facff8` | Hover and clicks land beside the item | Cocoa move, resize and key-window notifications become `kEventWindowBoundsChanged`, `kEventWindowActivated` and `kEventWindowDeactivated` for the window's Carbon handlers | `carbon_window_events` |
+| 15 | `c066d7c` | No keys or clicks when the game starts in fullscreen | The windows made for Carbon can become key and main without a title bar | `carbon_window_key` |
 
-`make test` passes (self-test and 66 test programs). Each new test fails with the
-upstream engine. `carbon_input`, `ofstream_layout`, `disposed_window`, `printf_object`
-and `carbon_window_events` also fail on the commit before their fix. `tis_thread` and `screen_backing` pass before their fix
+`make test` passes (self-test and 67 test programs). Each new test fails with the
+upstream engine. `carbon_input`, `ofstream_layout`, `disposed_window`, `printf_object`,
+`carbon_window_events` and `carbon_window_key` also fail on the commit before their fix. `tis_thread` and `screen_backing` pass before their fix
 too, because the crash needs the game (a game thread under load, or a display mode
 change).
 
@@ -285,7 +286,9 @@ Results on 2026-12-11, on a 2560x1440 144 Hz display (main menu only, no new pla
   Fullscreen at 1920x1080 looks right (not stretched).
 - Pointer: from `4facff8` on, the item under the pointer highlights and takes the
   click, in windowed mode and in fullscreen. The keyboard works in both.
-- New game, save and load were not tried again with these two commits.
+- Fullscreen start: from `c066d7c` on, keys and clicks work when the game starts in
+  fullscreen, and a game can be started from there.
+- Save and load were not tried again with these three commits.
 
 Save files: in Steam Cloud's folder for the game,
 `~/Library/Application Support/Steam/userdata/<account id>/238010/remote/`
@@ -300,7 +303,7 @@ devices from mac32; the game works without them. Its Win32 layer keeps its own c
 of the window's rectangle and refreshes it on `kEventWindowBoundsChanged`; it turns
 pointer positions into window positions with that copy (see problem 2).
 
-Problems found in M4. 1 and 2 are solved; 3, 4 and 5 are open, and 5 is next:
+Problems found in M4. 1, 2 and 5 are solved; 3, 4 and 6 are open:
 
 1. **Resolution list holds only 800x600.** Solved by `5dcf399` (see the end of this item). The Display options offer 800x600 and
    nothing else, and a saved `ScreenW`/`ScreenH` of 1600x900 or 1920x1080 is replaced
@@ -417,25 +420,43 @@ Problems found in M4. 1 and 2 are solved; 3, 4 and 5 are open, and 5 is next:
 3. **Window returns small** when going back from fullscreen to windowed: a result of 1.
 4. **One hang during the intro movies** (first play run): `WinMain` waited in a
    movie-timing loop (`CMTimeCompare`, `CMTimeGetSeconds`). Not seen again.
-5. **No input when the game starts in fullscreen.** With `Fullscreen` = 1 saved, the
+5. **No input when the game starts in fullscreen.** Solved by `c066d7c` (see the end of this item). With `Fullscreen` = 1 saved, the
    game starts in fullscreen: the pointer highlights menu items, but clicks and keys do
    nothing (two runs on 2026-12-11, with and without `5dcf399`). Starting windowed and
    switching to fullscreen in the game works. The game is idle (0% CPU), not hung.
    Workaround: set `Fullscreen` and `FullScreen` to 0 in the preferences before the
-   launch. Not tried again with `4facff8`: that commit starts sending
-   `kEventWindowActivated`, and the game's handler for it sets the window's active flag
-   (`+0x2f0`, at `0xaa3fbd`), so it may change this. Check it first at the next launch.
+   launch. Still there with `4facff8` (third run, 2026-12-11): the pointer highlights the
+   right item, but clicks and keys do nothing. So the window events that commit sends
+   (`kEventWindowActivated` among them) do not cure it.
+   Cause found on 2026-12-11 (two logging runs, one started windowed, one fullscreen).
+   At a fullscreen start the game removes the window's title bar before it selects the
+   window, and a borderless `NSWindow` refuses key and main status. The log of the
+   fullscreen start shows no key window and no main window for the whole run: key events
+   come with no window and are dropped, no `kEventWindowActivated` is sent, and the
+   game's handler answers `eventNotHandledErr` (-9874) to every mouse-button event. At a
+   windowed start every key and button event goes to the game's window and is taken
+   (status 0). A switch to fullscreen inside the game works because the window is
+   already key when it loses its title bar.
+   Correction (`c066d7c`): the windows mac32 makes for Carbon are an `NSWindow`
+   subclass that can become key and main without a title bar. Test `carbon_window_key`:
+   fails with the engine before the change (status 2), passes after. `make test` passes
+   (self-test and 67 test programs).
+   Result in the game (2026-12-11, started in fullscreen at 1920x1080): keys and clicks
+   work at the main menu, and a game could be started. Quit was clean (exit status 0).
+6. **System cursor visible during play** (seen once, 2026-12-11, fullscreen): the system
+   pointer showed up and to the left of the game's reticle. Just before, the mouse had
+   been moved to another computer and back with a hardware switch, so the cause may be
+   the device reconnecting. Not investigated.
 
 Preferences at the end of the session (2026-12-11): `Fullscreen` = 1, `FullScreen` = 1,
-`ScreenW`/`ScreenH` and `FullscreenWidth`/`FullscreenHeight` = 1920x1080. The next
-launch therefore starts in fullscreen and shows whether problem 5 is still there; if
-it is, set the two fullscreen values to 0 and launch again.
+`ScreenW`/`ScreenH` and `FullscreenWidth`/`FullscreenHeight` = 1920x1080. A fullscreen
+start works with the correction for problem 5.
 
 Where the project stands (2026-12-11): M1 to M3 are done. M4 is in progress. The game
 starts, shows its menus at the display's resolutions, takes mouse and keyboard input,
 starts a new game, saves, quits and loads. Left for M4: complete the first mission
-(not yet tried), and problems 3 to 5 above. M5 (launcher) and M6 (upstream pull
-requests) are not started. The fork `master` is at `4facff8`.
+(not yet tried), and problems 3, 4 and 6 above. M5 (launcher) and M6 (upstream pull
+requests) are not started. The fork `master` is at `c066d7c`.
 
 ## Checkpoints
 
@@ -451,3 +472,4 @@ Record one row for each fork commit that changes behavior.
 | `8779f77` | Skipped (preference) | Yes (windowed and fullscreen, 800x600 only) | Yes | No | Yes | Yes | Yes |
 | `5dcf399` | Skipped (preference) | Yes (windowed and fullscreen, 1920x1080 chosen) | Not tested | No | Not tested | Yes | Not tested |
 | `4facff8` | Skipped (preference) | Yes (windowed and fullscreen at 1920x1080; hover and clicks land on the item) | Not tested | No | Not tested | Yes | Not tested |
+| `c066d7c` | Skipped (preference) | Yes (also when started in fullscreen: keys and clicks work) | Yes (started from a fullscreen start) | No | Not tested | Yes | Not tested |
