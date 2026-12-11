@@ -196,6 +196,8 @@ first stop after step 20 of the table above.
 | 40 | `36880c8` | NSArray nil in the movie player | Collections from counted lists of guest objects (`arrayWithObjects:count:`, ...) | `counted_objects` |
 | 41 | `66f6693` | `_CMTimeRangeMake` (movie player) | CoreMedia and CoreVideo for `AVAssetReader`: CMTime by value, sample buffers, pixel buffers copied to guest memory | `avmedia` |
 | 42 | `5019f32` | Objective-C return of `CMTimeRange` | Structs of fixed-width integers pass as they are | `objc_int_structs` |
+| `0362917` | Skipped (preference) | Yes (windowed) | **Yes** | No | **Yes** | **Yes** | **Yes** |
+| `8779f77` | Skipped (preference) | Yes (windowed and fullscreen, 800x600 only) | Yes | No | Yes | Yes | Yes |
 
 State after these commits: **the game shows its main menu** in a 1920x1080 window
 (seen on screen on 2026-12-10). `make test` passes (self-test and 51 test programs);
@@ -238,6 +240,82 @@ Open problems and notes:
   bundle on disk.
 - `DeusExHRDC.dll` is a PE file that holds resources only.
 - "CFBundle: no guest-callable function ptrace" shows in the log; the game continues.
+
+## M4: gameplay (2026-12-10, in progress)
+
+12 commits on the fork `master`, `b63f401` to `8779f77` (pushed). Rows 1 to 7 fill
+gaps found in the import list before play (plan step 1); rows 8 to 12 are stops seen
+while playing.
+
+| Order | Commit | Stop in the game | Correction | Test |
+|---|---|---|---|---|
+| 1 | `b63f401` | (import list) | Float class tests, `frexpf`, `nextafterf`, `localeconv_l`, `regfree`, `getprogname`, `ftime`, wide conversions and stdio, `sscanf_l`, `vfscanf`, `strftime_l`, `strnstr`, `_Exit` | `libc_m4` |
+| 2 | `8255e3c` | (import list) | Guest libc++ built with the Ryu float-to-text sources | `cxx_to_chars` |
+| 3 | `87b0f43` | (import list) | POSIX asynchronous I/O: i386 `aiocb` copied to a host one | `aio` |
+| 4 | `a4616ae` | (import list) | File Manager: FSSpec, refnum calls (16-bit on i386), `FSExchangeObjects`, `FSGetVolumeParms`, `FSSetCatalogInfo`, `truncate`, `chown` | `fs_spec` |
+| 5 | `c484ea3` | (import list) | AudioFile with the program's read callbacks (6 arguments, 64-bit position), ExtAudioFile, `AudioQueueGetPropertySize` | `ext_audio_file` |
+| 6 | `1161c24` | (import list) | bzip2 decompression with the i386 `bz_stream` | `bzip2` |
+| 7 | `fa8158e` | (import list) | Thread stack address and size, `TrackMouseLocationWithOptions`, TSM documents, `Delay`, CF notification observers, `CFPropertyListCreateWithData` | `runtime_m4` |
+| 8 | `8b00f61` | SIGILL in `TISCopyCurrentASCIICapableKeyboardLayoutInputSource` from the game thread | Text Input Sources and KL calls run on the main thread | `tis_thread` |
+| 9 | `648e554` | Menu highlights on hover but clicks do nothing | Cocoa mouse and key events are made into Carbon events and sent to the window target, then the application target; `GetEventParameter` gives `HIPoint` as floats and `WindowRef` | `carbon_input` |
+| 10 | `0362917` | SIGSEGV in `fflush` on quit | Guest `ofstream` in GCC's layout (filebuf at offset 8) | `ofstream_layout` |
+| 11 | `18851ed` | Crash switching to fullscreen (`convertRectToBacking:` to a freed `NSScreen`) | The screens shown to the program are kept alive across display changes | `screen_backing` |
+| 12 | `8779f77` | Crash after the switch (property of a disposed window) | A disposed window stays allocated; calls with its handle fail | `disposed_window` |
+
+`make test` passes (self-test and 64 test programs). Each new test fails with the
+upstream engine. `carbon_input`, `ofstream_layout` and `disposed_window` also fail on
+the commit before their fix. `tis_thread` and `screen_backing` pass before their fix
+too, because the crash needs the game (a game thread under load, or a display mode
+change).
+
+Results of play on 2026-12-10, on the M1 Mac with a 1920x1080 144 Hz display:
+
+- New game: **Yes**. The tutorial in the Sarif lab with Megan plays well, with some
+  frame drops. The in-game menu opens and closes.
+- Save: **Yes**, a manual save from the in-game menu.
+- Quit: **Yes** from `0362917` on (exit status 0). Before it the game crashed on quit.
+- Load after relaunch: **Yes**, the save loads in a new process.
+- First mission complete: not yet tried.
+- Fullscreen: switching to fullscreen and back works from `8779f77` on. The
+  "Failed to initialize Direct3D" message of M3 did not come back.
+
+Save files: in Steam Cloud's folder for the game,
+`~/Library/Application Support/Steam/userdata/<account id>/238010/remote/`
+(`saveindex`, `GAMER1_4`, `GAMEA1_4`). They are written before the quit.
+
+Input path: the game installs Carbon event handlers on its window (mouse, keyboard
+and text events) and on the application (application, window and mouse-wheel
+events). It reads the mouse position with `HIGetMousePosition` in screen-pixel space
+and window space, and then scales it with the display mode's point and pixel sizes
+(function at `0xb38da0`). Its IOHID matching (generic desktop pages 2 and 6) gets no
+devices from mac32; the game works without them.
+
+Open problems, in the order to take them up:
+
+1. **Resolution list holds only 800x600.** The Display options offer 800x600 and
+   nothing else, and a saved `ScreenW`/`ScreenH` of 1600x900 or 1920x1080 is replaced
+   by 800x600 at start. The game builds its list at `0xae5a80`: every mode from
+   `CGDisplayCopyAllDisplayModes`, kept when the encoding is 16 or 32 bits, the
+   refresh rate is within 0.4 Hz of the current mode's, and the size is at most the
+   current size times `backingScaleFactor` (at least 1024x768); mode details are
+   read at `0xae63b0`. A logging build shows the game reads all 71 modes, with
+   correct sizes, rates and the 32-bit encoding, and an i386 test of the same calls
+   keeps 1920x1080 at 144 Hz. So the cut is later: next, check the scale from
+   `[NSScreen backingScaleFactor]` through `objc_msgSend_fpret` (function
+   `0xaea6b0`) and the menu's use of the list (aspect ratio and refresh rate rows
+   show no value). The probe test is kept outside the repository.
+2. **Clicks land a little off.** Better in windowed mode at 1600x900, off again in
+   fullscreen at 800x600 (the game draws 800x600 stretched to the screen). Probably the
+   same cause as 1 or the scaling at `0xb38da0`; check after 1. The display is not
+   Retina, so it is not a 2x pixel factor.
+3. **Window returns small** when going back from fullscreen to windowed: a result of 1.
+4. **One hang during the intro movies** (first play run): `WinMain` waited in a
+   movie-timing loop (`CMTimeCompare`, `CMTimeGetSeconds`). Not seen again.
+5. The last run (logging build) was stopped by hand before it reached the options
+   screen, so it does not show where the list is cut.
+
+Preferences at the end of the session: `Fullscreen` = 0, `FullScreen` = 0,
+`ScreenW` = 800, `ScreenH` = 600 (the game's own values after the fullscreen tries).
 
 ## Checkpoints
 
