@@ -26,11 +26,11 @@ This document is in the launcher repository. It is the design for the two reposi
 ## 2. Context
 
 - The game is a Feral Interactive port. The main program is `i386` only.
-- The game imports 1,843 symbols. A static comparison shows that mac32 has no bridge for approximately 600 of them.
+- The game imports 1,843 symbols. `mac32 check --all` shows that upstream mac32 has no bridge for 479 of them (refer to `findings.md`).
 - Some necessary libraries are fully absent from mac32: Carbon HIView controls, OpenSSL 0.9.8 `libcrypto`, `libbz2`, AVFoundation, GameKit, StoreKit, OpenCL, and asynchronous file I/O.
 - A source review of mac32 found no malicious code. mac32 has one author, one self-test, and no commits after 2026-10-12.
 - The DiRT 3 launcher runs a different Feral port on the same mac32 commit. It adds approximately 6,000 lines to mac32 as patch files, 16 small 32-bit test programs, and a Swift launcher. Its `PORTING-GUIDE.md` gives a procedure for this type of work.
-- Xcode 27.2 on the target machine cannot link 32-bit code. The mac32 guest libraries are 32-bit code.
+- Xcode 27.2 and Command Line Tools 27.0 on the target machine cannot link 32-bit code (`ld: linking for i386 is no longer supported`). The mac32 guest libraries and the test programs are 32-bit code. The 64-bit host engine builds with Xcode 27.2.
 
 ## 3. Goals and non-goals
 
@@ -79,7 +79,7 @@ The project uses four repositories. We write to two of them.
 | `jaysonvirissimo/mac32` | Runtime fork. All our runtime changes go here as commits, not patch files. | `~/Projects/mac32` | `master` at `dcfed5b`, equal to upstream |
 | `jaysonvirissimo/dxhr-mac-launcher` | Launcher application, build script, findings log, and this document. | `~/Projects/dxhr-mac-launcher` | `main` has the initial commit (`LICENSE`, `.gitignore`) |
 | `Shagulka/mac32` | Upstream. Read-only for us. It receives our pull requests. | None. It is the `upstream` remote of the fork clone. | `master` at `dcfed5b` (tag `v0.1`) |
-| `PipeKnight/dirt3-apple-silicon-launcher` | Reference project. Read-only for us. | None | `v0.8.0` |
+| `PipeKnight/dirt3-apple-silicon-launcher` | Reference project. Read-only for us. | `~/Projects/dirt3-apple-silicon-launcher` | `v0.8.0` |
 
 Relations between the repositories:
 
@@ -102,14 +102,15 @@ Rules for the fork:
 
 - Obey upstream `CONTRIBUTING.md`. Regenerate generated files with `tools/gen_api.py`. Do not edit them manually.
 - Keep each commit small and for one purpose.
-- Keep the fork `master` branch equal to upstream `master`. Do the work on topic branches.
-- Keep an `integration` branch that merges all topic branches. The launcher submodule points to this branch.
+- During development, commit directly to the fork `master` branch. The launcher submodule points to this branch.
+- Before M6, divide the commits into topic branches from upstream `master` for the pull requests. Small, single-purpose commits make this possible.
 - When a change comes from the DiRT 3 launcher, give credit to its author in the commit message. The two projects use GPL-3.0.
 
 ### 6.3 Toolchain
 
-- Install a second Xcode that has the macOS 26.2 SDK. The DiRT 3 porting guide uses this SDK.
-- Set `DEVELOPER_DIR` to that Xcode for each build. Do not change the system default.
+- Install Xcode 26.2 as `/Applications/Xcode-26.2.app`. The DiRT 3 launcher uses its macOS 26.2 SDK, and its linker can link `i386` code.
+- Set `DEVELOPER_DIR` to that Xcode for each mac32 build. Do not change the system default with `xcode-select`. Do not open that Xcode in Finder.
+- Until that Xcode is installed, use the guest libraries from the upstream `v0.1` release with a host engine built by Xcode 27.2.
 - Record the Xcode version, the SDK version, and the game executable SHA-256 in the findings log.
 
 ### 6.4 Work sequence for missing functions

@@ -1,0 +1,92 @@
+# Findings log
+
+Results of each step, newest section last. Raw launch logs are not kept in this
+repository; excerpts here have home paths shortened to `~`.
+
+## Environment (2026-12-10)
+
+| Item | Value |
+|---|---|
+| Machine | Mac Mini M1, macOS 26.7.3 (25G342), Rosetta 2 |
+| Game bundle | `com.feralinteractive.deusexhrdc`, version 1.0 (1.0), Steam build 235963 |
+| Game executable | `Contents/MacOS/Deus Ex Human Revolution - Directors Cut`, i386 only |
+| Executable SHA-256 | `629e708756a66e0964ca988dcf587d3eafe02452743eb39d41f28fa24dfe6eca` |
+| Bundled libraries | `Contents/Resources/libfmodex.dylib`, `Contents/Resources/libsteam_api.dylib`, `Contents/Frameworks/QuincyKit.framework` |
+| mac32 | fork `master` at `dcfed5b` (equal to upstream `v0.1`) |
+| Host build | Xcode 27.2 (27B52), macOS 27.2 SDK. Builds without warnings. |
+| Guest libraries | Prebuilt, from the upstream `v0.1` release zip (checksum verified). Temporary: see Toolchain. |
+
+## Toolchain
+
+- Xcode 27.2 (`ld-27106.1`) and Command Line Tools 27.0 (`ld-27037.1`) refuse to link
+  32-bit code: `ld: linking for i386 is no longer supported`. `-ld_classic` gives the
+  same result. The compiler still makes i386 object files.
+- The x86_64 host engine builds and links with Xcode 27.2.
+- The guest libraries and the test programs need an older Xcode. Xcode 26.2 is the
+  version the DiRT 3 launcher used. It is installed side by side as
+  `/Applications/Xcode-26.2.app` and used only through `DEVELOPER_DIR`.
+- Status: Xcode 26.2 is not installed yet. `mac32 selftest` passes with the Xcode 27.2
+  host build and the prebuilt guest libraries.
+
+## M1 baseline
+
+### Imports
+
+- The executable imports 1,843 symbols.
+- Upstream mac32 has no bridge for 479 of them: [`baseline/check-all-upstream.txt`](baseline/check-all-upstream.txt).
+- With the DiRT 3 launcher `v0.8.0` patches `mac32-feral-entrypoint` and
+  `mac32-startup-memory` applied to a throwaway copy, 301 remain:
+  [`baseline/check-all-with-dirt3-patches.txt`](baseline/check-all-with-dirt3-patches.txt).
+
+Largest groups in the upstream gap (approximate, by name prefix): Carbon controls,
+windows and events (about 150), CoreFoundation (45), HIView (43), IOKit HID (18),
+File Manager (18), Apple Events (15), libdispatch (12), CoreMedia (12), OpenSSL
+`libcrypto` (5), `aio_*` (5), `libbz2` (3).
+
+### First launch, upstream mac32
+
+Command: `SteamAppId=238010 SteamGameId=238010 mac32 run -v --log <file> <game .app>`.
+Steam was not in operation. The run stopped before the Steam check.
+
+- All libraries load. Static initializers of the main executable start.
+- Stop: an initializer calls a function that has no bridge.
+
+```
+[mac32] guest called unimplemented function _CFAllocatorCreate
+  called from 00b1930e Deus Ex Human Revolution - Directors Cut`__mh_execute_header+0xb1830e
+  #0 00b1adb3 Deus Ex Human Revolution - Directors Cut`__mh_execute_header+0xb19db3
+  #1 00b2053c Deus Ex Human Revolution - Directors Cut`__mh_execute_header+0xb1f53c
+  #2 00a8404b Deus Ex Human Revolution - Directors Cut`__mh_execute_header+0xa8304b
+  #3 00a83ab3 Deus Ex Human Revolution - Directors Cut`__mh_execute_header+0xa82ab3
+  #4 0005e1e6 Deus Ex Human Revolution - Directors Cut`__mh_execute_header+0x5d1e6
+  #5 0005e3a2 Deus Ex Human Revolution - Directors Cut`__mh_execute_header+0x5d3a2
+[mac32] fatal: unimplemented: _CFAllocatorCreate
+```
+
+- The log shows no CPU feature that Rosetta rejects. The decision point in SDD
+  section 11 does not apply at this stage.
+
+### First launch, with the DiRT 3 patches (experiment, not committed)
+
+- All static initializers complete. The Objective-C classes of the game are registered.
+  `NSApp` exists. The game reaches its own startup code.
+- GameKit, StoreKit and ScriptingBridge classes are reported "not found". The game
+  continues.
+- Stop:
+
+```
+[mac32] guest called unimplemented function _alcIsExtensionPresent
+  called from 00b0d66e Deus Ex Human Revolution - Directors Cut`__mh_execute_header+0xb0c66e
+[mac32] fatal: unimplemented: _alcIsExtensionPresent
+```
+
+Conclusion: the generic DiRT 3 changes (M2) move this game from "stops in an
+initializer" to "stops in sound setup". The first DXHR-specific gap is in OpenAL.
+
+## Checkpoints
+
+Record one row for each fork commit that changes behavior.
+
+| mac32 commit | Options window | Main menu | New game | First mission complete | Save | Quit | Load after relaunch |
+|---|---|---|---|---|---|---|---|
+| `dcfed5b` (upstream) | No. Stops in a static initializer (`_CFAllocatorCreate`). | No | No | No | No | No | No |
