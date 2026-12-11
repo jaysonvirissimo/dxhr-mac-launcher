@@ -89,7 +89,7 @@ initializer" to "stops in sound setup". The first DXHR-specific gap is in OpenAL
 
 ## M2 and M3 progress (2026-12-10)
 
-Ten commits on the fork `master`, `ce8be55` to `6abe74f`. Each bridge commit has a
+Twenty commits on the fork `master`, `ce8be55` to `6eda2f9`. Each bridge commit has a
 test program in `tests/`. Where the code comes from the DiRT 3 launcher, the commit
 message gives credit.
 
@@ -105,17 +105,37 @@ message gives credit.
 | 8 | `_HIObjectCreate` | HIObject subclasses with handlers in the program | `hiobject` |
 | 9 | `_FSGetCatalogInfo`, in `main` | File Manager record with the i386 layout | `fs_catalog` |
 | 10 | `_SecRequirementCreateWithString` | Code signing queries sent to the host | `code_signing` |
+| 11 | `_CRYPTO_set_mem_functions` | OpenSSL 0.9.8 `libcrypto` calls on the system `libcrypto` | `legacy_crypto` |
+| 12 | `_FindFolder` | Sent to the host | `find_folder` |
+| 13 | `_GetIndResource` | No resource fork: no resource found | `resources` |
+| 14 | `_pthread_main_np` | Sent to the host | `pthread_main` |
+| 15 | `_NSApplicationLoad` | Sent to the host, with `NSBeep` and `NSTemporaryDirectory` | `appkit_functions` |
+| 16 | `_LSCopyDisplayNameForURL` | Name through a 4-byte pointer | `launch_services` |
+| 17 | `_CFHTTPMessageCreateRequest` | CoreFoundation streams, timers and HTTP messages with program callbacks | `cf_streams` |
+| 18 | `_CFBundleGetFunctionPointerForName` | The bridge for a system function, not its 64-bit address | `cf_bundle_function` |
+| 19 | No stop. The main thread used 100% of a CPU core and showed no window. | `ReceiveNextEvent` runs the run loop while it waits | `receive_next_event` |
+| 20 | `_CFXMLNodeGetInfoPtr` | CFXML node info with the i386 layout | `cf_xml` |
 
 State after these commits:
 
-- All static initializers complete. The game runs its `main` function.
-- Current stop: `_CRYPTO_set_mem_functions` (OpenSSL 0.9.8 `libcrypto`), called from `main`.
-- With all DiRT 3 startup patches and the OpenAL correction (experiment, not committed),
-  the game goes past `libcrypto` and stops at `_GetIndResource` (Resource Manager).
-  Thus the DiRT 3 `libcrypto` bridge is sufficient for that step.
-- `make test` is successful with a clean build from source (self-test and 11 test
-  programs). Each of the 10 bridge tests fails with the upstream `v0.1` engine at the
-  function that it tests, and passes with the fork.
+- All static initializers complete. The game runs its `main` function, does its
+  signature check, its start-up network request and its XML configuration.
+- Current stop: `_GetNewMBar` (Carbon Menu Manager), called from `main`. This is the
+  start of the Carbon user interface code. The next calls there are `SetMenuBar` and
+  `DeleteMenu`.
+- `mac32 check --all` now shows 398 imports that are not covered (479 at the baseline).
+- From step 13, the work is past the point that the DiRT 3 startup patches reach with
+  this game.
+- `make test` is successful with a clean build from source (self-test and 21 test
+  programs). Each of the first 10 bridge tests fails with the upstream `v0.1` engine at
+  the function that it tests, and passes with the fork.
+
+Notes on step 19: the game opens an HTTP stream on the main run loop, with a timer for
+the timeout, and then waits in a loop of `ReceiveNextEvent`, `sched_yield` and
+`GetCurrentEventTime`. The mac32 `ReceiveNextEvent` returned immediately and did not
+run the run loop, thus the stream and the timer did not operate. The correction gives
+no Carbon events to the program, but it runs the run loop for the time of the wait
+(0.25 s maximum).
 
 Answers to open questions in the design document:
 
@@ -135,3 +155,4 @@ Record one row for each fork commit that changes behavior.
 |---|---|---|---|---|---|---|---|
 | `dcfed5b` (upstream) | No. Stops in a static initializer (`_CFAllocatorCreate`). | No | No | No | No | No | No |
 | `6abe74f` | No. All initializers complete; stops in `main` at OpenSSL `libcrypto` (`_CRYPTO_set_mem_functions`). | No | No | No | No | No | No |
+| `6eda2f9` | No. Stops in `main` at the Carbon menu bar (`_GetNewMBar`), before a window. | No | No | No | No | No | No |
