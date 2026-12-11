@@ -198,6 +198,7 @@ first stop after step 20 of the table above.
 | 42 | `5019f32` | Objective-C return of `CMTimeRange` | Structs of fixed-width integers pass as they are | `objc_int_structs` |
 | `0362917` | Skipped (preference) | Yes (windowed) | **Yes** | No | **Yes** | **Yes** | **Yes** |
 | `8779f77` | Skipped (preference) | Yes (windowed and fullscreen, 800x600 only) | Yes | No | Yes | Yes | Yes |
+| `5dcf399` | Skipped (preference) | Yes (windowed and fullscreen, 1920x1080 chosen) | Not tested | No | Not tested | Yes | Not tested |
 
 State after these commits: **the game shows its main menu** in a 1920x1080 window
 (seen on screen on 2026-12-10). `make test` passes (self-test and 51 test programs);
@@ -292,7 +293,7 @@ devices from mac32; the game works without them.
 
 Open problems, in the order to take them up:
 
-1. **Resolution list holds only 800x600.** The Display options offer 800x600 and
+1. **Resolution list holds only 800x600.** Solved by `5dcf399` (see the end of this item). The Display options offer 800x600 and
    nothing else, and a saved `ScreenW`/`ScreenH` of 1600x900 or 1920x1080 is replaced
    by 800x600 at start. The game builds its list at `0xae5a80`: every mode from
    `CGDisplayCopyAllDisplayModes`, kept when the encoding is 16 or 32 bits, the
@@ -304,18 +305,98 @@ Open problems, in the order to take them up:
    `[NSScreen backingScaleFactor]` through `objc_msgSend_fpret` (function
    `0xaea6b0`) and the menu's use of the list (aspect ratio and refresh rate rows
    show no value). The probe test is kept outside the repository.
+   Static analysis on 2026-12-11 (no game run). What the builder does, in order:
+   - The size cap is the current mode's size times a scale from `0xaea6b0`, at least
+     1024x768. `0xaea6b0` finds the `NSScreen` whose `NSScreenNumber` matches the
+     display, asks `respondsToSelector:` for `backingScaleFactor`, then calls it
+     through `objc_msgSend_fpret`. If either step fails, it returns 1.0, which still
+     gives a 1920x1080 cap. A scale of 0 or NaN would give a cap of 1024x768.
+   - Each kept mode gets a name. `0xae6b90` formats the localized string
+     `Startup:ResCaptionWidthHeight` (`"%d x %d"`) and appends
+     `Startup:ResCaptionRefreshRate` (`"%SHz"`). The value comes from
+     `X2Fix(rate) >> 8` and `Fix2X`. The lookup is
+     `CFBundleCopyLocalizedString(main bundle, key, "notfound", "Localizable")`.
+     The names go into a `std::set` that drops duplicates. Its comparator calls
+     `CFStringCompareWithOptions` with a `CFRange` passed by value. **If every name
+     came out the same ("notfound", empty, or the key itself), only the first mode
+     to pass the filter would be kept.** This would also explain the empty aspect
+     ratio and refresh rate rows.
+   - The string table is installed (`0xae5640`, from `0x5d38aa`) before the list is
+     first built (`0xae5680`, from `0x5d39d8`). Both happen at startup, before the
+     main menu.
+   - The consumers (`0x9c5180`, a D3D `EnumAdapterModes` equivalent, and
+     `0xae6ac0`) only filter by bits per pixel. The count at `+0x2c` is the vector's
+     length.
+   - An i386 probe of the host side (kept outside the repository), run under the
+     current engine, gets `"%d x %d"`, `"%SHz"` and `"Millions"` from the game
+     bundle, and correct ranged compares (1, -1, 0). The bridges for `X2Fix` and
+     `backingScaleFactor` already have passing tests.
+   - So each host call works on its own. The cut is in what the game gets at run
+     time: the scale, the names, or the current mode.
+
+   Logging run on 2026-12-11 (to the main menu, no play), on a different monitor:
+   2560x1440 at 144 Hz. The engine was a scratch build of `8779f77`; with `-t`, it
+   also logs the results and CFString arguments of traced calls.
+   - Current mode 2560x1440 at 144 Hz. `respondsToSelector:` YES,
+     `backingScaleFactor` 1.0. The scale is not the cause.
+   - All 69 modes are read correctly. 13 pass the game's filter (640x480 up to
+     2560x1440 at 144 Hz).
+   - `CFBundleCopyLocalizedString` gives `"%d x %d"` and `"%SHz"` (after
+     "notfound" from the `Localizable_Game` and `Game` tables, as designed).
+   - **No two mode names are ever compared through `CFStringCompareWithOptions`.**
+     The game's compare helper (`0xb1d120`) skips the call and returns "equal" when
+     both strings are empty or null. So the names are empty, and the
+     de-duplication set keeps one mode. **This is the cut.**
+   - Where a name is made: `0xb1f3e0` copies the format and calls Feral's formatter
+     `0xb1e570`. That formatter converts the format to UTF-8 (`0xb1dd40`, which uses
+     `CFStringGetBytes` with a NULL buffer to measure), calls `vsnprintf(NULL, 0)`
+     to size the output, then `vsnprintf` again. It makes the result with
+     `CFStringCreateWithBytes` (`0xb1ad40`). If the first `vsnprintf` returns a
+     negative count, the result is left empty.
+   - Checked and correct on their own (i386 probes): `CFStringGetBytes` with a NULL
+     buffer and a maximum of -1 (used = 7 for `"%d x %d"`, as on the host).
+     `gvformat` has no negative return for `%d`.
+
+   Second logging run on 2026-12-11 (`MAC32_FMTLOG=1`, which also logs each result):
+   the cause. Each name is made in parts: `"%d x %d"` gives `"800 x 600"` and
+   `"%SHz"` gives the refresh part. Both are correct. The parts are then joined with
+   `vsnprintf("%@%@", a, b)`, and mac32 gave `""` (count 0). mac32 printed `%@` only
+   for `NSLog` and `stringWithFormat:`. In the printf family it printed nothing, and
+   it did not take the argument. The game depends on `%@` there, so the 32-bit
+   macOS libc must print the object's description.
+
+   Correction (`5dcf399`): the printf family prints `%@`
+   as `[object description]` (`(null)` for nil), made in an autorelease pool of its
+   own (`describe_obj_printf` in `objc.m`). `gvformat_objc` with no object printer
+   now still takes the argument. Test `printf_object`: fails with the engine before
+   the change (status 2), passes after. `make test` passes (self-test and 65 test
+   programs).
+
+   Result in the game (2026-12-11, 2560x1440 144 Hz monitor, started windowed): the
+   Display options let the player choose 1920x1080, and fullscreen at 1920x1080 works
+   and looks right (not stretched). The game saved `ScreenW`/`ScreenH` and
+   `FullscreenWidth`/`FullscreenHeight` of 1920x1080. The keyboard works. Quit was
+   clean (exit status 0).
 2. **Clicks land a little off.** Better in windowed mode at 1600x900, off again in
-   fullscreen at 800x600 (the game draws 800x600 stretched to the screen). Probably the
-   same cause as 1 or the scaling at `0xb38da0`; check after 1. The display is not
-   Retina, so it is not a 2x pixel factor.
+   fullscreen at 800x600 (the game draws 800x600 stretched to the screen). The display is
+   not Retina, so it is not a 2x pixel factor. Still there after `5dcf399`, so not the
+   same cause as 1: in fullscreen at 1920x1080 on the 2560x1440 monitor, the item
+   highlighted is always the one *above* the pointer, so the game reads the pointer
+   too high (a vertical offset). Next, check the scaling at `0xb38da0` and the
+   window-space position from `HIGetMousePosition`.
 3. **Window returns small** when going back from fullscreen to windowed: a result of 1.
 4. **One hang during the intro movies** (first play run): `WinMain` waited in a
    movie-timing loop (`CMTimeCompare`, `CMTimeGetSeconds`). Not seen again.
-5. The last run (logging build) was stopped by hand before it reached the options
-   screen, so it does not show where the list is cut.
+5. **No input when the game starts in fullscreen.** With `Fullscreen` = 1 saved, the
+   game starts in fullscreen: the pointer highlights menu items, but clicks and keys do
+   nothing (two runs on 2026-12-11, with and without `5dcf399`). Starting windowed and
+   switching to fullscreen in the game works. The game is idle (0% CPU), not hung.
+   Workaround: set `Fullscreen` and `FullScreen` to 0 in the preferences before the
+   launch.
 
-Preferences at the end of the session: `Fullscreen` = 0, `FullScreen` = 0,
-`ScreenW` = 800, `ScreenH` = 600 (the game's own values after the fullscreen tries).
+Preferences at the end of the session (2026-12-11): `Fullscreen` = 1, `FullScreen` = 1,
+`ScreenW`/`ScreenH` and `FullscreenWidth`/`FullscreenHeight` = 1920x1080. Because of
+problem 5, set the two fullscreen values to 0 before the next launch.
 
 ## Checkpoints
 
