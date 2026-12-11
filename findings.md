@@ -472,4 +472,4 @@ Record one row for each fork commit that changes behavior.
 | `8779f77` | Skipped (preference) | Yes (windowed and fullscreen, 800x600 only) | Yes | No | Yes | Yes | Yes |
 | `5dcf399` | Skipped (preference) | Yes (windowed and fullscreen, 1920x1080 chosen) | Not tested | No | Not tested | Yes | Not tested |
 | `4facff8` | Skipped (preference) | Yes (windowed and fullscreen at 1920x1080; hover and clicks land on the item) | Not tested | No | Not tested | Yes | Not tested |
-| `c066d7c` | Skipped (preference) | Yes (also when started in fullscreen: keys and clicks work) | Yes (started from a fullscreen start) | No | Not tested | Yes | Not tested |
+| `c066d7c` | Skipped (preference) | Yes (also when started in fullscreen: keys and clicks work) | Play started from a fullscreen start (new game or a saved one: not noted) | No | Not tested | Yes | Not tested |
