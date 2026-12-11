@@ -473,3 +473,81 @@ Record one row for each fork commit that changes behavior.
 | `5dcf399` | Skipped (preference) | Yes (windowed and fullscreen, 1920x1080 chosen) | Not tested | No | Not tested | Yes | Not tested |
 | `4facff8` | Skipped (preference) | Yes (windowed and fullscreen at 1920x1080; hover and clicks land on the item) | Not tested | No | Not tested | Yes | Not tested |
 | `c066d7c` | Skipped (preference) | Yes (also when started in fullscreen: keys and clicks work) | Play started from a fullscreen start (new game or a saved one: not noted) | No | Not tested | Yes | Not tested |
+
+## How to pick this up (written 2026-12-11)
+
+### State
+
+- M0 to M3 are done. M4 is in progress; M5 and M6 are not started.
+- The fork `master` is at `c066d7c`, pushed. `make test` passes (self-test and 67 test
+  programs). The fork's `Mac32.app` is built from that commit.
+- The game starts windowed or in fullscreen, lists the display's resolutions, takes
+  keys and clicks in both modes, starts a new game, saves, quits and loads.
+- The game's preferences have `Fullscreen` = 1 and 1920x1080. Backups of earlier
+  preferences are next to the file (`Preferences Data.before-windowed-2026-12-11`,
+  `Preferences Data.before-geomlog-2026-12-11`).
+
+### What to do next, in order
+
+1. Play the first mission to its end (the M4 result), then save, quit and load again
+   with `c066d7c`. Record a checkpoint row.
+2. Problem 6, the system cursor during play. First find out when it shows: play without
+   the mouse switch, then move the mouse away and back with the switch. If the switch
+   causes it, look at how the game hides the pointer (`CGDisplayHideCursor`,
+   `CGAssociateMouseAndMouseCursorPosition`, its `NSCursor` at `0xc6ba00`) and what
+   macOS does when a pointing device reconnects.
+3. Problem 3, the window returns small after fullscreen. The geometry log of a switch
+   back to windowed will show the frames; the game makes a new window for each mode
+   (second `make_window` in the log).
+4. Problem 4, the intro-movie hang, only if it comes back.
+5. M5 (launcher), then M6 (topic branches and upstream pull requests).
+
+### Build and run
+
+- Build and test the fork: `DEVELOPER_DIR=/Applications/Xcode-26.2.app/Contents/Developer make test`
+  in `~/Projects/mac32` (`make app` for the engine only). Do not build the fork while
+  the game runs from it.
+- Steam must be running (`open -a Steam`).
+- Run, from `~/Projects/mac32`:
+  `MAC32_ENGINE="$PWD/Mac32.app/Contents/MacOS/mac32" SteamAppId=238010 SteamGameId=238010 bin/mac32 run -v --log <file> "<game .app>"`.
+  The game is at
+  `~/Library/Application Support/Steam/steamapps/common/Deus Ex Human Revolution Director's Cut/Deus Ex Human Revolution - Directors Cut.app`.
+- Preferences (XML): `~/Library/Application Support/Feral Interactive/Deus Ex Human Revolution - Directors Cut/Preferences Data`.
+  The start mode is the pair `Fullscreen` and `FullScreen`; the size is `ScreenW`/`ScreenH`
+  and `FullscreenWidth`/`FullscreenHeight`.
+- A run with dead input cannot be quit from the menu: stop the `mac32` processes that
+  the launch started (the wrapper shell and the engine).
+
+### How the two input faults were found
+
+The same method should work for the open problems.
+
+1. Read the game's code first. `tools/disasm-function.rb` prints one function with the
+   names of the system calls in it, from a saved disassembly of the game binary (i386
+   only; `objdump -d --no-show-raw-insn` and `otool -Iv`). `otool -ov` lists the
+   Objective-C classes and selectors.
+2. When reading does not settle it, measure. Clone the fork to a scratch folder, apply
+   `tools/log-window-geometry.rb` (and `tools/log-input-routing.rb` for input), build
+   there, and run the game with `MAC32_ENGINE` set to the scratch engine and
+   `MAC32_GEOMLOG=1`. The fork itself stays clean. Both scripts applied to `c066d7c`
+   without change. Other switches of the engine: `--trace a,b` (prints traced calls)
+   and `MAC32_FMTLOG=1` (prints `printf` formats and results).
+3. Compare a run that works with a run that does not (windowed start against fullscreen
+   start found problem 5).
+4. `tools/fullscreen-probe.m` is a native Cocoa program that prints window geometry
+   before and during native fullscreen (`clang -fobjc-arc -framework Cocoa`). It showed
+   that a non-resizable window keeps its size in fullscreen on macOS 26.
+5. Write the correction in the fork with a test in `tests/` that fails on the engine
+   before the change. Try it in the game before the commit.
+
+### The game's window and input code, as far as it is known
+
+- Win32 layer ("DOZE"): window events at `0xaa3f80` (activated 5, deactivated 6, bounds
+  changing 26, bounds changed 27), mouse events at `0xaa40f0`, keys at `0xaa4b60`. The
+  window object holds its rectangle at `+0x158` and its active flag at `+0x2f0`.
+- Pointer position: `0xb38f50` (`HIGetMousePosition`, then the scaling at `0xb38da0`).
+  Client rectangle and screen conversions: `0xaae970`, `0xaf5cf0`, `0xaf5b80`.
+- Fullscreen: `0xaf4930` (collection behavior, `toggleFullScreen:`, the `WbsW`/`WbsH`
+  render size, `SelectWindow`). The render surface is stretched with
+  `kCGLCPSurfaceBackingSize` at `0xb8ae10`. The drawing view is made at `0xb8c310`.
+- Display mode list: `0xae5a80` (see problem 1).
