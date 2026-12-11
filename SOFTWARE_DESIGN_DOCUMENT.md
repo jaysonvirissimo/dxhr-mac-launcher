@@ -1,0 +1,192 @@
+# Software Design Document: Deus Ex: Human Revolution on Apple Silicon
+
+| Item | Value |
+|---|---|
+| Document status | Draft |
+| Document owner | Jayson Virissimo |
+| Target release | Launcher v0.1.0 |
+| Target machine | Mac Mini M1, macOS 26.7.3 (25G342), Rosetta 2 installed |
+| Target game | Deus Ex: Human Revolution – Director's Cut, Steam app 238010, build 235963 |
+| Repositories | Refer to section 6.1 |
+| Last updated | 2026-12-10 |
+
+## 1. Overview
+
+The Mac version of the game is a 32-bit Intel program. macOS 26 cannot start it.
+mac32 is a compatibility layer that runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
+Stock mac32 cannot run this game.
+
+This project does two things:
+
+1. It extends a fork of mac32 (`jaysonvirissimo/mac32`) until the game is playable on the target machine.
+2. It supplies a small launcher application (`jaysonvirissimo/dxhr-mac-launcher`) that starts the game with that runtime.
+
+This document is in the launcher repository. It is the design for the two repositories.
+
+## 2. Context
+
+- The game is a Feral Interactive port. The main program is `i386` only.
+- The game imports 1,843 symbols. A static comparison shows that mac32 has no bridge for approximately 600 of them.
+- Some necessary libraries are fully absent from mac32: Carbon HIView controls, OpenSSL 0.9.8 `libcrypto`, `libbz2`, AVFoundation, GameKit, StoreKit, OpenCL, and asynchronous file I/O.
+- A source review of mac32 found no malicious code. mac32 has one author, one self-test, and no commits after 2026-10-12.
+- The DiRT 3 launcher runs a different Feral port on the same mac32 commit. It adds approximately 6,000 lines to mac32 as patch files, 16 small 32-bit test programs, and a Swift launcher. Its `PORTING-GUIDE.md` gives a procedure for this type of work.
+- Xcode 27.2 on the target machine cannot link 32-bit code. The mac32 guest libraries are 32-bit code.
+
+## 3. Goals and non-goals
+
+### Goals
+
+- The game starts from the launcher on the target machine.
+- v0.1.0 gameplay acceptance requires completing the first mission, saving, quitting, and loading that save after relaunch.
+- Steam continues to do the ownership check. The game files on disk do not change.
+- The fork stays in a condition that upstream can merge.
+- Each bridge correction has an automated test that runs without the game.
+
+### Non-goals
+
+- Support for other Macs, other macOS versions, or other game builds.
+- Game controllers, Game Center, in-app purchases, and force feedback.
+- A notarized or signed release for other users.
+- A guarantee that upstream merges the work. The upstream maintainer is not active at this time.
+
+## 4. Milestones
+
+| Milestone | Result | Estimate |
+|---|---|---|
+| M0. Toolchain | The fork builds from source. The self-test is successful. The fork clone has an `upstream` remote. | 1 day |
+| M1. Baseline | `mac32 check --all` output and a first launch log are recorded. | 1 day |
+| M2. Shared Feral corrections | The generic DiRT 3 changes are in the fork, each with its test. | 2 to 3 days |
+| M3. Main menu | The game shows its main menu. | 3 to 7 days |
+| M4. Gameplay | The first mission is complete. A save loads after a restart. | 3 to 10 days |
+| M5. Launcher | The launcher application starts the game. | 1 to 2 days |
+| M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days |
+
+Total: 2 to 4 weeks of work. M3 and M4 have the largest risk.
+
+## 5. Existing solution
+
+- **Stock mac32.** It stops at the first function that has no bridge. For this game, that occurs during startup.
+- **DiRT 3 launcher.** It keeps its mac32 changes as patch files in the launcher repository. Generic changes and game-specific changes are together in `src/`. This is quick to build, but upstream cannot merge it without rework.
+
+## 6. Proposed solution
+
+### 6.1 Repositories
+
+The project uses four repositories. We write to two of them.
+
+| Repository | Role | Local clone | State on 2026-12-10 |
+|---|---|---|---|
+| `jaysonvirissimo/mac32` | Runtime fork. All our runtime changes go here as commits, not patch files. | `~/Projects/mac32` | `master` at `dcfed5b`, equal to upstream |
+| `jaysonvirissimo/dxhr-mac-launcher` | Launcher application, build script, findings log, and this document. | `~/Projects/dxhr-mac-launcher` | `main` has the initial commit (`LICENSE`, `.gitignore`) |
+| `Shagulka/mac32` | Upstream. Read-only for us. It receives our pull requests. | None. It is the `upstream` remote of the fork clone. | `master` at `dcfed5b` (tag `v0.1`) |
+| `PipeKnight/dirt3-apple-silicon-launcher` | Reference project. Read-only for us. | None | `v0.8.0` |
+
+Relations between the repositories:
+
+- The two repositories that we write to use GPL-3.0-or-later. This agrees with upstream.
+- The fork clone has two remotes. `origin` is the fork. `upstream` is `Shagulka/mac32`. Add `upstream` during M0.
+- The launcher repository refers to the fork as a git submodule at `mac32/`. The submodule records the fork commit that each launcher release uses.
+- During development, the launcher build script can use the adjacent clone at `../mac32` as an alternative to the submodule. Thus, a runtime change does not need a new submodule commit for each test.
+
+### 6.2 Fork structure
+
+The fork has three layers. Each layer is a separate group of commits.
+
+| Layer | Location | Rule |
+|---|---|---|
+| Generic bridges | `src/` | No game names. Each change has a test in `tests/`. |
+| Shared Feral behavior | `src/` | Applies to all Feral ports. No game names. |
+| Game-specific patches | `patches/dxhr_*.c` | Applies only when the SHA-256 of the library agrees, as upstream does for Valve games. |
+
+Rules for the fork:
+
+- Obey upstream `CONTRIBUTING.md`. Regenerate generated files with `tools/gen_api.py`. Do not edit them manually.
+- Keep each commit small and for one purpose.
+- Keep the fork `master` branch equal to upstream `master`. Do the work on topic branches.
+- Keep an `integration` branch that merges all topic branches. The launcher submodule points to this branch.
+- When a change comes from the DiRT 3 launcher, give credit to its author in the commit message. The two projects use GPL-3.0.
+
+### 6.3 Toolchain
+
+- Install a second Xcode that has the macOS 26.2 SDK. The DiRT 3 porting guide uses this SDK.
+- Set `DEVELOPER_DIR` to that Xcode for each build. Do not change the system default.
+- Record the Xcode version, the SDK version, and the game executable SHA-256 in the findings log.
+
+### 6.4 Work sequence for missing functions
+
+Use the procedure from the DiRT 3 porting guide:
+
+1. Start the game with `mac32 run -v`.
+2. Find the first failure in the log.
+3. Write a small 32-bit test program that causes the same failure.
+4. Correct the bridge.
+5. Run the test program. Then run the game again to the same point.
+
+Planned approach for the known gaps:
+
+| Gap | Approach |
+|---|---|
+| Carbon HIView options window | Show the same choices with a standard Cocoa alert, or go directly to the game. GRID 2 in the DiRT 3 guide used this approach. |
+| OpenSSL 0.9.8 `libcrypto` | Supply the small set of functions that the game calls. Use CommonCrypto and the Security framework. |
+| `libbz2` | Send the calls to the system library. |
+| Asynchronous file I/O, Apple Events, CoreFoundation streams | Adapt the DiRT 3 changes. |
+| AVFoundation video | First, skip the startup videos. Add playback only if gameplay needs it. |
+| GameKit, StoreKit, OpenCL, ForceFeedback | Return "not available". Do not bridge them. |
+| Newer OpenGL calls | Add generic entries with `tools/gen_gl.py`. |
+
+### 6.5 Launcher
+
+The launcher follows the DiRT 3 launcher design, with fewer functions:
+
+- A Swift AppKit application with a **Play** button, a **Choose Game** button, and a **Show Logs** button.
+- It finds the game in the default Steam library.
+- It makes sure that Steam is in operation before it starts the game.
+- It sets `SteamAppId` and `SteamGameId` to `238010` for the game process only.
+- It writes one log file for each session.
+- It contains the mac32 runtime. The build script makes the runtime from the fork (refer to section 6.1).
+
+## 7. Alternative solutions
+
+| Alternative | Decision | Reason |
+|---|---|---|
+| Run the Windows version with CrossOver or a Wine tool | Not selected for this project | It is the quickest way to play. But it does not use the Mac version, and it adds nothing to mac32. Use it as the fallback if M3 fails. |
+| Keep changes as patch files, as the DiRT 3 launcher does | Rejected | Upstream cannot merge patch files easily. |
+| Use the prebuilt upstream release | Rejected | The release has no bridges for this game. |
+| Wait for upstream | Rejected | Upstream has had no commits after 2026-10-12. |
+
+## 8. Testability
+
+More tests decrease the total project time, but only tests of one type.
+A full launch of the game is slow, and the game is large. A small test program runs in less than one second.
+Thus, each bridge correction gets a test program. General coverage of all bridges is not a goal.
+
+- **Test programs.** Add a `tests/` directory to the fork (`~/Projects/mac32/tests/`). Each file is a small 32-bit program that calls one API and examines the result. The DiRT 3 launcher has 16 examples of this type.
+- **One command.** Add `make test`. It runs the upstream self-test and then all test programs.
+- **Game checkpoints.** Keep a manual list in the findings log of the launcher repository: options window, main menu, new game, first mission completion, save, quit, and load that save after relaunch. Record the result for each fork commit that changes behavior.
+- **Logs.** The launcher keeps each session log. A failure report includes the last 60 lines.
+
+No monitoring or alerting is necessary. The software runs on one machine.
+
+## 9. Cross-team impact
+
+| Party | Impact |
+|---|---|
+| Upstream maintainer (Boris Khesin) | Receives small pull requests. Each one has a test. |
+| DiRT 3 launcher author (PipeKnight) | We use the generic parts of that work. Ask for agreement before we send those parts upstream. |
+| Valve and Feral Interactive | None. The project does not distribute game files and does not change the ownership check. |
+
+## 10. Open questions
+
+1. Which Xcode version is the last one that can link `i386` code? The macOS 26.2 SDK is a known good value.
+2. Does the game call the Carbon options window during each start, or only on the first start?
+3. Does the game examine its code signature with `SecCodeCheckValidity`? If it does, the bridge must give a correct answer.
+4. Does the upstream maintainer want the Feral changes in `src/` or in a different directory?
+
+## 11. Detailed scoping and timeline
+
+| Week | Work |
+|---|---|
+| 1 | M0, M1, M2. Decision point: if the baseline log shows a CPU feature that Rosetta rejects, stop and use the fallback. |
+| 2 | M3. Start M4. |
+| 3 | Complete M4. M5. |
+| 4 | M6. Margin for M3 and M4. |
