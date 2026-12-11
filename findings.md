@@ -458,6 +458,71 @@ starts a new game, saves, quits and loads. Left for M4: complete the first missi
 (not yet tried), and problems 3, 4 and 6 above. M5 (launcher) and M6 (upstream pull
 requests) are not started. The fork `master` is at `c066d7c`.
 
+## M5: launcher (2026-12-11, built, not yet used to start the game)
+
+What is in the repository:
+
+- `launcher/Launcher.swift`: the application (Swift, AppKit). A window with the game's
+  path, a status line, **Show Logs**, **Choose Game…** and **Play**.
+- `launcher/Preferences.swift`: the edit of the game's `Preferences Data`.
+- `launcher/build.sh`: builds `build/DXHR Launcher.app` with the runtime at
+  `Contents/Helpers/Mac32.app` (the engine and the four guest libraries).
+- `launcher/runtime.conf`: the fork commit the launcher is built with (`c066d7c`).
+- `launcher/test.sh` and `launcher/tests/preferences_test.swift`: 20 checks of the
+  preferences edit, on a made-up registry and on temporary files.
+
+What **Play** does, in order: refuses if a mac32 session is running; opens Steam if it
+is not running and stops there ("click Play again"); sets the three preference
+switches; starts `mac32 -v <game .app>` in the game's folder with `SteamAppId` and
+`SteamGameId` = 238010 for that process only; sends the output to a new log in
+`~/Library/Logs/DXHR Launcher/`. If the game stops with a signal or a status that is
+not 0, it shows the last 60 lines of that log.
+
+Findings:
+
+- **No submodule.** `git submodule add` fails with "cannot add a submodule of a
+  different hash algorithm": this repository uses SHA-256 object names and the fork
+  uses SHA-1. `launcher/runtime.conf` records the fork commit as an alternative, and
+  the build script makes a checkout of it in `mac32/` (not tracked) when there is no
+  clone at `../mac32`.
+- **The fork's `Mac32.app` has no signature.** `make app` runs
+  `codesign -s - --force Mac32.app 2>/dev/null || true`, and the command fails on the
+  test libraries in `guest/` ("code object is not signed at all, in subcomponent
+  `extest.dylib`"). So all play to this point was with an engine and guest libraries
+  that have no signature. The launcher's copy has ad hoc signatures (each guest
+  library, then the helper, then the application; no hardened runtime), as the DiRT 3
+  launcher has. With the signatures removed again, the engine differs from the fork's
+  in 2 bytes and each library in 1 or 2 (the load command of the signature).
+- The signed runtime passes the fork's self-test and all 67 test programs
+  (`make -C tests run ENGINE=<the signed engine>`). **It has not yet run the game.** If
+  the game does not start from the launcher but starts with `bin/mac32 run`, the
+  signature is the first thing to examine.
+- The preferences file: values are in name order without regard to case
+  (`CardVendorID` before `CGScreenshotName`), and the keys of a key come after its
+  values. The edit keeps that order and each other line as it is. On a copy of the real
+  file with the three values changed by hand, the edit gives back the real file byte
+  for byte.
+
+Checked on 2026-12-11, without a start of the game:
+
+- `launcher/test.sh`: all 20 checks pass.
+- `launcher/build.sh` builds the application; `codesign --verify --deep --strict` passes.
+- `DXHRLauncher --check`: finds the Steam copy, the SHA-256 of the executable agrees,
+  the runtime is complete, Steam is running, the three switches are set already. The
+  real preferences file was not written.
+- The window shows the path, the status "Ready to play" and the three buttons.
+- A project copy without `../mac32`: the build script clones the fork and checks out
+  `c066d7c`. The build of the runtime from that checkout was not done.
+
+Not yet tried:
+
+- **Play**: a start of the game from the launcher, the status after a clean quit, and
+  the session log.
+- The failure report (the game stops with an error).
+- **Play** when Steam is not running.
+- A game that has never run (no preferences file): the launcher writes a file with the
+  five root keys and the three switches only. It is not known if the game accepts it.
+
 ## Checkpoints
 
 Record one row for each fork commit that changes behavior.
@@ -478,7 +543,9 @@ Record one row for each fork commit that changes behavior.
 
 ### State
 
-- M0 to M3 are done. M4 is in progress; M5 and M6 are not started.
+- M0 to M3 are done. M4 is in progress. M5 is built and checked without the game (see
+  the M5 section); the first start of the game from the launcher is not yet done. M6 is
+  not started.
 - The fork `master` is at `c066d7c`, pushed. `make test` passes (self-test and 67 test
   programs). The fork's `Mac32.app` is built from that commit.
 - The game starts windowed or in fullscreen, lists the display's resolutions, takes
@@ -500,15 +567,24 @@ Record one row for each fork commit that changes behavior.
    back to windowed will show the frames; the game makes a new window for each mode
    (second `make_window` in the log).
 4. Problem 4, the intro-movie hang, only if it comes back.
-5. M5 (launcher), then M6 (topic branches and upstream pull requests).
+5. M5: start the game from the launcher (**Play**), quit, and look at the session log
+   and the status line. Step 1 can be the same run. Then the items under "Not yet
+   tried" in the M5 section.
+6. M6 (topic branches and upstream pull requests).
 
 ### Build and run
 
 - Build and test the fork: `DEVELOPER_DIR=/Applications/Xcode-26.2.app/Contents/Developer make test`
   in `~/Projects/mac32` (`make app` for the engine only). Do not build the fork while
   the game runs from it.
+- Build the launcher: `launcher/build.sh` in this repository (it also runs `make app`
+  in `../mac32`; `--no-runtime-build` does not). To play, open
+  `build/DXHR Launcher.app` and click **Play**. `DXHRLauncher --check` prints what Play
+  would find and starts nothing. The session logs are in `~/Library/Logs/DXHR Launcher/`.
+- When the fork `master` moves, put the new commit in `launcher/runtime.conf`.
+- For a logging build or a scratch engine, start the game by hand, as below.
 - Steam must be running (`open -a Steam`).
-- Run, from `~/Projects/mac32`:
+- Run by hand, from `~/Projects/mac32`:
   `MAC32_ENGINE="$PWD/Mac32.app/Contents/MacOS/mac32" SteamAppId=238010 SteamGameId=238010 bin/mac32 run -v --log <file> "<game .app>"`.
   The game is at
   `~/Library/Application Support/Steam/steamapps/common/Deus Ex Human Revolution Director's Cut/Deus Ex Human Revolution - Directors Cut.app`.

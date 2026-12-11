@@ -58,7 +58,7 @@ This document is in the launcher repository. It is the design for the two reposi
 | M2. Shared Feral corrections | The generic DiRT 3 changes are in the fork, each with its test. | 2 to 3 days | Done |
 | M3. Main menu | The game shows its main menu. | 3 to 7 days | Done |
 | M4. Gameplay | The first mission is complete. A save loads after a restart. | 3 to 10 days | In progress: new game, save, quit and load work; the first mission is not yet tried |
-| M5. Launcher | The launcher application starts the game. | 1 to 2 days | Not started |
+| M5. Launcher | The launcher application starts the game. | 1 to 2 days | Built and checked without the game; the first start of the game from it is not yet done |
 | M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days | Not started |
 
 Total: 2 to 4 weeks of work. M3 and M4 have the largest risk. The results of each step are in `findings.md`.
@@ -74,10 +74,10 @@ Total: 2 to 4 weeks of work. M3 and M4 have the largest risk. The results of eac
 
 The project uses four repositories. We write to two of them.
 
-| Repository | Role | Local clone | State on 2026-12-10 |
+| Repository | Role | Local clone | State on 2026-12-11 |
 |---|---|---|---|
-| `jaysonvirissimo/mac32` | Runtime fork. All our runtime changes go here as commits, not patch files. | `~/Projects/mac32` | `master` at `dcfed5b`, equal to upstream |
-| `jaysonvirissimo/dxhr-mac-launcher` | Launcher application, build script, findings log, and this document. | `~/Projects/dxhr-mac-launcher` | `main` has the initial commit (`LICENSE`, `.gitignore`) |
+| `jaysonvirissimo/mac32` | Runtime fork. All our runtime changes go here as commits, not patch files. | `~/Projects/mac32` | `master` at `c066d7c`, 77 commits after upstream |
+| `jaysonvirissimo/dxhr-mac-launcher` | Launcher application, build script, findings log, and this document. | `~/Projects/dxhr-mac-launcher` | `main` has this document, the findings log and the launcher |
 | `Shagulka/mac32` | Upstream. Read-only for us. It receives our pull requests. | None. It is the `upstream` remote of the fork clone. | `master` at `dcfed5b` (tag `v0.1`) |
 | `PipeKnight/dirt3-apple-silicon-launcher` | Reference project. Read-only for us. | `~/Projects/dirt3-apple-silicon-launcher` | `v0.8.0` |
 
@@ -85,8 +85,9 @@ Relations between the repositories:
 
 - The two repositories that we write to use GPL-3.0-or-later. This agrees with upstream.
 - The fork clone has two remotes. `origin` is the fork. `upstream` is `Shagulka/mac32`. Add `upstream` during M0.
-- The launcher repository refers to the fork as a git submodule at `mac32/`. The submodule records the fork commit that each launcher release uses.
-- During development, the launcher build script can use the adjacent clone at `../mac32` as an alternative to the submodule. Thus, a runtime change does not need a new submodule commit for each test.
+- The launcher repository records the fork commit that each launcher release uses in `launcher/runtime.conf`. When it is necessary, the build script makes a checkout of that commit at `mac32/` (not tracked).
+- A git submodule was the first design. It is not possible: the launcher repository uses SHA-256 object names, the fork uses SHA-1, and git does not join the two as a submodule.
+- During development, the launcher build script uses the adjacent clone at `../mac32` as an alternative to that checkout. Thus, a runtime change does not need a new commit in the launcher repository for each test.
 
 ### 6.2 Fork structure
 
@@ -142,8 +143,11 @@ The launcher follows the DiRT 3 launcher design, with fewer functions:
 - It finds the game in the default Steam library.
 - It makes sure that Steam is in operation before it starts the game.
 - It sets `SteamAppId` and `SteamGameId` to `238010` for the game process only.
-- It writes one log file for each session.
-- It contains the mac32 runtime. The build script makes the runtime from the fork (refer to section 6.1).
+- Before each start, it sets three values in the game's preferences: `GameOptionsDialogShouldShow` = 0, `GameOptionsDialogShown` = 1, and `SpecificationAlerts\SeenSpecificationAlertUUIDDocsAndControls` = 1. It changes no other value. Before a change, it makes a copy of the file (`Preferences Data.launcher-backup`).
+- It writes one log file for each session in `~/Library/Logs/DXHR Launcher/`. If the game stops with an error, it shows the last 60 lines.
+- It contains the mac32 runtime at `Contents/Helpers/Mac32.app`. The build script (`launcher/build.sh`) makes the runtime from the fork (refer to section 6.1).
+- `DXHRLauncher --check` prints what **Play** would find. It starts nothing and changes no file.
+- The application and the runtime have ad hoc signatures, without the hardened runtime. A signed release for other users is a non-goal.
 
 ## 7. Alternative solutions
 
