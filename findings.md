@@ -196,9 +196,6 @@ first stop after step 20 of the table above.
 | 40 | `36880c8` | NSArray nil in the movie player | Collections from counted lists of guest objects (`arrayWithObjects:count:`, ...) | `counted_objects` |
 | 41 | `66f6693` | `_CMTimeRangeMake` (movie player) | CoreMedia and CoreVideo for `AVAssetReader`: CMTime by value, sample buffers, pixel buffers copied to guest memory | `avmedia` |
 | 42 | `5019f32` | Objective-C return of `CMTimeRange` | Structs of fixed-width integers pass as they are | `objc_int_structs` |
-| `0362917` | Skipped (preference) | Yes (windowed) | **Yes** | No | **Yes** | **Yes** | **Yes** |
-| `8779f77` | Skipped (preference) | Yes (windowed and fullscreen, 800x600 only) | Yes | No | Yes | Yes | Yes |
-| `5dcf399` | Skipped (preference) | Yes (windowed and fullscreen, 1920x1080 chosen) | Not tested | No | Not tested | Yes | Not tested |
 
 State after these commits: **the game shows its main menu** in a 1920x1080 window
 (seen on screen on 2026-12-10). `make test` passes (self-test and 51 test programs);
@@ -242,11 +239,11 @@ Open problems and notes:
 - `DeusExHRDC.dll` is a PE file that holds resources only.
 - "CFBundle: no guest-callable function ptrace" shows in the log; the game continues.
 
-## M4: gameplay (2026-12-10, in progress)
+## M4: gameplay (2026-12-10 and 2026-12-11, in progress)
 
-12 commits on the fork `master`, `b63f401` to `8779f77` (pushed). Rows 1 to 7 fill
-gaps found in the import list before play (plan step 1); rows 8 to 12 are stops seen
-while playing.
+14 commits on the fork `master`, `b63f401` to `4facff8` (pushed). Rows 1 to 7 fill
+gaps found in the import list before play (plan step 1); rows 8 to 14 are stops and
+faults seen while playing.
 
 | Order | Commit | Stop in the game | Correction | Test |
 |---|---|---|---|---|
@@ -262,10 +259,12 @@ while playing.
 | 10 | `0362917` | SIGSEGV in `fflush` on quit | Guest `ofstream` in GCC's layout (filebuf at offset 8) | `ofstream_layout` |
 | 11 | `18851ed` | Crash switching to fullscreen (`convertRectToBacking:` to a freed `NSScreen`) | The screens shown to the program are kept alive across display changes | `screen_backing` |
 | 12 | `8779f77` | Crash after the switch (property of a disposed window) | A disposed window stays allocated; calls with its handle fail | `disposed_window` |
+| 13 | `5dcf399` | Display options offer only 800x600 | The printf family prints `%@` (the object's description); the game joins its mode names with it | `printf_object` |
+| 14 | `4facff8` | Hover and clicks land beside the item | Cocoa move, resize and key-window notifications become `kEventWindowBoundsChanged`, `kEventWindowActivated` and `kEventWindowDeactivated` for the window's Carbon handlers | `carbon_window_events` |
 
-`make test` passes (self-test and 64 test programs). Each new test fails with the
-upstream engine. `carbon_input`, `ofstream_layout` and `disposed_window` also fail on
-the commit before their fix. `tis_thread` and `screen_backing` pass before their fix
+`make test` passes (self-test and 66 test programs). Each new test fails with the
+upstream engine. `carbon_input`, `ofstream_layout`, `disposed_window`, `printf_object`
+and `carbon_window_events` also fail on the commit before their fix. `tis_thread` and `screen_backing` pass before their fix
 too, because the crash needs the game (a game thread under load, or a display mode
 change).
 
@@ -280,6 +279,14 @@ Results of play on 2026-12-10, on the M1 Mac with a 1920x1080 144 Hz display:
 - Fullscreen: switching to fullscreen and back works from `8779f77` on. The
   "Failed to initialize Direct3D" message of M3 did not come back.
 
+Results on 2026-12-11, on a 2560x1440 144 Hz display (main menu only, no new play):
+
+- Resolution: the Display options list the display's modes from `5dcf399` on.
+  Fullscreen at 1920x1080 looks right (not stretched).
+- Pointer: from `4facff8` on, the item under the pointer highlights and takes the
+  click, in windowed mode and in fullscreen. The keyboard works in both.
+- New game, save and load were not tried again with these two commits.
+
 Save files: in Steam Cloud's folder for the game,
 `~/Library/Application Support/Steam/userdata/<account id>/238010/remote/`
 (`saveindex`, `GAMER1_4`, `GAMEA1_4`). They are written before the quit.
@@ -289,9 +296,11 @@ and text events) and on the application (application, window and mouse-wheel
 events). It reads the mouse position with `HIGetMousePosition` in screen-pixel space
 and window space, and then scales it with the display mode's point and pixel sizes
 (function at `0xb38da0`). Its IOHID matching (generic desktop pages 2 and 6) gets no
-devices from mac32; the game works without them.
+devices from mac32; the game works without them. Its Win32 layer keeps its own copy
+of the window's rectangle and refreshes it on `kEventWindowBoundsChanged`; it turns
+pointer positions into window positions with that copy (see problem 2).
 
-Open problems, in the order to take them up:
+Problems found in M4. 1 and 2 are solved; 3, 4 and 5 are open, and 5 is next:
 
 1. **Resolution list holds only 800x600.** Solved by `5dcf399` (see the end of this item). The Display options offer 800x600 and
    nothing else, and a saved `ScreenW`/`ScreenH` of 1600x900 or 1920x1080 is replaced
@@ -377,13 +386,34 @@ Open problems, in the order to take them up:
    and looks right (not stretched). The game saved `ScreenW`/`ScreenH` and
    `FullscreenWidth`/`FullscreenHeight` of 1920x1080. The keyboard works. Quit was
    clean (exit status 0).
-2. **Clicks land a little off.** Better in windowed mode at 1600x900, off again in
+2. **Clicks land a little off.** Solved by `4facff8` (see the end of this item). Better in windowed mode at 1600x900, off again in
    fullscreen at 800x600 (the game draws 800x600 stretched to the screen). The display is
    not Retina, so it is not a 2x pixel factor. Still there after `5dcf399`, so not the
    same cause as 1: in fullscreen at 1920x1080 on the 2560x1440 monitor, the item
    highlighted is always the one *above* the pointer, so the game reads the pointer
    too high (a vertical offset). Next, check the scaling at `0xb38da0` and the
    window-space position from `HIGetMousePosition`.
+   Cause found on 2026-12-11 (static analysis, an AppKit probe and one logging run).
+   mac32 never sent Carbon window events. The game's Win32 layer keeps its own copy of
+   the window's rectangle (window object `+0x158`..`+0x164`), written only at `0xaa3a60`:
+   from the handler for `kEventWindowBoundsChanged` (`0xaa403c`) and from one call of
+   its own. So the copy went stale whenever the window moved or changed size by any
+   other route, and pointer positions were turned into window positions with the old
+   origin. In the logging run the windowed window was centred at x = 320 after the game
+   had placed it at x = 0, and hover registered far to the left of each button; in
+   fullscreen it registered just below.
+   Ruled out by the log: in fullscreen the window frame, the content rectangle mac32
+   reports and the game's drawing view are all the full screen (2560x1440), the stored
+   render size is 1920x1080, and the window found under the pointer is the game's.
+   Correction (`4facff8`): Cocoa move and resize
+   notifications become `kEventWindowBoundsChanged`, and key-window changes become
+   `kEventWindowActivated` / `kEventWindowDeactivated`, sent to the window's Carbon
+   target after the causing call returns. Test `carbon_window_events`: fails with the
+   engine before the change (status 4), passes after. `make test` passes (self-test and
+   66 test programs).
+   Result in the game (2026-12-11, 2560x1440 monitor, started windowed): the item under
+   the pointer highlights and takes the click in windowed mode and in fullscreen at
+   1920x1080. The keyboard works in both. Quit was clean (exit status 0).
 3. **Window returns small** when going back from fullscreen to windowed: a result of 1.
 4. **One hang during the intro movies** (first play run): `WinMain` waited in a
    movie-timing loop (`CMTimeCompare`, `CMTimeGetSeconds`). Not seen again.
@@ -392,11 +422,20 @@ Open problems, in the order to take them up:
    nothing (two runs on 2026-12-11, with and without `5dcf399`). Starting windowed and
    switching to fullscreen in the game works. The game is idle (0% CPU), not hung.
    Workaround: set `Fullscreen` and `FullScreen` to 0 in the preferences before the
-   launch.
+   launch. Not tried again with `4facff8`: that commit starts sending
+   `kEventWindowActivated`, and the game's handler for it sets the window's active flag
+   (`+0x2f0`, at `0xaa3fbd`), so it may change this. Check it first at the next launch.
 
 Preferences at the end of the session (2026-12-11): `Fullscreen` = 1, `FullScreen` = 1,
-`ScreenW`/`ScreenH` and `FullscreenWidth`/`FullscreenHeight` = 1920x1080. Because of
-problem 5, set the two fullscreen values to 0 before the next launch.
+`ScreenW`/`ScreenH` and `FullscreenWidth`/`FullscreenHeight` = 1920x1080. The next
+launch therefore starts in fullscreen and shows whether problem 5 is still there; if
+it is, set the two fullscreen values to 0 and launch again.
+
+Where the project stands (2026-12-11): M1 to M3 are done. M4 is in progress. The game
+starts, shows its menus at the display's resolutions, takes mouse and keyboard input,
+starts a new game, saves, quits and loads. Left for M4: complete the first mission
+(not yet tried), and problems 3 to 5 above. M5 (launcher) and M6 (upstream pull
+requests) are not started. The fork `master` is at `4facff8`.
 
 ## Checkpoints
 
@@ -408,3 +447,7 @@ Record one row for each fork commit that changes behavior.
 | `6abe74f` | No. All initializers complete; stops in `main` at OpenSSL `libcrypto` (`_CRYPTO_set_mem_functions`). | No | No | No | No | No | No |
 | `6eda2f9` | No. Stops in `main` at the Carbon menu bar (`_GetNewMBar`), before a window. | No | No | No | No | No | No |
 | `5019f32` | Skipped (preference) | **Yes** (windowed) | No | No | No | No | No |
+| `0362917` | Skipped (preference) | Yes (windowed) | **Yes** | No | **Yes** | **Yes** | **Yes** |
+| `8779f77` | Skipped (preference) | Yes (windowed and fullscreen, 800x600 only) | Yes | No | Yes | Yes | Yes |
+| `5dcf399` | Skipped (preference) | Yes (windowed and fullscreen, 1920x1080 chosen) | Not tested | No | Not tested | Yes | Not tested |
+| `4facff8` | Skipped (preference) | Yes (windowed and fullscreen at 1920x1080; hover and clicks land on the item) | Not tested | No | Not tested | Yes | Not tested |

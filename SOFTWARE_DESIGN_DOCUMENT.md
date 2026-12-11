@@ -8,7 +8,7 @@
 | Target machine | Mac Mini M1, macOS 26.7.3 (25G342), Rosetta 2 installed |
 | Target game | Deus Ex: Human Revolution – Director's Cut, Steam app 238010, build 235963 |
 | Repositories | Refer to section 6.1 |
-| Last updated | 2026-12-10 |
+| Last updated | 2026-12-11 |
 
 ## 1. Overview
 
@@ -51,17 +51,17 @@ This document is in the launcher repository. It is the design for the two reposi
 
 ## 4. Milestones
 
-| Milestone | Result | Estimate |
-|---|---|---|
-| M0. Toolchain | The fork builds from source. The self-test is successful. The fork clone has an `upstream` remote. | 1 day |
-| M1. Baseline | `mac32 check --all` output and a first launch log are recorded. | 1 day |
-| M2. Shared Feral corrections | The generic DiRT 3 changes are in the fork, each with its test. | 2 to 3 days |
-| M3. Main menu | The game shows its main menu. | 3 to 7 days |
-| M4. Gameplay | The first mission is complete. A save loads after a restart. | 3 to 10 days |
-| M5. Launcher | The launcher application starts the game. | 1 to 2 days |
-| M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days |
+| Milestone | Result | Estimate | Status (2026-12-11) |
+|---|---|---|---|
+| M0. Toolchain | The fork builds from source. The self-test is successful. The fork clone has an `upstream` remote. | 1 day | Done |
+| M1. Baseline | `mac32 check --all` output and a first launch log are recorded. | 1 day | Done |
+| M2. Shared Feral corrections | The generic DiRT 3 changes are in the fork, each with its test. | 2 to 3 days | Done |
+| M3. Main menu | The game shows its main menu. | 3 to 7 days | Done |
+| M4. Gameplay | The first mission is complete. A save loads after a restart. | 3 to 10 days | In progress: new game, save, quit and load work; the first mission is not yet tried |
+| M5. Launcher | The launcher application starts the game. | 1 to 2 days | Not started |
+| M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days | Not started |
 
-Total: 2 to 4 weeks of work. M3 and M4 have the largest risk.
+Total: 2 to 4 weeks of work. M3 and M4 have the largest risk. The results of each step are in `findings.md`.
 
 ## 5. Existing solution
 
