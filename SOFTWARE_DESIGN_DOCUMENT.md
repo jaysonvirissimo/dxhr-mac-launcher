@@ -110,7 +110,6 @@ Rules for the fork:
 
 - Install Xcode 26.2 as `/Applications/Xcode-26.2.app`. The DiRT 3 launcher uses its macOS 26.2 SDK, and its linker can link `i386` code.
 - Set `DEVELOPER_DIR` to that Xcode for each mac32 build. Do not change the system default with `xcode-select`. Do not open that Xcode in Finder.
-- Until that Xcode is installed, use the guest libraries from the upstream `v0.1` release with a host engine built by Xcode 27.2.
 - Record the Xcode version, the SDK version, and the game executable SHA-256 in the findings log.
 
 ### 6.4 Work sequence for missing functions
@@ -178,7 +177,7 @@ No monitoring or alerting is necessary. The software runs on one machine.
 
 ## 10. Open questions
 
-1. Which Xcode version is the last one that can link `i386` code? The macOS 26.2 SDK is a known good value.
+1. Which Xcode version is the last one that can link `i386` code? Xcode 26.2 can. Xcode 27.2 cannot.
 2. Does the game call the Carbon options window during each start, or only on the first start?
 3. Does the game examine its code signature with `SecCodeCheckValidity`? If it does, the bridge must give a correct answer.
 4. Does the upstream maintainer want the Feral changes in `src/` or in a different directory?

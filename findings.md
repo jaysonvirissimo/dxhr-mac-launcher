@@ -13,8 +13,7 @@ repository; excerpts here have home paths shortened to `~`.
 | Executable SHA-256 | `629e708756a66e0964ca988dcf587d3eafe02452743eb39d41f28fa24dfe6eca` |
 | Bundled libraries | `Contents/Resources/libfmodex.dylib`, `Contents/Resources/libsteam_api.dylib`, `Contents/Frameworks/QuincyKit.framework` |
 | mac32 | fork `master`; the baseline is `dcfed5b` (equal to upstream `v0.1`) |
-| Host build | Xcode 27.2 (27B52), macOS 27.2 SDK. Builds without warnings. |
-| Guest libraries | Prebuilt, from the upstream `v0.1` release zip (checksum verified). Temporary: see Toolchain. |
+| Build | Xcode 26.2 (17C52), macOS 26.2 SDK, linker `ld-1230.1`, for the host engine, the guest libraries and the tests. No warnings. |
 
 ## Toolchain
 
@@ -25,8 +24,13 @@ repository; excerpts here have home paths shortened to `~`.
 - The guest libraries and the test programs need an older Xcode. Xcode 26.2 is the
   version the DiRT 3 launcher used. It is installed side by side as
   `/Applications/Xcode-26.2.app` and used only through `DEVELOPER_DIR`.
-- Status: Xcode 26.2 is not installed yet. `mac32 selftest` passes with the Xcode 27.2
-  host build and the prebuilt guest libraries.
+- Build command: `DEVELOPER_DIR=/Applications/Xcode-26.2.app/Contents/Developer make test`.
+  The system default (`xcode-select`) stays on Xcode 27.2.
+- Do not set `MACOSX_DEPLOYMENT_TARGET=15.0` as the DiRT 3 instructions do. It causes
+  availability warnings in the generated CoreGraphics bridges. The default target
+  (macOS 26.0) is sufficient for the target machine.
+- Before Xcode 26.2 was installed, the baseline used a host engine built by Xcode 27.2
+  and the guest libraries from the upstream `v0.1` release zip (checksum verified).
 
 ## M1 baseline
 
@@ -85,7 +89,7 @@ initializer" to "stops in sound setup". The first DXHR-specific gap is in OpenAL
 
 ## M2 and M3 progress (2026-12-10)
 
-Ten commits on the fork `master`, `ce8be55` to `bfbdfb3`. Each bridge commit has a
+Ten commits on the fork `master`, `ce8be55` to `6abe74f`. Each bridge commit has a
 test program in `tests/`. Where the code comes from the DiRT 3 launcher, the commit
 message gives credit.
 
@@ -109,9 +113,9 @@ State after these commits:
 - With all DiRT 3 startup patches and the OpenAL correction (experiment, not committed),
   the game goes past `libcrypto` and stops at `_GetIndResource` (Resource Manager).
   Thus the DiRT 3 `libcrypto` bridge is sufficient for that step.
-- **The test programs are written but not run.** They need the i386 linker of
-  Xcode 26.2. Each commit builds without warnings with Xcode 27.2, and the game
-  confirms each correction by its progress.
+- `make test` is successful with a clean build from source (self-test and 11 test
+  programs). Each of the 10 bridge tests fails with the upstream `v0.1` engine at the
+  function that it tests, and passes with the fork.
 
 Answers to open questions in the design document:
 
@@ -130,4 +134,4 @@ Record one row for each fork commit that changes behavior.
 | mac32 commit | Options window | Main menu | New game | First mission complete | Save | Quit | Load after relaunch |
 |---|---|---|---|---|---|---|---|
 | `dcfed5b` (upstream) | No. Stops in a static initializer (`_CFAllocatorCreate`). | No | No | No | No | No | No |
-| `bfbdfb3` | No. All initializers complete; stops in `main` at OpenSSL `libcrypto` (`_CRYPTO_set_mem_functions`). | No | No | No | No | No | No |
+| `6abe74f` | No. All initializers complete; stops in `main` at OpenSSL `libcrypto` (`_CRYPTO_set_mem_functions`). | No | No | No | No | No | No |
