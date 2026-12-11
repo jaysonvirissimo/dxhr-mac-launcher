@@ -103,7 +103,7 @@ Rules for the fork:
 
 - Obey upstream `CONTRIBUTING.md`. Regenerate generated files with `tools/gen_api.py`. Do not edit them manually.
 - Keep each commit small and for one purpose.
-- During development, commit directly to the fork `master` branch. The launcher submodule points to this branch.
+- During development, commit directly to the fork `master` branch. `launcher/runtime.conf` in the launcher repository gives a commit of this branch.
 - Before M6, divide the commits into topic branches from upstream `master` for the pull requests. Small, single-purpose commits make this possible.
 - When a change comes from the DiRT 3 launcher, give credit to its author in the commit message. The two projects use GPL-3.0.
 

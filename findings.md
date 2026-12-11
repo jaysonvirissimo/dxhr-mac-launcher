@@ -211,7 +211,7 @@ imports are sent to it, and only the 32-bit-only calls are written by hand.
 
 Preferences (registry XML in
 `~/Library/Application Support/Feral Interactive/Deus Ex Human Revolution - Directors Cut/Preferences Data`),
-values the launcher must write in M5:
+values for the launcher (it writes the first three, see the M5 section):
 
 - `GameOptionsDialogShouldShow` = 0 and `GameOptionsDialogShown` = 1: no options dialog
   (answer to open question 2: the dialog shows at each start until it is turned off).
@@ -455,8 +455,9 @@ start works with the correction for problem 5.
 Where the project stands (2026-12-11): M1 to M3 are done. M4 is in progress. The game
 starts, shows its menus at the display's resolutions, takes mouse and keyboard input,
 starts a new game, saves, quits and loads. Left for M4: complete the first mission
-(not yet tried), and problems 3, 4 and 6 above. M5 (launcher) and M6 (upstream pull
-requests) are not started. The fork `master` is at `c066d7c`.
+(not yet tried), and problems 3, 4 and 6 above. M5 (launcher) is built but has not yet
+started the game (see the M5 section). M6 (upstream pull requests) is not started. The
+fork `master` is at `c066d7c`.
 
 ## M5: launcher (2026-12-11, built, not yet used to start the game)
 
