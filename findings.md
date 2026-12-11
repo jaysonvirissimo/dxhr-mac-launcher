@@ -147,6 +147,98 @@ Answers to open questions in the design document:
   CoreText, OpenCL, printing). mac32 binds them to 0. `mac32 check` does not count
   them. A call to one of them is a jump to address 0.
 
+## M3: from the menu bar to the main menu (2026-12-10)
+
+42 commits on the fork `master`, `19d994c` to `5019f32` (pushed). Order 1 is the
+first stop after step 20 of the table above.
+
+| Order | Commit | Stop in the game | Correction | Test |
+|---|---|---|---|---|
+| 1 | `19d994c` | `_GetNewMBar` | Menu Manager sent to the host Carbon; `GetNewMBar` gives no menu bar, so the game makes its menus; the 32-bit-only calls on the root menu | `carbon_menus`, `resources` |
+| 2 | `a83dc3d` | `_AEInstallEventHandler` | Apple Events with the i386 layout; `InstallStandardEventHandler` | `apple_events` |
+| 3 | `5c32403` | `_CFURLWriteBookmarkDataToFile` | Sent to the host | `cf_bookmark` |
+| 4 | `619982c` | `_IOHIDManagerRegisterInputValueCallback` | No devices, no values (first version) | `hid_manager` |
+| 5 | `91d17cd` | `_CreateStandardAlert` | Carbon standard alerts as Cocoa alerts | `standard_alert` |
+| 6 | `293a6ba` | Stack overflow in `main` | `main` starts on a fresh guest stack | `fresh_stack` |
+| 7 | `247c68c` | OpenGL 3.2 core functions | Sent to the host; `glMapBufferRange` | `gl_core` |
+| 8 | `4d41dd6` | `_CGLGetShareGroup` | With `CGLClearDrawable` | `gl_core` |
+| 9 | `4288de0` | OpenCL | No OpenCL device | `opencl` |
+| 10 | `63c2dd4` | `_CFDictionaryGetKeysAndValues` | CFDictionary and CFSet contents to the program | `cf_collections` |
+| 11 | `2b671c6` | `_KLGetCurrentKeyboardLayout` | Keyboard Layout Services from Text Input Sources | `keyboard_layout` |
+| 12 | `418fb22` | `_NSSetUncaughtExceptionHandler` | The program's handler is kept | `uncaught_handler` |
+| 13 | `4e910be` | `_X2Fix` | Fixed-point conversion | `fixed_math` |
+| 14 | `c30c3e2` | Wrong log text | `printf` `%p` keeps its flags and width | `printf_pointer` |
+| 15 | `38136de` | `_CGDisplayRegisterReconfigurationCallback` | Register and remove | `display_reconfiguration` |
+| 16 | `3fe67e7` | `_GetProcessBundleLocation` | The program's bundle, not mac32's | `process_bundle` |
+| 17 | `38b1e69` | IOKit registry | Names, paths, iterators, single matches | `io_registry` |
+| 18 | `9f1f43e` | Steam interfaces | Steamworks 1.2x interface layouts (from Open Steamworks) | game run |
+| 19 | `b3fb0c5` | `_InstallEventLoopTimer` | Carbon event loop and its timers | `event_loop_timer` |
+| 20 | `90883c2` | `_CSCopyUserName` | Sent to the host | `user_name` |
+| 21 | `253012a` | `_UCConvertCFAbsoluteTimeToLongDateTime` | UC date conversions with `LongDateTime` | `long_date_time` |
+| 22 | `d8c9ab7` | `_CFAbsoluteTimeGetGregorianDate` | CFGregorianDate by value, both ways | `gregorian_date` |
+| 23 | `081cd92` | `_HIWindowCreate` | Carbon windows as Cocoa windows (design from the DiRT 3 launcher) | `carbon_windows` |
+| 24 | `d12c106` | SIGBUS in `HIWindowCreate` | Input rectangles are read, never written (the game's are in read-only memory) | `carbon_windows` |
+| 25 | `23dddb8` | `_SetWindowContentColor` | Content color, attributes, view geometry | `carbon_windows` |
+| 26 | `7fcae1d` | `_SendBehind` | Ordering, window groups, app-modal state | `carbon_windows` |
+| 27 | `3253bc6` | `_HIGetMousePosition` | Global, window and view spaces | `carbon_windows` (in `c57d42e`) |
+| 28 | `c57d42e` | Crash in `HIWindowFindAtLocation` | Takes `kFirstWindowOfClass` (-1) | `carbon_windows` |
+| 29 | `c7c949f` | Crash in `CreateStandardAlert` | The parameter block has mac68k alignment (28 bytes) | `standard_alert` |
+| 30 | `9cd5e98` | `_HIViewFindByID` | Cocoa views as HIViews: IDs, frames, layout | `carbon_windows` |
+| 31 | `201ca4d` | `_HICocoaViewGetView` | With `HICocoaViewSetView` | `carbon_windows` |
+| 32 | `280be23` | SIGILL in `-[NSOpenGLContext update]` | View messages from other threads go to the main thread | `gl_context_thread` |
+| 33 | `32f878f` | `_SecRequirementCreateWithData` | Code signing answers are about the program's bundle | `code_signing` |
+| 34 | `9eea4a2` | `_AudioHardwareAddPropertyListener` (FMOD) | With `AudioHardwareGetPropertyInfo` | `audio_hardware` |
+| 35 | `ec3b76e` | `_IOHIDManagerGetTypeID` | IOHID type ID, device, element and value calls | `hid_types` |
+| 36 | `939dd35` | `_TISCopyCurrentASCIICapableKeyboardLayoutInputSource` | Text Input Sources and `GetKeys` | `input_sources` |
+| 37 | `a36a4e3` | Jump to address 0: `_CGImageCreate` | With paths through a transform, line dashes, ImageIO names | `cg_image_create` |
+| 38 | `1c6aac5` | `NSWindow` init from another thread | Runs on the main thread | `window_thread` |
+| 39 | `5be70e1` | `_sem_open` | Named POSIX semaphores | `named_semaphore` |
+| 40 | `36880c8` | NSArray nil in the movie player | Collections from counted lists of guest objects (`arrayWithObjects:count:`, ...) | `counted_objects` |
+| 41 | `66f6693` | `_CMTimeRangeMake` (movie player) | CoreMedia and CoreVideo for `AVAssetReader`: CMTime by value, sample buffers, pixel buffers copied to guest memory | `avmedia` |
+| 42 | `5019f32` | Objective-C return of `CMTimeRange` | Structs of fixed-width integers pass as they are | `objc_int_structs` |
+
+State after these commits: **the game shows its main menu** in a 1920x1080 window
+(seen on screen on 2026-12-10). `make test` passes (self-test and 51 test programs);
+each new test fails with the upstream `v0.1` engine.
+
+Checkpoints on the way, in order: menu bar made; options dialog skipped; Steam
+interfaces initialize; game timer running; window and OpenGL view made, rendering
+running; audio output started (FMOD on Core Audio); intro movies decoded through
+`AVAssetReader`; main menu.
+
+Menu spike: the host 64-bit Carbon Menu Manager works in the mac32 process. The game
+imports are sent to it, and only the 32-bit-only calls are written by hand.
+
+Preferences (registry XML in
+`~/Library/Application Support/Feral Interactive/Deus Ex Human Revolution - Directors Cut/Preferences Data`),
+values the launcher must write in M5:
+
+- `GameOptionsDialogShouldShow` = 0 and `GameOptionsDialogShown` = 1: no options dialog
+  (answer to open question 2: the dialog shows at each start until it is turned off).
+- `SpecificationAlerts\SeenSpecificationAlertUUIDDocsAndControls` = 1: no
+  specification alert.
+- `FullScreen` = 0 (needed now, see below), `ScreenW` = 1920, `ScreenH` = 1080,
+  `ScreenD` = 32, `AntiAliasingMode` = 0.
+- A malformed file is replaced by the game with its defaults. Back up before an edit.
+
+Open problems and notes:
+
+- Fullscreen: with `FullScreen` = 1 the game shows "Failed to initialize Direct3D with
+  current settings" (text in `BIGFILE.008`). Not caused by the resolution, the
+  anti-aliasing mode or the MSAA probes (framebuffers are complete). Windowed mode
+  works. Not solved.
+- OpenGL: the game makes two contexts. The first is a probe without double buffering;
+  the second (attributes `5 8 24 11 8 73 72 84 1`) is double-buffered and draws from the
+  game thread. A spike shows that a single-buffered context shows nothing in a window
+  on this macOS.
+- Window capture with `screencapture -l` showed the game window black while the menu
+  was on screen. Use a look at the screen, not that capture, to check.
+- Code signing self-check: the game asks for "anchor apple generic" and then the Feral
+  leaf certificate hash (`e07adea9...`) of its own bundle; the answers come from the
+  bundle on disk.
+- `DeusExHRDC.dll` is a PE file that holds resources only.
+- "CFBundle: no guest-callable function ptrace" shows in the log; the game continues.
+
 ## Checkpoints
 
 Record one row for each fork commit that changes behavior.
@@ -156,3 +248,4 @@ Record one row for each fork commit that changes behavior.
 | `dcfed5b` (upstream) | No. Stops in a static initializer (`_CFAllocatorCreate`). | No | No | No | No | No | No |
 | `6abe74f` | No. All initializers complete; stops in `main` at OpenSSL `libcrypto` (`_CRYPTO_set_mem_functions`). | No | No | No | No | No | No |
 | `6eda2f9` | No. Stops in `main` at the Carbon menu bar (`_GetNewMBar`), before a window. | No | No | No | No | No | No |
+| `5019f32` | Skipped (preference) | **Yes** (windowed) | No | No | No | No | No |
