@@ -60,3 +60,9 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Launcher build output
+/build/
+
+# The runtime checkout that launcher/build.sh makes (refer to launcher/runtime.conf)
+/mac32/
