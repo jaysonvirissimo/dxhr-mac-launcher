@@ -488,11 +488,51 @@ and 7 are open:
      makes a new window for each display mode. If it disposes the old one first
      and does not set its cursor again, the arrow could come back after a switch
      between windowed and fullscreen in the options. Not tried.
+     Work on 2026-12-12 (no game run). The order the game uses is not settled by
+     reading: its window is made with `HIWindowCreate` (`0xaf3a40`, called from
+     `0xaa05f0`) and destroyed at `0xaf41d0` (called from `0xaa24b0`), and the code
+     that calls these two for a mode switch was not traced. Test
+     `carbon_cursor_mode_switch` covers both orders with no new `-set`: the new
+     window first and then the old one disposed (passes on `54a6fc1`), and the only
+     window disposed before the new one is made (fails on `54a6fc1`, status 5: the
+     arrow). Correction: the request is kept until the next one, also while no
+     Carbon window exists, and a `-set` with no window is saved too. With it the
+     self-test and 70 test programs pass. Test and correction are commit `0fdf461`
+     on the fork branch `cursor-mode-switch` (local, not pushed), not on `master`:
+     they change engine behaviour, so a mode switch in the game comes first.
 7. **Crash at start, seen once** (2026-12-11, launcher session 223933, mac32
    `c066d7c`). Signal 11 soon after the entry point: a call through a null pointer
    (fault address `0x1e`), game frames `0xab5fa3`, `0xb924b2`, `0xb97787`. The
-   sessions before and after it started normally with the same runtime. Not
-   investigated.
+   sessions before and after it started normally with the same runtime.
+   Static analysis on 2026-12-12 (the session log and the game's code, no game run):
+   - The fault is in host code, not in a call through a null pointer. The fault
+     address in the log, placed by its distance from `_sigtramp`, is
+     `objc_opt_isKindOfClass + 27` in `libobjc`: `cmpw $0, 0x1e(%rax)`, with `rax`
+     the class pointer of the object. So the engine asked `isKindOfClass:` of an
+     object that is not nil and whose class pointer is 0. That gives the fault
+     address `0x1e`. The `0` of frame #0 is the host position, not a jump to 0.
+   - The engine makes that check on the receiver of each message it bridges
+     (`src/objc.m`). The last five host calls of the thread are `objc_msgSend`, so
+     the receiver of the fifth message was the bad object.
+   - The game code: `0xab5e90` looks up the display in a map, makes a new object on
+     a miss (`0xb89ef0`, vtable `0x10b5598`) and calls its slot 4, `0xb8a1c0`, with
+     24 colour bits and 8 alpha bits. That function sets up OpenGL: it frees an
+     earlier context (`0xb8a010`), then sends `alloc` and `initWithAttributes:`
+     (pixel format), `alloc` and `initWithFormat:shareContext:` (context, a second
+     try when the first gives nil), `release` and `CGLContextObj`. Which of these was
+     the fifth message is not known: the autorelease pool helper (`0xb481d0`) also
+     sends two, and the log keeps names of functions only, not selectors.
+   - It came before Steam was loaded: the log stops directly after
+     `entering 0xb050`, where a good start prints its crash-reporter and Steam lines.
+   - The engine of that session was a diagnostic build in `build/cursor/` from the
+     cursor work in progress, labelled `c066d7c`. That build is gone. The cursor
+     code acts only on a `set` message, and none of the messages above is `set`,
+     but the engine cannot be examined now.
+   - Not found: why the object had no class pointer (an object freed too early, a
+     handle from the engine's object table read while another thread changed it,
+     or a fault of that build). No correction is made. If it comes back with the
+     pinned runtime, keep the log. The next step then is a logging build that
+     prints the selector and receiver of each message sent from `0xb8a1c0`.
 
 Preferences at the end of the session (2026-12-11): `Fullscreen` = 1, `FullScreen` = 1,
 `ScreenW`/`ScreenH` and `FullscreenWidth`/`FullscreenHeight` = 1920x1080. A fullscreen
@@ -513,7 +553,8 @@ What is in the repository:
 - `launcher/Preferences.swift`: the edit of the game's `Preferences Data`.
 - `launcher/build.sh`: builds `build/DXHR Launcher.app` with the runtime at
   `Contents/Helpers/Mac32.app` (the engine and the four guest libraries).
-- `launcher/runtime.conf`: the fork commit the launcher is built with (`54a6fc1`).
+- `launcher/runtime.conf`: the fork commit the launcher is built with (`f185c83`:
+  `54a6fc1` with the two build corrections of 2026-12-12, the same engine code).
 - `launcher/test.sh` and `launcher/tests/preferences_test.swift`: 20 checks of the
   preferences edit, on a made-up registry and on temporary files.
 
@@ -545,6 +586,13 @@ Findings:
   `ENGINE`: the path in `DXHR Launcher.app` has a space and each test then fails with
   status 127. Give it a symbolic link with no space in its path. The signed launcher
   also starts the game.
+- Both faults are corrected in the fork on 2026-12-12 (no engine code is changed).
+  `f06e5b6` quotes `ENGINE` in `tests/Makefile`: all 69 test programs pass with the
+  engine in `DXHR Launcher.app`, through its path with a space, with no symbolic link.
+  `f185c83` makes `make app` sign the guest libraries and then the bundle, and a
+  failure now stops the build: `codesign --verify --deep --strict Mac32.app` passes,
+  and `make test` passes with that signed bundle (self-test and 69 test programs).
+  So an engine started by hand from the fork is now signed, as the launcher's copy is.
 - The preferences file: values are in name order without regard to case
   (`CardVendorID` before `CGScreenshotName`), and the keys of a key come after its
   values. The edit keeps that order and each other line as it is. On a copy of the real
@@ -561,6 +609,19 @@ Checked on 2026-12-11, without a start of the game:
 - The window shows the path, the status "Ready to play" and the three buttons.
 - A project copy without `../mac32`: the build script clones the fork and checks out
   `c066d7c` (the pin at that time; not done again for `54a6fc1`). The build of the runtime from that checkout was not done.
+
+Checked on 2026-12-12 with the pin `f185c83`, without a start of the game:
+
+- A fresh copy of this repository with no `../mac32` and no `MAC32_DIR`:
+  `launcher/build.sh` clones the fork, checks out the pin, builds the runtime (Xcode
+  26.2 and the LLVM source, as the mac32 README gives) and builds the application.
+  No change to the script was necessary.
+- In that copy: `codesign --verify --deep --strict` passes; `--check` finds the game,
+  the SHA-256 agrees and the runtime is complete; `make test` in the checkout passes
+  (self-test and 69 test programs); the 69 test programs also pass with the engine
+  inside the application.
+- The application in `build/` is built again with the pin: `launcher/test.sh` (20
+  checks), `--check` and the signature check pass. It was not started with the game.
 
 ### Crash on quit
 
@@ -607,6 +668,9 @@ combination of app switching, display mode and game state were not verified.
 - **Play** when Steam is not running.
 - A game that has never run (no preferences file): the launcher writes a file with the
   five root keys and the three switches only. It is not known if the game accepts it.
+- A switch between windowed and fullscreen in the options with an engine from the
+  fork branch `cursor-mode-switch` (problem 6): the game's cursor must stay. After
+  that the branch can join `master` and the pin can move.
 
 ## Checkpoints
 
@@ -632,8 +696,11 @@ Record one row for each fork commit that changes behavior.
 
 - M0 to M3 are done. M4 is in progress. M5 starts the game and reports clean
   exits for both in-game Quit and Command-Q. M6 is not started.
-- The launcher pins mac32 `54a6fc1`, which includes the cursor and quit fixes.
-  A fresh checkout needs that revision from the fork or a local copy via `MAC32_DIR`.
+- The launcher pins mac32 `f185c83`: the engine of `54a6fc1` (cursor and quit fixes)
+  with a signed `make app` and a quoted `ENGINE` in the tests. A fresh checkout builds
+  from the fork with no other step (checked on 2026-12-12).
+- The fork branch `cursor-mode-switch` (local) holds one engine correction that waits
+  for a trial in the game (problem 6).
 - The game starts windowed or in fullscreen, lists the display's resolutions, takes
   keys and clicks in both modes, starts a new game, saves, quits and loads.
 - The game's preferences have `Fullscreen` = 1 and 1920x1080. Backups of earlier
@@ -652,7 +719,8 @@ Record one row for each fork commit that changes behavior.
    (second `make_window` in the log).
 4. Problem 4, the intro-movie hang, only if it comes back.
 5. Problem 7, the crash at start, only if it comes back.
-6. M5: check the remaining cases under "Not yet tried" in the M5 section.
+6. M5: check the remaining cases under "Not yet tried" in the M5 section. They need
+   a start of the game but no play.
 7. M6 (topic branches and upstream pull requests). For the cursor change, see the
    limits under problem 6 first.
 
