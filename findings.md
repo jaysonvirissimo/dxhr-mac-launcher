@@ -661,11 +661,31 @@ session also exited with status 0. All preferences except the launch count
 matched the backup after restoring fullscreen. Cancellation and every
 combination of app switching, display mode and game state were not verified.
 
+Checked on 2026-12-12 (launcher on `f185c83`, Steam closed, no game start): **Play**
+opens Steam and stops with "Steam is starting. Sign in, then click Play again." No
+`mac32` process starts and no session log is made.
+
+Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscreen at
+1920x1080, main menu only, driven by screen control):
+
+- The cancel choice: **EXIT GAME**, then **CANCEL** in the quit question, goes back to
+  the main menu and the game runs on.
+- Quit while the game is not the active application: with the launcher in front, a
+  quit request to the game (the Apple event that the Dock's Quit sends) brings the
+  game to the front with its quit question. **ACCEPT** ends it: no signal in the log,
+  no `mac32` process left, and the launcher goes back to "Ready to play".
+- Play was clicked while another application was active. The game then started
+  behind that application and showed the system arrow until it was made active;
+  after that the game's cursor was there (seen by the player). The engine applies the
+  game's cursor only while the game is the active application.
+- For screen control: a synthetic click must hold the button for a moment (0.3 s) or
+  the game does not take it. Synthetic keys were not delivered, so Command-Q was not
+  sent this way.
+
 ### Not yet tried
 
-- Quit while the game is not the active application, and the cancel choice of the
-  quit question.
-- **Play** when Steam is not running.
+- Command-Q followed by the cancel choice (the cancel choice itself is checked, see
+  above, but from **EXIT GAME**).
 - A game that has never run (no preferences file): the launcher writes a file with the
   five root keys and the three switches only. It is not known if the game accepts it.
 - A switch between windowed and fullscreen in the options with an engine from the
