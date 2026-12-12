@@ -66,3 +66,6 @@ fastlane/test_output
 
 # The runtime checkout that launcher/build.sh makes (refer to launcher/runtime.conf)
 /mac32/
+
+# Finder metadata
+.DS_Store
