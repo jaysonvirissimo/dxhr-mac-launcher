@@ -58,7 +58,7 @@ This document is in the launcher repository. It is the design for the two reposi
 | M2. Shared Feral corrections | The generic DiRT 3 changes are in the fork, each with its test. | 2 to 3 days | Done |
 | M3. Main menu | The game shows its main menu. | 3 to 7 days | Done |
 | M4. Gameplay | The first mission is complete. A save loads after a restart. | 3 to 10 days | In progress: new game, save, quit and load work; the first mission is not yet tried |
-| M5. Launcher | The launcher application starts the game. | 1 to 2 days | Built and checked without the game; the first start of the game from it is not yet done |
+| M5. Launcher | The launcher application starts the game. | 1 to 2 days | The launcher starts the game and reports a clean exit (in-game Quit and Command-Q); a start without Steam and a first run without preferences are not yet tried |
 | M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days | Not started |
 
 Total: 2 to 4 weeks of work. M3 and M4 have the largest risk. The results of each step are in `findings.md`.
@@ -76,7 +76,7 @@ The project uses four repositories. We write to two of them.
 
 | Repository | Role | Local clone | State on 2026-12-11 |
 |---|---|---|---|
-| `jaysonvirissimo/mac32` | Runtime fork. All our runtime changes go here as commits, not patch files. | `~/Projects/mac32` | `master` at `c066d7c`, 77 commits after upstream |
+| `jaysonvirissimo/mac32` | Runtime fork. All our runtime changes go here as commits, not patch files. | `~/Projects/mac32` | `master` at `54a6fc1`, 79 commits after upstream |
 | `jaysonvirissimo/dxhr-mac-launcher` | Launcher application, build script, findings log, and this document. | `~/Projects/dxhr-mac-launcher` | `main` has this document, the findings log and the launcher |
 | `Shagulka/mac32` | Upstream. Read-only for us. It receives our pull requests. | None. It is the `upstream` remote of the fork clone. | `master` at `dcfed5b` (tag `v0.1`) |
 | `PipeKnight/dirt3-apple-silicon-launcher` | Reference project. Read-only for us. | `~/Projects/dirt3-apple-silicon-launcher` | `v0.8.0` |

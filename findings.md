@@ -241,8 +241,8 @@ Open problems and notes:
 
 ## M4: gameplay (2026-12-10 and 2026-12-11, in progress)
 
-15 commits on the fork `master`, `b63f401` to `c066d7c` (pushed). Rows 1 to 7 fill
-gaps found in the import list before play (plan step 1); rows 8 to 15 are stops and
+17 commits on the fork `master`, `b63f401` to `54a6fc1` (pushed). Rows 1 to 7 fill
+gaps found in the import list before play (plan step 1); rows 8 to 17 are stops and
 faults seen while playing.
 
 | Order | Commit | Stop in the game | Correction | Test |
@@ -262,10 +262,12 @@ faults seen while playing.
 | 13 | `5dcf399` | Display options offer only 800x600 | The printf family prints `%@` (the object's description); the game joins its mode names with it | `printf_object` |
 | 14 | `4facff8` | Hover and clicks land beside the item | Cocoa move, resize and key-window notifications become `kEventWindowBoundsChanged`, `kEventWindowActivated` and `kEventWindowDeactivated` for the window's Carbon handlers | `carbon_window_events` |
 | 15 | `c066d7c` | No keys or clicks when the game starts in fullscreen | The windows made for Carbon can become key and main without a title bar | `carbon_window_key` |
+| 16 | `dd0489a` | System cursor shows after switching apps (problem 6) | The latest guest `-[NSCursor set]` is kept while Carbon windows exist and put back after Cocoa event handling | `carbon_cursor` |
+| 17 | `54a6fc1` | Crash on quit from the launcher (see M5) | A window is marked disposed before it closes; the Carbon dispatcher drops events for disposed windows | `carbon_window_dispose` |
 
-`make test` passes (self-test and 67 test programs). Each new test fails with the
+`make test` passes (self-test and 69 test programs). Each new test fails with the
 upstream engine. `carbon_input`, `ofstream_layout`, `disposed_window`, `printf_object`,
-`carbon_window_events` and `carbon_window_key` also fail on the commit before their fix. `tis_thread` and `screen_backing` pass before their fix
+`carbon_window_events`, `carbon_window_key`, `carbon_cursor` and `carbon_window_dispose` also fail on the commit before their fix. `tis_thread` and `screen_backing` pass before their fix
 too, because the crash needs the game (a game thread under load, or a display mode
 change).
 
@@ -275,6 +277,7 @@ Results of play on 2026-12-10, on the M1 Mac with a 1920x1080 144 Hz display:
   frame drops. The in-game menu opens and closes.
 - Save: **Yes**, a manual save from the in-game menu.
 - Quit: **Yes** from `0362917` on (exit status 0). Before it the game crashed on quit.
+  A second crash on quit was found on 2026-12-11 and corrected by `54a6fc1` (see M5).
 - Load after relaunch: **Yes**, the save loads in a new process.
 - First mission complete: not yet tried.
 - Fullscreen: switching to fullscreen and back works from `8779f77` on. The
@@ -303,7 +306,8 @@ devices from mac32; the game works without them. Its Win32 layer keeps its own c
 of the window's rectangle and refreshes it on `kEventWindowBoundsChanged`; it turns
 pointer positions into window positions with that copy (see problem 2).
 
-Problems found in M4. 1, 2 and 5 are solved; 3, 4 and 6 are open:
+Problems found in M4. 1, 2 and 5 are solved; 6 is corrected and partly verified; 3, 4
+and 7 are open:
 
 1. **Resolution list holds only 800x600.** Solved by `5dcf399` (see the end of this item). The Display options offer 800x600 and
    nothing else, and a saved `ScreenW`/`ScreenH` of 1600x900 or 1920x1080 is replaced
@@ -443,10 +447,52 @@ Problems found in M4. 1, 2 and 5 are solved; 3, 4 and 6 are open:
    (self-test and 67 test programs).
    Result in the game (2026-12-11, started in fullscreen at 1920x1080): keys and clicks
    work at the main menu, and a game could be started. Quit was clean (exit status 0).
-6. **System cursor visible during play** (seen once, 2026-12-11, fullscreen): the system
-   pointer showed up and to the left of the game's reticle. Just before, the mouse had
-   been moved to another computer and back with a hardware switch, so the cause may be
-   the device reconnecting. Not investigated.
+6. **System cursor after switching apps** (2026-12-11, mac32 `dd0489a`).
+   Mouse input still worked. A trace reproduced the problem without a hardware
+   switch. DXHR set a custom `NSCursor` while a temporary window had focus.
+   When the game window became key, AppKit replaced the cursor with the arrow.
+   A later cursor request sometimes put it back. The cursor stayed visible to
+   Core Graphics throughout, so counting calls to hide or show it would miss this.
+
+   The Objective-C bridge now remembers the latest guest cursor request while
+   Carbon windows exist. DXHR sends requests from both the main thread and a
+   worker. The main thread checks the latest request after Cocoa event handling
+   and restores it inside the active Carbon window's content area. Outside it
+   the arrow applies. The last window's disposal releases the saved cursor.
+
+   `tests/carbon_cursor.c` failed at the first handoff on `c066d7c` (status 4).
+   It covers both request orders, repeated handoffs, moving a window off and
+   back under the pointer, and a queued worker update followed by a newer
+   main-thread request. The self-test and all 68 mac32 programs passed, as
+   did `launcher/test.sh`. The signed launcher passed signature verification and
+   `--check`. Its bundled engine passed the cursor test directly.
+
+   Diagnostic launcher runs showed the custom cursor returning after focus
+   switches in fullscreen (1920x1080) and windowed mode (1280x720). The player
+   confirmed the fullscreen improvement. The final revision also protects
+   against stale queued requests. The standalone test covered edge crossings.
+   A complete menu and gameplay pass in both modes and a hardware switch
+   reconnect remain unverified. See M5 for the separate quit fix.
+
+   Limits of the correction, from a reading of the code (2026-12-11), not seen in
+   the game:
+   - Only `-set` is kept. `push`, `pop`, cursor rectangles and the resize cursors
+     at a window edge lose to the kept request: inside the content area of the key
+     Carbon window it is put back after each Cocoa event, and outside it the arrow
+     is. A program that sets a cursor once and then depends on those would see a
+     difference. This matters for the upstream pull request (M6).
+   - A `-set` from a worker thread is always taken as handled when a Carbon window
+     exists, also when the key window is not a Carbon one. The same call from the
+     main thread goes on to AppKit in that case.
+   - The kept cursor is dropped when the last Carbon window is disposed. The game
+     makes a new window for each display mode. If it disposes the old one first
+     and does not set its cursor again, the arrow could come back after a switch
+     between windowed and fullscreen in the options. Not tried.
+7. **Crash at start, seen once** (2026-12-11, launcher session 223933, mac32
+   `c066d7c`). Signal 11 soon after the entry point: a call through a null pointer
+   (fault address `0x1e`), game frames `0xab5fa3`, `0xb924b2`, `0xb97787`. The
+   sessions before and after it started normally with the same runtime. Not
+   investigated.
 
 Preferences at the end of the session (2026-12-11): `Fullscreen` = 1, `FullScreen` = 1,
 `ScreenW`/`ScreenH` and `FullscreenWidth`/`FullscreenHeight` = 1920x1080. A fullscreen
@@ -455,11 +501,10 @@ start works with the correction for problem 5.
 Where the project stands (2026-12-11): M1 to M3 are done. M4 is in progress. The game
 starts, shows its menus at the display's resolutions, takes mouse and keyboard input,
 starts a new game, saves, quits and loads. Left for M4: complete the first mission
-(not yet tried), and problems 3, 4 and 6 above. M5 (launcher) is built but has not yet
-started the game (see the M5 section). M6 (upstream pull requests) is not started. The
-fork `master` is at `c066d7c`.
+(not yet tried), the open checks of problem 6, and problems 3, 4 and 7 above. M5 now starts the game (see below). M6
+(upstream pull requests) is not started.
 
-## M5: launcher (2026-12-11, built, not yet used to start the game)
+## M5: launcher (2026-12-11)
 
 What is in the repository:
 
@@ -468,7 +513,7 @@ What is in the repository:
 - `launcher/Preferences.swift`: the edit of the game's `Preferences Data`.
 - `launcher/build.sh`: builds `build/DXHR Launcher.app` with the runtime at
   `Contents/Helpers/Mac32.app` (the engine and the four guest libraries).
-- `launcher/runtime.conf`: the fork commit the launcher is built with (`c066d7c`).
+- `launcher/runtime.conf`: the fork commit the launcher is built with (`54a6fc1`).
 - `launcher/test.sh` and `launcher/tests/preferences_test.swift`: 20 checks of the
   preferences edit, on a made-up registry and on temporary files.
 
@@ -494,10 +539,12 @@ Findings:
   library, then the helper, then the application; no hardened runtime), as the DiRT 3
   launcher has. With the signatures removed again, the engine differs from the fork's
   in 2 bytes and each library in 1 or 2 (the load command of the signature).
-- The signed runtime passes the fork's self-test and all 67 test programs
-  (`make -C tests run ENGINE=<the signed engine>`). **It has not yet run the game.** If
-  the game does not start from the launcher but starts with `bin/mac32 run`, the
-  signature is the first thing to examine.
+- The signed runtime passes the fork's self-test and all the test programs (67 at
+  `c066d7c`; all 69 at `54a6fc1`, run again on 2026-12-11) with
+  `make -C tests run ENGINE=<the signed engine>`. The Makefile does not quote
+  `ENGINE`: the path in `DXHR Launcher.app` has a space and each test then fails with
+  status 127. Give it a symbolic link with no space in its path. The signed launcher
+  also starts the game.
 - The preferences file: values are in name order without regard to case
   (`CardVendorID` before `CGScreenshotName`), and the keys of a key come after its
   values. The edit keeps that order and each other line as it is. On a copy of the real
@@ -513,13 +560,50 @@ Checked on 2026-12-11, without a start of the game:
   real preferences file was not written.
 - The window shows the path, the status "Ready to play" and the three buttons.
 - A project copy without `../mac32`: the build script clones the fork and checks out
-  `c066d7c`. The build of the runtime from that checkout was not done.
+  `c066d7c` (the pin at that time; not done again for `54a6fc1`). The build of the runtime from that checkout was not done.
 
-Not yet tried:
+### Crash on quit
 
-- **Play**: a start of the game from the launcher, the status after a clean quit, and
-  the session log.
-- The failure report (the game stops with an error).
+The launcher showed its failure report after both signal 10 and signal 11.
+The trace on `dd0489a` (session 230233) showed why. Closing the key window in
+`DisposeWindow` queued a Carbon deactivation (window event 6). By delivery time
+the window was disposed, but its event target still existed. The game handler at
+`0xaa1370` looked up the `DOZE/cflt` window property. The lookup returned
+`paramErr` (-50). At `0xaae11f` the game read the output without checking the
+result and at `0xaa1400` it called through that value. A second property lookup
+then passed `0x4a424f48` as a window reference, crashing in the object bridge.
+
+mac32 `54a6fc1` marks a window disposed on the main queue before closing it. The
+Carbon dispatcher skips events for disposed windows. This preserves delivery
+to live windows and leaves the game's quit commands and launcher failure
+reporting alone. The test `carbon_window_dispose` moves a window and disposes
+it before dispatch, then checks that only the other window gets its event.
+It failed on `dd0489a` (exit 6) and passed with the change.
+
+With tracing enabled, fullscreen in-game Quit (session 230402) dropped event 6,
+returned status 0 and left Play enabled. Play immediately started another session.
+Command-Q (session 230457) reached the game's command handlers. The player
+confirmed with the arrow keys and Enter. The runtime again dropped the late
+event and the launcher returned to Ready to play (exit 0).
+
+The runtime self-test, all 69 test programs and the launcher preference tests
+passed. The signed launcher passed strict signature verification and `--check`.
+Its bundled engine passed `carbon_window_dispose`, `carbon_window_events`,
+`carbon_window_key`, `carbon_cursor` and `carbon_input`. The temporary tracing
+was confined to a separate diagnostic build.
+
+In windowed mode (1280x720), the signed launcher returned to Ready to play
+after Quit (session 230647). The log had no disposed-window warning or crash.
+No mac32 process remained. Play started session 230802 immediately.
+The player loaded a saved checkpoint and used Command-Q during play. That
+session also exited with status 0. All preferences except the launch count
+matched the backup after restoring fullscreen. Cancellation and every
+combination of app switching, display mode and game state were not verified.
+
+### Not yet tried
+
+- Quit while the game is not the active application, and the cancel choice of the
+  quit question.
 - **Play** when Steam is not running.
 - A game that has never run (no preferences file): the launcher writes a file with the
   five root keys and the three switches only. It is not known if the game accepts it.
@@ -539,16 +623,17 @@ Record one row for each fork commit that changes behavior.
 | `5dcf399` | Skipped (preference) | Yes (windowed and fullscreen, 1920x1080 chosen) | Not tested | No | Not tested | Yes | Not tested |
 | `4facff8` | Skipped (preference) | Yes (windowed and fullscreen at 1920x1080; hover and clicks land on the item) | Not tested | No | Not tested | Yes | Not tested |
 | `c066d7c` | Skipped (preference) | Yes (also when started in fullscreen: keys and clicks work) | Play started from a fullscreen start (new game or a saved one: not noted) | No | Not tested | Yes | Not tested |
+| `dd0489a` | Skipped (preference) | Yes, cursor restored after app switches | Not tested | No | Not tested | Crash on quit | Not tested |
+| `54a6fc1` | Skipped (preference) | Yes | Not tested | No | Not tested | Clean exit in fullscreen and windowed mode | Yes (windowed, then Command-Q) |
 
 ## How to pick this up (written 2026-12-11)
 
 ### State
 
-- M0 to M3 are done. M4 is in progress. M5 is built and checked without the game (see
-  the M5 section); the first start of the game from the launcher is not yet done. M6 is
-  not started.
-- The fork `master` is at `c066d7c`, pushed. `make test` passes (self-test and 67 test
-  programs). The fork's `Mac32.app` is built from that commit.
+- M0 to M3 are done. M4 is in progress. M5 starts the game and reports clean
+  exits for both in-game Quit and Command-Q. M6 is not started.
+- The launcher pins mac32 `54a6fc1`, which includes the cursor and quit fixes.
+  A fresh checkout needs that revision from the fork or a local copy via `MAC32_DIR`.
 - The game starts windowed or in fullscreen, lists the display's resolutions, takes
   keys and clicks in both modes, starts a new game, saves, quits and loads.
 - The game's preferences have `Fullscreen` = 1 and 1920x1080. Backups of earlier
@@ -558,20 +643,18 @@ Record one row for each fork commit that changes behavior.
 ### What to do next, in order
 
 1. Play the first mission to its end (the M4 result), then save, quit and load again
-   with `c066d7c`. Record a checkpoint row.
-2. Problem 6, the system cursor during play. First find out when it shows: play without
-   the mouse switch, then move the mouse away and back with the switch. If the switch
-   causes it, look at how the game hides the pointer (`CGDisplayHideCursor`,
-   `CGAssociateMouseAndMouseCursorPosition`, its `NSCursor` at `0xc6ba00`) and what
-   macOS does when a pointing device reconnects.
+   with the pinned runtime. Record a checkpoint row.
+2. Verify the cursor during that run (problem 6). Switch away and back during play
+   and in menus. Check that aiming and menu clicks still work. Test a hardware
+   mouse reconnect separately if it recurs.
 3. Problem 3, the window returns small after fullscreen. The geometry log of a switch
    back to windowed will show the frames; the game makes a new window for each mode
    (second `make_window` in the log).
 4. Problem 4, the intro-movie hang, only if it comes back.
-5. M5: start the game from the launcher (**Play**), quit, and look at the session log
-   and the status line. Step 1 can be the same run. Then the items under "Not yet
-   tried" in the M5 section.
-6. M6 (topic branches and upstream pull requests).
+5. Problem 7, the crash at start, only if it comes back.
+6. M5: check the remaining cases under "Not yet tried" in the M5 section.
+7. M6 (topic branches and upstream pull requests). For the cursor change, see the
+   limits under problem 6 first.
 
 ### Build and run
 
@@ -606,8 +689,9 @@ The same method should work for the open problems.
 2. When reading does not settle it, measure. Clone the fork to a scratch folder, apply
    `tools/log-window-geometry.rb` (and `tools/log-input-routing.rb` for input), build
    there, and run the game with `MAC32_ENGINE` set to the scratch engine and
-   `MAC32_GEOMLOG=1`. The fork itself stays clean. Both scripts applied to `c066d7c`
-   without change. Other switches of the engine: `--trace a,b` (prints traced calls)
+   `MAC32_GEOMLOG=1`. The fork itself stays clean. Both scripts apply to `54a6fc1`
+   (`log-input-routing.rb` was changed on 2026-12-11 for the new `DisposeWindow`; a
+   build of the result was not done). Other switches of the engine: `--trace a,b` (prints traced calls)
    and `MAC32_FMTLOG=1` (prints `printf` formats and results).
 3. Compare a run that works with a run that does not (windowed start against fullscreen
    start found problem 5).

@@ -32,8 +32,8 @@ s.sub!("static void w_HideWindow(void *handle) { NSWindow *w = cocoa_window(hand
        "static void w_HideWindow(void *handle) { NSWindow *w = cocoa_window(handle); if (geom_on()) fprintf(stderr, \"[geom] HideWindow %p\\n\", w); on_main(^{ [w orderOut:nil]; }); }") or abort "hide"
 s.sub!("static void w_SelectWindow(void *handle) { NSWindow *w = cocoa_window(handle); on_main(^{ [w makeKeyAndOrderFront:nil]; }); }",
        "static void w_SelectWindow(void *handle) { NSWindow *w = cocoa_window(handle); if (geom_on()) fprintf(stderr, \"[geom] SelectWindow %p\\n\", w); on_main(^{ [w makeKeyAndOrderFront:nil]; }); }") or abort "select"
-put.("	NSWindow *window = cocoa_window(handle);\n	if (!window) return;\n	on_main(^{ [window orderOut:nil]; [window close]; });\n",
-     "	if (geom_on()) fprintf(stderr, \"[geom] DisposeWindow %p\\n\", window);\n")
+put.("	// Closing a key window queues a deactivation.",
+     "	if (geom_on()) fprintf(stderr, \"[geom] DisposeWindow %p\\n\", window);\n", false)
 File.write("src/carbon_windows.m", s)
 
 l = File.read("src/legacy.m")
