@@ -686,8 +686,28 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 
 - Command-Q followed by the cancel choice (the cancel choice itself is checked, see
   above, but from **EXIT GAME**).
-- A game that has never run (no preferences file): the launcher writes a file with the
-  five root keys and the three switches only. It is not known if the game accepts it.
+- A game that has never run (no preferences file): **fails**, tried on 2026-12-12
+  (launcher on `f185c83`; the real file was moved away and put back after). The
+  launcher wrote its file with the three switches, the game added its defaults (90
+  values against 222 in the used file), then it put up a Carbon standard alert
+  (`0xaaab60`: `CreateStandardAlert`, `GetDialogWindow`, `RunStandardAlert`) and the
+  engine stopped: `fatal: unimplemented: _GetDialogWindow`, status 1. The launcher
+  showed "The game stopped with status 1". The alert's text is not known: the engine
+  prints it only in `RunStandardAlert`. Correction written the same day, not tried in the
+  game: `GetDialogWindow` returns the window of the Cocoa alert, which is now made by
+  the first call that needs it. Test `standard_alert_window` (the window, a group
+  with a level, `BringToFront`, then the run) stops with the same fatal error on
+  `f185c83` (status 1) and passes after; the self-test and 70 test programs pass.
+  It is commit `32efdb6` on the fork branch `alert-dialog-window` (local, from
+  `master`, without the cursor change). The run with a shown alert, answered by a
+  click, is not covered by a test. Next: this first run again with that engine, to
+  read the alert and see what the game does after it. A launcher with that engine is
+  built at `build/alert/launcher-repo/build/DXHR Launcher.app` (not tracked). For the
+  run, move `Preferences Data` away first and put it back after. The run was not
+  done on 2026-12-12: screen control was not available.
+- The mode switch on `cursor-mode-switch` is prepared but not done: a launcher with
+  engine `0fdf461` started the game (session 102650) and the player ended it with
+  Command-Q before the switch (status 0, clean).
 - A switch between windowed and fullscreen in the options with an engine from the
   fork branch `cursor-mode-switch` (problem 6): the game's cursor must stay. After
   that the branch can join `master` and the pin can move.
