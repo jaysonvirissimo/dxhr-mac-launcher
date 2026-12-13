@@ -585,7 +585,7 @@ correction waits for a check in the game; 3, 4 and 7 are open:
    `pixel_buffer_rows` (a 720x480 `'2vuy'` buffer with 64-byte alignment asked for)
    fails on `f185c83` (status 3, the game's own size check) and passes after.
    **Solved**: on 2026-12-13 (session 155950, launcher on `0fb530c`) the player saw the
-   tutorial videos play. The session ended cleanly, and its log has no line that the
+   tutorial videos play, and in session 161359 the cutscenes too. The session ended cleanly, and its log has no line that the
    earlier sessions do not have. The OpenGL message `unit 11 GLD_TEXTURE_INDEX_2D is
    unloadable` is still printed once, so it has no connection with this problem.
 
@@ -782,7 +782,7 @@ Record one row for each fork commit that changes behavior.
 | `dd0489a` | Skipped (preference) | Yes, cursor restored after app switches | Not tested | No | Not tested | Crash on quit | Not tested |
 | `54a6fc1` | Skipped (preference) | Yes | Not tested | No | Not tested | Clean exit in fullscreen and windowed mode | Yes (windowed, then Command-Q) |
 | `f185c83` (engine of `54a6fc1`) | Skipped (preference) | Yes | Yes | **Yes** (2026-12-13; tutorial videos green, problem 8) | Not noted | Yes | Not tested on this pin |
-| `0fb530c` (`453e3f4` videos, `b01b28a` cursor, `0fb530c` alert) | Skipped (preference) | Yes | Play (tutorial videos play, 2026-12-13) | Not tested | Not tested | Yes (clean exit) | Not tested |
+| `0fb530c` (`453e3f4` videos, `b01b28a` cursor, `0fb530c` alert) | Skipped (preference) | Yes | Play (tutorial videos and cutscenes play, 2026-12-13) | Not tested | Not tested | Yes (clean exit) | Not tested |
 
 ## Performance (noted, not planned)
 
@@ -814,8 +814,7 @@ drops of 2026-12-10 under M4). No work is planned on them before M6.
 
 1. One play session on the `0fb530c` launcher. Fill its checkpoint row. If an item
    fails, revert its commit on `master` and move the pin.
-   - Done 2026-12-13: the tutorial videos play (problem 8). A cutscene on this pin
-     is still to see.
+   - Done 2026-12-13: the tutorial videos and the cutscenes play (problem 8).
    - Save, quit, relaunch, load. This closes M4.
    - Options: switch windowed to fullscreen and back. The game's cursor stays.
      Switch away to another app and back during play and in menus; aiming and menu
