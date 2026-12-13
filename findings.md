@@ -310,8 +310,8 @@ devices from mac32; the game works without them. Its Win32 layer keeps its own c
 of the window's rectangle and refreshes it on `kEventWindowBoundsChanged`; it turns
 pointer positions into window positions with that copy (see problem 2).
 
-Problems found in M4. 1, 2 and 5 are solved; 6 and 8 are corrected, and the
-corrections wait for a check in the game; 3, 4 and 7 are open:
+Problems found in M4. 1, 2, 5 and 8 are solved; 6 is corrected, and the
+correction waits for a check in the game; 3, 4 and 7 are open:
 
 1. **Resolution list holds only 800x600.** Solved by `5dcf399` (see the end of this item). The Display options offer 800x600 and
    nothing else, and a saved `ScreenW`/`ScreenH` of 1600x900 or 1920x1080 is replaced
@@ -563,8 +563,11 @@ corrections wait for a check in the game; 3, 4 and 7 are open:
    rows of width x bytes a pixel rounded up to 16, the i386-era layout. The guest copy
    is repacked row by row at lock and unlock. Planar buffers keep the host rows. Test
    `pixel_buffer_rows` (a 720x480 `'2vuy'` buffer with 64-byte alignment asked for)
-   fails on `f185c83` (status 3, the game's own size check) and passes after. Not yet
-   seen in the game.
+   fails on `f185c83` (status 3, the game's own size check) and passes after.
+   **Solved**: on 2026-12-13 (session 155950, launcher on `0fb530c`) the player saw the
+   tutorial videos play. The session ended cleanly, and its log has no line that the
+   earlier sessions do not have. The OpenGL message `unit 11 GLD_TEXTURE_INDEX_2D is
+   unloadable` is still printed once, so it has no connection with this problem.
 
 Preferences at the end of the session (2026-12-11): `Fullscreen` = 1, `FullScreen` = 1,
 `ScreenW`/`ScreenH` and `FullscreenWidth`/`FullscreenHeight` = 1920x1080. A fullscreen
@@ -759,7 +762,7 @@ Record one row for each fork commit that changes behavior.
 | `dd0489a` | Skipped (preference) | Yes, cursor restored after app switches | Not tested | No | Not tested | Crash on quit | Not tested |
 | `54a6fc1` | Skipped (preference) | Yes | Not tested | No | Not tested | Clean exit in fullscreen and windowed mode | Yes (windowed, then Command-Q) |
 | `f185c83` (engine of `54a6fc1`) | Skipped (preference) | Yes | Yes | **Yes** (2026-12-13; tutorial videos green, problem 8) | Not noted | Yes | Not tested on this pin |
-| `0fb530c` (`453e3f4` videos, `b01b28a` cursor, `0fb530c` alert) | Not tested | Not tested | Not tested | Not tested | Not tested | Not tested | Not tested |
+| `0fb530c` (`453e3f4` videos, `b01b28a` cursor, `0fb530c` alert) | Skipped (preference) | Yes | Play (tutorial videos play, 2026-12-13) | Not tested | Not tested | Yes (clean exit) | Not tested |
 
 ## Performance (noted, not planned)
 
@@ -775,9 +778,9 @@ drops of 2026-12-10 under M4). No work is planned on them before M6.
   M4: a save loaded after a relaunch on the new pin. M5 starts the game and reports
   clean exits for both in-game Quit and Command-Q. M6 is not started (see
   `upstream-plan.md` for the grouping of the commits).
-- The launcher pins mac32 `0fb530c` (fork `master`, pushed). Three corrections on
-  it wait for a check in the game: `453e3f4` (tutorial videos, problem 8),
-  `b01b28a` (cursor after a mode switch, problem 6) and `0fb530c` (`GetDialogWindow`,
+- The launcher pins mac32 `0fb530c` (fork `master`, pushed). On it, `453e3f4`
+  (tutorial videos, problem 8) is checked in the game (2026-12-13). Two corrections
+  wait for a check: `b01b28a` (cursor after a mode switch, problem 6) and `0fb530c` (`GetDialogWindow`,
   first run without preferences). The self-test and 72 test programs pass. A fresh
   clone builds from the pin with no other step, and `--check` gives "ready: yes"
   (checked on 2026-12-13). The fork has no other branches.
@@ -791,8 +794,8 @@ drops of 2026-12-10 under M4). No work is planned on them before M6.
 
 1. One play session on the `0fb530c` launcher. Fill its checkpoint row. If an item
    fails, revert its commit on `master` and move the pin.
-   - A tutorial video (the in-game help, or a save near one) plays and is not green.
-     One cutscene still plays (problem 8).
+   - Done 2026-12-13: the tutorial videos play (problem 8). A cutscene on this pin
+     is still to see.
    - Save, quit, relaunch, load. This closes M4.
    - Options: switch windowed to fullscreen and back. The game's cursor stays.
      Switch away to another app and back during play and in menus; aiming and menu
