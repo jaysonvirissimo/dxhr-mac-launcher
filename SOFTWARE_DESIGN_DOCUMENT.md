@@ -76,7 +76,7 @@ The project uses four repositories. We write to two of them.
 
 | Repository | Role | Local clone | State on 2026-12-13 |
 |---|---|---|---|
-| `jaysonvirissimo/mac32` | Runtime fork. All our runtime changes go here as commits, not patch files. | `~/Projects/mac32` | `master` at `0fb530c`, 84 commits after upstream |
+| `jaysonvirissimo/mac32` | Runtime fork. All our runtime changes go here as commits, not patch files. | `~/Projects/mac32` | `master` at `8d8f136`, 85 commits after upstream |
 | `jaysonvirissimo/dxhr-mac-launcher` | Launcher application, build script, findings log, and this document. | `~/Projects/dxhr-mac-launcher` | `main` has this document, the findings log and the launcher |
 | `Shagulka/mac32` | Upstream. Read-only for us. It receives our pull requests. | None. It is the `upstream` remote of the fork clone. | `master` at `dcfed5b` (tag `v0.1`) |
 | `PipeKnight/dirt3-apple-silicon-launcher` | Reference project. Read-only for us. | `~/Projects/dirt3-apple-silicon-launcher` | `v0.8.0` |

@@ -265,6 +265,7 @@ faults seen while playing.
 | 16 | `dd0489a` | System cursor shows after switching apps (problem 6) | The latest guest `-[NSCursor set]` is kept while Carbon windows exist and put back after Cocoa event handling | `carbon_cursor` |
 | 17 | `54a6fc1` | Crash on quit from the launcher (see M5) | A window is marked disposed before it closes; the Carbon dispatcher drops events for disposed windows | `carbon_window_dispose` |
 | 18 | `453e3f4` | Tutorial videos are green (problem 8) | Single-plane pixel buffers show the guest rows rounded to 16 bytes, repacked at lock and unlock | `pixel_buffer_rows` |
+| 19 | `8d8f136` | System arrow in windowed play after an app switch (problem 6) | The program's cursor applies while it holds the pointer still, and is set again just after the application becomes active | `carbon_cursor_detached` |
 
 `make test` passes (self-test and 69 test programs). Each new test fails with the
 upstream engine. `carbon_input`, `ofstream_layout`, `disposed_window`, `printf_object`,
@@ -526,6 +527,15 @@ correction waits for a check in the game; 3, 4 and 7 are open:
      The game also moves the pointer itself (`CGWarpMouseCursorPosition` through
      `0xb390c0`). If it moves the pointer into the window after the switch, cause 1
      would not apply.
+   - Correction `8d8f136` on `master`, for both causes: while the program holds the
+     pointer still, its cursor applies wherever the pointer stands; for half a second
+     after the application becomes active again, its cursor is set again even when
+     AppKit takes it for the current one. Each activation logs one line
+     (`cursor: active again; pointer in/outside the content, held/free; ...`) that
+     tells the two causes apart if the arrow comes back. Test `carbon_cursor_detached`
+     (pointer held, window moved away from it) fails on `0fb530c` (status 4: the arrow)
+     and passes after. Cause 2 has no test: it needs the window server. Not yet seen
+     in the game.
 7. **Crash at start, seen once** (2026-12-11, launcher session 223933, mac32
    `c066d7c`). Signal 11 soon after the entry point: a call through a null pointer
    (fault address `0x1e`), game frames `0xab5fa3`, `0xb924b2`, `0xb97787`. The
@@ -783,6 +793,7 @@ Record one row for each fork commit that changes behavior.
 | `54a6fc1` | Skipped (preference) | Yes | Not tested | No | Not tested | Clean exit in fullscreen and windowed mode | Yes (windowed, then Command-Q) |
 | `f185c83` (engine of `54a6fc1`) | Skipped (preference) | Yes | Yes | **Yes** (2026-12-13; tutorial videos green, problem 8) | Not noted | Yes | Not tested on this pin |
 | `0fb530c` (`453e3f4` videos, `b01b28a` cursor, `0fb530c` alert) | Skipped (preference) | Yes | Play (tutorial videos and cutscenes play, 2026-12-13) | Not tested | Not tested | Yes (clean exit) | Not tested |
+| `8d8f136` (`0fb530c` and the held-pointer cursor) | Not tested | Not tested | Not tested | Not tested | Not tested | Not tested | Not tested |
 
 ## Performance (noted, not planned)
 
@@ -798,10 +809,11 @@ drops of 2026-12-10 under M4). No work is planned on them before M6.
   M4: a save loaded after a relaunch on the new pin. M5 starts the game and reports
   clean exits for both in-game Quit and Command-Q. M6 is not started (see
   `upstream-plan.md` for the grouping of the commits).
-- The launcher pins mac32 `0fb530c` (fork `master`, pushed). On it, `453e3f4`
-  (tutorial videos, problem 8) is checked in the game (2026-12-13). Two corrections
-  wait for a check: `b01b28a` (cursor after a mode switch, problem 6) and `0fb530c` (`GetDialogWindow`,
-  first run without preferences). The self-test and 72 test programs pass. A fresh
+- The launcher pins mac32 `8d8f136` (fork `master`, pushed). `453e3f4` (tutorial
+  videos, problem 8) and `b01b28a` (the cursor survives a mode switch) are checked in
+  the game (2026-12-13). Two corrections wait for a check: `8d8f136` (the arrow in
+  windowed play after an app switch, problem 6) and `0fb530c` (`GetDialogWindow`,
+  first run without preferences). The self-test and 73 test programs pass. A fresh
   clone builds from the pin with no other step, and `--check` gives "ready: yes"
   (checked on 2026-12-13). The fork has no other branches.
 - The game starts windowed or in fullscreen, lists the display's resolutions, takes
@@ -812,13 +824,13 @@ drops of 2026-12-10 under M4). No work is planned on them before M6.
 
 ### What to do next, in order
 
-1. One play session on the `0fb530c` launcher. Fill its checkpoint row. If an item
+1. One play session on the `8d8f136` launcher. Fill its checkpoint row. If an item
    fails, revert its commit on `master` and move the pin.
    - Done 2026-12-13: the tutorial videos and the cutscenes play (problem 8).
    - Save, quit, relaunch, load. This closes M4.
-   - Options: switch windowed to fullscreen and back. The game's cursor stays.
-     Switch away to another app and back during play and in menus; aiming and menu
-     clicks still work (problem 6).
+   - Windowed mode: in play, Command-Tab away and back. No system arrow; aiming and
+     menu clicks still work. Look for the `cursor: active again` line in the log
+     (problem 6). Then the same in fullscreen.
    - Command-Q, then the cancel choice (M5).
    - Optional: a first run with `Preferences Data` moved away (put it back after).
      Read the alert and see what follows (M5).

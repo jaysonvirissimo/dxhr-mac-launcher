@@ -1,12 +1,12 @@
 # M6 plan: the fork's commits, grouped for upstream pull requests
 
-Written 2026-12-13 from fork `master` at `0fb530c`, 84 commits after
+Written 2026-12-13 from fork `master` at `0fb530c`, 84 commits (updated for `8d8f136`, 85 commits) after
 `upstream/master` (`dcfed5b`, tag `v0.1`). This is only a list. No topic branches or
 pull requests exist yet, and none will be made before the owner decides to start M6.
 
 ## What the list shows
 
-- **Layers.** All 84 commits are generic bridges or shared Feral behaviour in `src/`,
+- **Layers.** All 85 commits are generic bridges or shared Feral behaviour in `src/`,
   `guest/` and `tests/`. None names the game, and `patches/` has no `dxhr_*` file. The
   game-specific layer of the design (section 6.2) is empty.
 - **Tests.** Each commit has a test in `tests/` except: `ce8be55`, `f06e5b6` and
@@ -33,7 +33,7 @@ pull requests exist yet, and none will be made before the owner decides to start
 | 4 | CoreFoundation | `3282078` (D) `5c69f33` (D) `dcdd9a2` (D) `6eda2f9` (D) `63c2dd4` (d) `d8c9ab7` `5c32403` `f66bb7c` (D) | D, partly |
 | 5 | Objective-C, AppKit and libdispatch | `640fcd6` (d) `3fdf71f` `418fb22` `280be23` `1c6aac5` `36880c8` `5019f32` `18851ed` `5dcf399` | partly |
 | 6 | Carbon events, HIObject and the event loop | `2797b78` (D) `4e47a0e` (D) `9294ced` `b3fb0c5` | D, partly |
-| 7 | Carbon windows, views and input | `081cd92` (d) `d12c106` `23dddb8` `7fcae1d` `3253bc6` `c57d42e` `9cd5e98` `201ca4d` `648e554` `8779f77` `4facff8` `c066d7c` `dd0489a` `54a6fc1` `b01b28a` | partly |
+| 7 | Carbon windows, views and input | `081cd92` (d) `d12c106` `23dddb8` `7fcae1d` `3253bc6` `c57d42e` `9cd5e98` `201ca4d` `648e554` `8779f77` `4facff8` `c066d7c` `dd0489a` `54a6fc1` `b01b28a` `8d8f136` | partly |
 | 8 | Carbon menus, alerts and Apple Events | `19d994c` `91d17cd` `c7c949f` `0fb530c` `a83dc3d` (d) | partly |
 | 9 | Other Carbon and Core Services | `1091936` (D) `5afae5e` (D) `dfc2e2c` `3fe67e7` `4e910be` `253012a` `90883c2` `45aa5a2` (D) `a4616ae` | D, partly |
 | 10 | Graphics: OpenGL 3.2 core, CGL, CG | `247c68c` (d) `4d41dd6` `38136de` (D) `a36a4e3` | D, partly |
@@ -44,7 +44,7 @@ pull requests exist yet, and none will be made before the owner decides to start
 
 ## Points for review before the pull requests
 
-- Group 7, cursor (`dd0489a`, `b01b28a`): only `-set` is kept, and a `-set` from a
+- Group 7, cursor (`dd0489a`, `b01b28a`, `8d8f136`): only `-set` is kept, and a `-set` from a
   worker thread is taken as handled whenever a Carbon window exists. See the limits
   under problem 6 in `findings.md`. Describe them in the pull request, or narrow the
   change first.
