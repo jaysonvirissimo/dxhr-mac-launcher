@@ -1,0 +1,54 @@
+# M6 plan: the fork's commits, grouped for upstream pull requests
+
+Written 2026-12-13 from fork `master` at `0fb530c`, 84 commits after
+`upstream/master` (`dcfed5b`, tag `v0.1`). This is only a list. No topic branches or
+pull requests exist yet, and none will be made before the owner decides to start M6.
+
+## What the list shows
+
+- **Layers.** All 84 commits are generic bridges or shared Feral behaviour in `src/`,
+  `guest/` and `tests/`. None names the game, and `patches/` has no `dxhr_*` file. The
+  game-specific layer of the design (section 6.2) is empty.
+- **Tests.** Each commit has a test in `tests/` except: `ce8be55`, `f06e5b6` and
+  `f185c83` (build and test harness), `3253bc6` (`HIGetMousePosition`) and `9f1f43e`
+  (Steamworks layouts). Add tests for the last two before their pull requests.
+- **DiRT 3 credit.** "DiRT 3" means the DiRT 3 launcher by PipeKnight (GPL-3.0). The
+  commits marked **D** below come from it, and **d** commits come partly from it.
+  Ask PipeKnight to agree before those go upstream (design, section 9).
+- **Order.** Each group below is one proposed pull request, in a workable order:
+  harness first, then groups that other groups depend on. For each group, make a
+  topic branch from `upstream/master` and cherry-pick its commits in fork order. A
+  group whose commits touch the shared `Makefile`, `src/thunks.c` or `src/thunks.h`
+  (new source files) can conflict with another group; resolve that in the later PR.
+- **Open question 4** of the design (whether upstream wants Feral changes in `src/`)
+  should be asked in the first pull request.
+
+## Groups
+
+| # | Pull request | Commits (fork order) | Credit |
+|---|---|---|---|
+| 1 | Test harness: `make test`, test programs, signed `make app` | `ce8be55` `f06e5b6` `f185c83` | |
+| 2 | C library and POSIX | `801db7d` (D) `79af632` (D) `c30c3e2` `b63f401` `87b0f43` `5be70e1` `fa8158e` `293a6ba` | D, partly |
+| 3 | Guest C++ runtime | `8255e3c` `0362917` | |
+| 4 | CoreFoundation | `3282078` (D) `5c69f33` (D) `dcdd9a2` (D) `6eda2f9` (D) `63c2dd4` (d) `d8c9ab7` `5c32403` `f66bb7c` (D) | D, partly |
+| 5 | Objective-C, AppKit and libdispatch | `640fcd6` (d) `3fdf71f` `418fb22` `280be23` `1c6aac5` `36880c8` `5019f32` `18851ed` `5dcf399` | partly |
+| 6 | Carbon events, HIObject and the event loop | `2797b78` (D) `4e47a0e` (D) `9294ced` `b3fb0c5` | D, partly |
+| 7 | Carbon windows, views and input | `081cd92` (d) `d12c106` `23dddb8` `7fcae1d` `3253bc6` `c57d42e` `9cd5e98` `201ca4d` `648e554` `8779f77` `4facff8` `c066d7c` `dd0489a` `54a6fc1` `b01b28a` | partly |
+| 8 | Carbon menus, alerts and Apple Events | `19d994c` `91d17cd` `c7c949f` `0fb530c` `a83dc3d` (d) | partly |
+| 9 | Other Carbon and Core Services | `1091936` (D) `5afae5e` (D) `dfc2e2c` `3fe67e7` `4e910be` `253012a` `90883c2` `45aa5a2` (D) `a4616ae` | D, partly |
+| 10 | Graphics: OpenGL 3.2 core, CGL, CG | `247c68c` (d) `4d41dd6` `38136de` (D) `a36a4e3` | D, partly |
+| 11 | Input devices and text input | `619982c` `ec3b76e` `38b1e69` `2b671c6` `939dd35` `8b00f61` | |
+| 12 | Audio and video | `834effd` `9eea4a2` `c484ea3` `66f6693` `453e3f4` | |
+| 13 | Security, legacy crypto, compression, OpenCL | `6abe74f` (D) `32f878f` `4b17d35` (D) `1161c24` `4288de0` | D |
+| 14 | Steamworks 1.2x interface layouts | `9f1f43e` | |
+
+## Points for review before the pull requests
+
+- Group 7, cursor (`dd0489a`, `b01b28a`): only `-set` is kept, and a `-set` from a
+  worker thread is taken as handled whenever a Carbon window exists. See the limits
+  under problem 6 in `findings.md`. Describe them in the pull request, or narrow the
+  change first.
+- Group 12, `453e3f4`: the guest rows are rounded to 16 bytes for every single-plane
+  pixel buffer. That is the i386-era layout. A program that reads the true host stride
+  through some other call would not see it, but none of the bridged calls gives it.
+- Group 14 has no test, and it is the least generic group. It could stay in the fork.

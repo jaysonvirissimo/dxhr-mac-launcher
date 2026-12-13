@@ -8,7 +8,7 @@
 | Target machine | Mac Mini M1, macOS 26.7.3 (25G342), Rosetta 2 installed |
 | Target game | Deus Ex: Human Revolution – Director's Cut, Steam app 238010, build 235963 |
 | Repositories | Refer to section 6.1 |
-| Last updated | 2026-12-11 |
+| Last updated | 2026-12-13 |
 
 ## 1. Overview
 
@@ -51,14 +51,14 @@ This document is in the launcher repository. It is the design for the two reposi
 
 ## 4. Milestones
 
-| Milestone | Result | Estimate | Status (2026-12-11) |
+| Milestone | Result | Estimate | Status (2026-12-13) |
 |---|---|---|---|
 | M0. Toolchain | The fork builds from source. The self-test is successful. The fork clone has an `upstream` remote. | 1 day | Done |
 | M1. Baseline | `mac32 check --all` output and a first launch log are recorded. | 1 day | Done |
 | M2. Shared Feral corrections | The generic DiRT 3 changes are in the fork, each with its test. | 2 to 3 days | Done |
 | M3. Main menu | The game shows its main menu. | 3 to 7 days | Done |
-| M4. Gameplay | The first mission is complete. A save loads after a restart. | 3 to 10 days | In progress: new game, save, quit and load work; the first mission is not yet tried |
-| M5. Launcher | The launcher application starts the game. | 1 to 2 days | The launcher starts the game and reports a clean exit (in-game Quit and Command-Q); a start without Steam and a first run without preferences are not yet tried |
+| M4. Gameplay | The first mission is complete. A save loads after a restart. | 3 to 10 days | In progress: the first mission is complete (2026-12-13); a load after relaunch on the new pin is to check, with the tutorial-video correction |
+| M5. Launcher | The launcher application starts the game. | 1 to 2 days | The launcher starts the game and reports a clean exit (in-game Quit and Command-Q); a start without Steam opens Steam and stops; a first run without preferences has a correction that waits for a check in the game |
 | M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days | Not started |
 
 Total: 2 to 4 weeks of work. M3 and M4 have the largest risk. The results of each step are in `findings.md`.
@@ -74,9 +74,9 @@ Total: 2 to 4 weeks of work. M3 and M4 have the largest risk. The results of eac
 
 The project uses four repositories. We write to two of them.
 
-| Repository | Role | Local clone | State on 2026-12-11 |
+| Repository | Role | Local clone | State on 2026-12-13 |
 |---|---|---|---|
-| `jaysonvirissimo/mac32` | Runtime fork. All our runtime changes go here as commits, not patch files. | `~/Projects/mac32` | `master` at `54a6fc1`, 79 commits after upstream |
+| `jaysonvirissimo/mac32` | Runtime fork. All our runtime changes go here as commits, not patch files. | `~/Projects/mac32` | `master` at `0fb530c`, 84 commits after upstream |
 | `jaysonvirissimo/dxhr-mac-launcher` | Launcher application, build script, findings log, and this document. | `~/Projects/dxhr-mac-launcher` | `main` has this document, the findings log and the launcher |
 | `Shagulka/mac32` | Upstream. Read-only for us. It receives our pull requests. | None. It is the `upstream` remote of the fork clone. | `master` at `dcfed5b` (tag `v0.1`) |
 | `PipeKnight/dirt3-apple-silicon-launcher` | Reference project. Read-only for us. | `~/Projects/dirt3-apple-silicon-launcher` | `v0.8.0` |

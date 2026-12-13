@@ -264,6 +264,7 @@ faults seen while playing.
 | 15 | `c066d7c` | No keys or clicks when the game starts in fullscreen | The windows made for Carbon can become key and main without a title bar | `carbon_window_key` |
 | 16 | `dd0489a` | System cursor shows after switching apps (problem 6) | The latest guest `-[NSCursor set]` is kept while Carbon windows exist and put back after Cocoa event handling | `carbon_cursor` |
 | 17 | `54a6fc1` | Crash on quit from the launcher (see M5) | A window is marked disposed before it closes; the Carbon dispatcher drops events for disposed windows | `carbon_window_dispose` |
+| 18 | `453e3f4` | Tutorial videos are green (problem 8) | Single-plane pixel buffers show the guest rows rounded to 16 bytes, repacked at lock and unlock | `pixel_buffer_rows` |
 
 `make test` passes (self-test and 69 test programs). Each new test fails with the
 upstream engine. `carbon_input`, `ofstream_layout`, `disposed_window`, `printf_object`,
@@ -279,7 +280,10 @@ Results of play on 2026-12-10, on the M1 Mac with a 1920x1080 144 Hz display:
 - Quit: **Yes** from `0362917` on (exit status 0). Before it the game crashed on quit.
   A second crash on quit was found on 2026-12-11 and corrected by `54a6fc1` (see M5).
 - Load after relaunch: **Yes**, the save loads in a new process.
-- First mission complete: not yet tried.
+- First mission complete: **Yes**, on 2026-12-13 with the launcher on `f185c83`
+  (prologue in session 2026-12-12 224839, the first mission in session 2026-12-13
+  103418, both ended cleanly). The only fault that was not about performance: the
+  tutorial videos are green (problem 8).
 - Fullscreen: switching to fullscreen and back works from `8779f77` on. The
   "Failed to initialize Direct3D" message of M3 did not come back.
 
@@ -306,8 +310,8 @@ devices from mac32; the game works without them. Its Win32 layer keeps its own c
 of the window's rectangle and refreshes it on `kEventWindowBoundsChanged`; it turns
 pointer positions into window positions with that copy (see problem 2).
 
-Problems found in M4. 1, 2 and 5 are solved; 6 is corrected and partly verified; 3, 4
-and 7 are open:
+Problems found in M4. 1, 2 and 5 are solved; 6 and 8 are corrected, and the
+corrections wait for a check in the game; 3, 4 and 7 are open:
 
 1. **Resolution list holds only 800x600.** Solved by `5dcf399` (see the end of this item). The Display options offer 800x600 and
    nothing else, and a saved `ScreenW`/`ScreenH` of 1600x900 or 1920x1080 is replaced
@@ -497,9 +501,11 @@ and 7 are open:
      window disposed before the new one is made (fails on `54a6fc1`, status 5: the
      arrow). Correction: the request is kept until the next one, also while no
      Carbon window exists, and a `-set` with no window is saved too. With it the
-     self-test and 70 test programs pass. Test and correction are commit `0fdf461`
-     on the fork branch `cursor-mode-switch` (local, not pushed), not on `master`:
-     they change engine behaviour, so a mode switch in the game comes first.
+     self-test and 70 test programs pass. Test and correction were commit `0fdf461`
+     on the fork branch `cursor-mode-switch`. On 2026-12-13 they went to `master`
+     as `b01b28a` (the branch is deleted), before the mode switch in the game, so
+     that one play session can check all the waiting corrections. If the switch
+     fails in the game, revert `b01b28a`.
 7. **Crash at start, seen once** (2026-12-11, launcher session 223933, mac32
    `c066d7c`). Signal 11 soon after the entry point: a call through a null pointer
    (fault address `0x1e`), game frames `0xab5fa3`, `0xb924b2`, `0xb97787`. The
@@ -533,6 +539,32 @@ and 7 are open:
      or a fault of that build). No correction is made. If it comes back with the
      pinned runtime, keep the log. The next step then is a logging build that
      prints the selector and receiver of each message sent from `0xb8a1c0`.
+8. **Tutorial videos are green** (2026-12-12 and 2026-12-13, launcher on `f185c83`,
+   in the prologue and the first mission). The tutorial windows (STEALTH, SECURITY
+   SYSTEMS, ...) show their title and text, but the video area is one flat green
+   (`#008800`). Cutscenes and the intro movies play. The session logs show no fault.
+   Found on 2026-12-13 from the game's code and the movie files, with no game run:
+   - All movies in `DeusExHRDCData/Movies` are H.264 (yuv420p) with AAC. The
+     tutorials (`dx3_*tutorial_pc.mov`) are 720x480. The cutscenes and intros are
+     1280x720.
+   - The game asks its `AVAssetReaderTrackOutput` for `'2vuy'` frames (2 bytes a
+     pixel; the constant `0x32767579` at `0xb4dfe2`).
+   - Its frame copy (`0xb4caa6` to `0xb4cb3f`) locks the pixel buffer, takes
+     `CVPixelBufferGetBytesPerRow` x `CVPixelBufferGetHeight`, and skips the frame
+     when that is larger than its buffer (`ja 0xb4cb2c`). Otherwise it copies it as
+     one block. It does not call `CVPixelBufferGetWidth`.
+   - The decoder on this Mac pads `'2vuy'` rows to 64 bytes, also in an x86_64
+     process under Rosetta: 720 pixels give 1472 bytes a row, not 1440. That is
+     706,560 bytes against a buffer of 691,200, so every frame is skipped. 1280
+     pixels give 2560 bytes, with no padding, so the cutscenes are not touched.
+   - With no frame, the buffer stays zero. Y = U = V = 0 through the game's YUV
+     shader is RGB (0, 0.53, 0), the green on screen.
+   Correction `453e3f4` on `master`: the guest sees single-plane pixel buffers with
+   rows of width x bytes a pixel rounded up to 16, the i386-era layout. The guest copy
+   is repacked row by row at lock and unlock. Planar buffers keep the host rows. Test
+   `pixel_buffer_rows` (a 720x480 `'2vuy'` buffer with 64-byte alignment asked for)
+   fails on `f185c83` (status 3, the game's own size check) and passes after. Not yet
+   seen in the game.
 
 Preferences at the end of the session (2026-12-11): `Fullscreen` = 1, `FullScreen` = 1,
 `ScreenW`/`ScreenH` and `FullscreenWidth`/`FullscreenHeight` = 1920x1080. A fullscreen
@@ -698,19 +730,16 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
   the first call that needs it. Test `standard_alert_window` (the window, a group
   with a level, `BringToFront`, then the run) stops with the same fatal error on
   `f185c83` (status 1) and passes after; the self-test and 70 test programs pass.
-  It is commit `32efdb6` on the fork branch `alert-dialog-window` (local, from
-  `master`, without the cursor change). The run with a shown alert, answered by a
-  click, is not covered by a test. Next: this first run again with that engine, to
-  read the alert and see what the game does after it. A launcher with that engine is
-  built at `build/alert/launcher-repo/build/DXHR Launcher.app` (not tracked). For the
-  run, move `Preferences Data` away first and put it back after. The run was not
-  done on 2026-12-12: screen control was not available.
-- The mode switch on `cursor-mode-switch` is prepared but not done: a launcher with
-  engine `0fdf461` started the game (session 102650) and the player ended it with
-  Command-Q before the switch (status 0, clean).
-- A switch between windowed and fullscreen in the options with an engine from the
-  fork branch `cursor-mode-switch` (problem 6): the game's cursor must stay. After
-  that the branch can join `master` and the pin can move.
+  It was commit `32efdb6` on the fork branch `alert-dialog-window`. On 2026-12-13 it
+  went to `master` as `0fb530c` (the branch is deleted), and the launcher pins it.
+  The run with a shown alert, answered by a click, is not covered by a test. Next:
+  this first run again with the pinned launcher, to read the alert and see what the
+  game does after it. For the run, move `Preferences Data` away first and put it
+  back after.
+- The mode switch (problem 6), with the correction now on `master` as `b01b28a`: a
+  launcher with engine `0fdf461` started the game on 2026-12-12 (session 102650),
+  but the player ended it with Command-Q before the switch (status 0, clean). Switch
+  between windowed and fullscreen in the options; the game's cursor must stay.
 
 ## Checkpoints
 
@@ -729,18 +758,29 @@ Record one row for each fork commit that changes behavior.
 | `c066d7c` | Skipped (preference) | Yes (also when started in fullscreen: keys and clicks work) | Play started from a fullscreen start (new game or a saved one: not noted) | No | Not tested | Yes | Not tested |
 | `dd0489a` | Skipped (preference) | Yes, cursor restored after app switches | Not tested | No | Not tested | Crash on quit | Not tested |
 | `54a6fc1` | Skipped (preference) | Yes | Not tested | No | Not tested | Clean exit in fullscreen and windowed mode | Yes (windowed, then Command-Q) |
+| `f185c83` (engine of `54a6fc1`) | Skipped (preference) | Yes | Yes | **Yes** (2026-12-13; tutorial videos green, problem 8) | Not noted | Yes | Not tested on this pin |
+| `0fb530c` (`453e3f4` videos, `b01b28a` cursor, `0fb530c` alert) | Not tested | Not tested | Not tested | Not tested | Not tested | Not tested | Not tested |
 
-## How to pick this up (written 2026-12-11)
+## Performance (noted, not planned)
+
+The prologue and the first mission were playable on 2026-12-12 and 2026-12-13, with
+some performance problems (the symptoms are not yet written down; see also the frame
+drops of 2026-12-10 under M4). No work is planned on them before M6.
+
+## How to pick this up (written 2026-12-11, updated 2026-12-13)
 
 ### State
 
-- M0 to M3 are done. M4 is in progress. M5 starts the game and reports clean
-  exits for both in-game Quit and Command-Q. M6 is not started.
-- The launcher pins mac32 `f185c83`: the engine of `54a6fc1` (cursor and quit fixes)
-  with a signed `make app` and a quoted `ENGINE` in the tests. A fresh checkout builds
-  from the fork with no other step (checked on 2026-12-12).
-- The fork branch `cursor-mode-switch` (local) holds one engine correction that waits
-  for a trial in the game (problem 6).
+- M0 to M3 are done. The first mission of M4 is complete (on `f185c83`). Left for
+  M4: a save loaded after a relaunch on the new pin. M5 starts the game and reports
+  clean exits for both in-game Quit and Command-Q. M6 is not started (see
+  `upstream-plan.md` for the grouping of the commits).
+- The launcher pins mac32 `0fb530c` (fork `master`, pushed). Three corrections on
+  it wait for a check in the game: `453e3f4` (tutorial videos, problem 8),
+  `b01b28a` (cursor after a mode switch, problem 6) and `0fb530c` (`GetDialogWindow`,
+  first run without preferences). The self-test and 72 test programs pass. A fresh
+  clone builds from the pin with no other step, and `--check` gives "ready: yes"
+  (checked on 2026-12-13). The fork has no other branches.
 - The game starts windowed or in fullscreen, lists the display's resolutions, takes
   keys and clicks in both modes, starts a new game, saves, quits and loads.
 - The game's preferences have `Fullscreen` = 1 and 1920x1080. Backups of earlier
@@ -749,19 +789,26 @@ Record one row for each fork commit that changes behavior.
 
 ### What to do next, in order
 
-1. Play the first mission to its end (the M4 result), then save, quit and load again
-   with the pinned runtime. Record a checkpoint row.
-2. Verify the cursor during that run (problem 6). Switch away and back during play
-   and in menus. Check that aiming and menu clicks still work. Test a hardware
-   mouse reconnect separately if it recurs.
-3. Problem 3, the window returns small after fullscreen. The geometry log of a switch
+1. One play session on the `0fb530c` launcher. Fill its checkpoint row. If an item
+   fails, revert its commit on `master` and move the pin.
+   - A tutorial video (the in-game help, or a save near one) plays and is not green.
+     One cutscene still plays (problem 8).
+   - Save, quit, relaunch, load. This closes M4.
+   - Options: switch windowed to fullscreen and back. The game's cursor stays.
+     Switch away to another app and back during play and in menus; aiming and menu
+     clicks still work (problem 6).
+   - Command-Q, then the cancel choice (M5).
+   - Optional: a first run with `Preferences Data` moved away (put it back after).
+     Read the alert and see what follows (M5).
+   - Write the performance symptoms in the section above.
+2. Problem 3, the window returns small after fullscreen. The geometry log of a switch
    back to windowed will show the frames; the game makes a new window for each mode
    (second `make_window` in the log).
-4. Problem 4, the intro-movie hang, only if it comes back.
-5. Problem 7, the crash at start, only if it comes back.
-6. M5: check the remaining cases under "Not yet tried" in the M5 section. They need
+3. Problem 4, the intro-movie hang, only if it comes back.
+4. Problem 7, the crash at start, only if it comes back.
+5. M5: check the remaining cases under "Not yet tried" in the M5 section. They need
    a start of the game but no play.
-7. M6 (topic branches and upstream pull requests). For the cursor change, see the
+6. M6 (topic branches and upstream pull requests). For the cursor change, see the
    limits under problem 6 first.
 
 ### Build and run
