@@ -1,6 +1,6 @@
 # M6 plan: the fork's commits, grouped for upstream pull requests
 
-Written 2026-12-13 from fork `master` at `0fb530c`, 84 commits (updated for `8d8f136`, 85 commits) after
+Written 2026-12-13 from fork `master` at `8d8f136`, 85 commits after
 `upstream/master` (`dcfed5b`, tag `v0.1`). This is only a list. No topic branches or
 pull requests exist yet, and none will be made before the owner decides to start M6.
 
