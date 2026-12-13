@@ -506,6 +506,26 @@ correction waits for a check in the game; 3, 4 and 7 are open:
      as `b01b28a` (the branch is deleted), before the mode switch in the game, so
      that one play session can check all the waiting corrections. If the switch
      fails in the game, revert `b01b28a`.
+   - Seen on 2026-12-13 (session 161359, launcher on `0fb530c`): after a switch from
+     fullscreen to windowed mode in the options, a switch to another application and
+     back left the system arrow on screen during play. After a switch back to
+     fullscreen, the same app switch gave a clean image with no system cursor. So
+     the cursor that the game asked for survives the mode switch (`b01b28a` holds).
+     The failure is in windowed play after an app switch. The log has no line about
+     it.
+     Two possible causes, from the engine code and the game code (not yet traced):
+     1. `update_cursor` (`src/carbon_windows.m`) shows the arrow when the pointer is
+        outside the window's content. In play the game freezes the pointer for
+        mouse-look (`CGAssociateMouseAndMouseCursorPosition`, through its wrapper at
+        `0xb39280`, which keeps the state). A pointer frozen outside the window
+        after the app switch never moves back in, so the arrow stays. In
+        fullscreen the content covers the screen, which fits what was seen.
+     2. `update_cursor` sets a cursor only when `NSCursor.currentCursor` differs.
+        If the window server shows the arrow without AppKit knowing it, the game's
+        cursor is never set again.
+     The game also moves the pointer itself (`CGWarpMouseCursorPosition` through
+     `0xb390c0`). If it moves the pointer into the window after the switch, cause 1
+     would not apply.
 7. **Crash at start, seen once** (2026-12-11, launcher session 223933, mac32
    `c066d7c`). Signal 11 soon after the entry point: a call through a null pointer
    (fault address `0x1e`), game frames `0xab5fa3`, `0xb924b2`, `0xb97787`. The
