@@ -208,3 +208,28 @@ No monitoring or alerting is necessary. The software runs on one machine.
 | 3 | Complete M4. M5. |
 | 4 | M6. Margin for M3 and M4. |
 | 5 | M7. |
+
+## 12. Risks
+
+| Risk | Likelihood | Effect | Response |
+|---|---|---|---|
+| Rosetta 2 is reduced after macOS 27. At WWDC 2025 Apple said that macOS 27 is the last release with full Rosetta, and that later releases keep a subset for older unmaintained games that use Intel frameworks. | High that Rosetta changes; not known whether the subset runs mac32 | mac32 runs the game's Intel code under Rosetta. Without it the game does not start, and this project has no replacement: an own x86 translator is research work and would very likely be slower. | Watch the macOS 28 betas. Run the self-test, `make test` and a game start on each beta. Record the result in `findings.md`. If the subset does not run mac32, the fallback in section 7 (the Windows version with a Wine tool) is the way to play, and M7 states the supported macOS releases. |
+| Apple removes OpenGL. It is deprecated since macOS 10.14 and runs on Metal on Apple silicon. | Low in the next releases | The game draws through OpenGL (Feral's Direct3D translation is in the game). | No action now. A replacement would need a Direct3D 9 to Metal path in place of the one in the game, which is game-specific binary work. |
+| A Steam update changes the game build. | Low (the game has had no update for years) | The bridges and the launcher's checks are for build 235963. | The launcher reports an untested build (`--check`). |
+
+## 13. Optional work: performance
+
+Not planned. The game is playable through the first mission; frame rate drops with some effects (the fire in the prologue, see "Performance" in `findings.md`). This work becomes worth it if the settings checks in `findings.md` do not help, or if M7 brings reports from other users. Do it after M6, so the pull requests are not held up.
+
+Avoiding Rosetta or drawing with Metal directly is not in this list: refer to section 12 for the reasons.
+
+1. **Measure first.** Profile a play session at the same place (Instruments, Time Profiler, on the `mac32` process), with the settings that the player uses. Count the host calls each frame by name: the engine already keeps a ring of the last calls (`hostcall_dispatch` in `src/thunks.c`), and `--trace` can print the calls by name. The result says whether the time is in the game's own code (Rosetta), in the engine's call path, or in Apple's OpenGL and the GPU.
+2. **Faster path for OpenGL calls.** Each OpenGL call from the game goes through `hostcall_dispatch`: a check of the current context, the ring entry, a trace check, and `call_sig`, which reads the signature string (for example `"v:uu"`) for each call to move the arguments. A frame can make thousands of calls. Possible changes, each with a measurement before and after:
+   - Signatures parsed once at startup into a small argument plan, or generated C wrappers for the most frequent calls (`tools/gen_gl.py` already generates `src/gl_thunks.c`).
+   - The context check moved out of the path for calls that cannot run without a context.
+   - The trace check behind one flag that is tested once.
+   These changes are generic, need no change in the game, and can go upstream with a test and a measurement.
+3. **Apple's OpenGL options.** The game's preferences have `UseMTGL` = 1 (the multithreaded OpenGL engine). Check that the request reaches the host (`CGLEnable` with `kCGLCEMPEngine`) and whether it helps on Apple silicon. Measure with it on and off.
+4. **Shader cache.** If the drops are short stalls the first time an effect shows, check that the game's shader cache (`prewarm`, `shader_log.txt`) is written and read under mac32.
+
+Done when a measurement shows the gain at the place of the report, and `make test` passes.

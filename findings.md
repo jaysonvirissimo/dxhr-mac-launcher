@@ -854,7 +854,7 @@ some performance problems (see also the frame drops of 2026-12-10 under M4).
   anti-aliasing, SSAO, depth of field, shadows, then a lower resolution. If no
   setting helps, the limit is likely the CPU side (Rosetta 2, the mac32 calls from the
   32-bit program to the host, IndirectX on Apple's OpenGL), and a profile of a play
-  session would show which host calls cost most.
+  session would show which host calls cost most (design document, section 13).
 
 No engine work is planned on performance before M6.
 
