@@ -1,6 +1,7 @@
 // The game's preferences: a registry in XML that the Feral layer reads at start.
 // The launcher sets three values in it so that the Carbon options dialog and the
-// specification alert do not show. Nothing else in the file is changed.
+// specification alert do not show. Nothing else in the file is changed, except the
+// screen mode (see `Display`).
 //
 // The game replaces a file that it cannot read with its defaults, so the edit
 // keeps the game's own layout line for line and does not write the file again
@@ -35,6 +36,42 @@ enum GamePreferences {
         Switch(key: setup + ["SpecificationAlerts"], name: "SeenSpecificationAlertUUIDDocsAndControls", value: 1),
     ]
 
+static let screenDepth = 32
+    
+    /// A mode of the display, in points, with its refresh rate in Hz (0 when the
+    /// display gives none).
+    struct DisplayMode: Equatable {
+        let width: Int
+        let height: Int
+        let refresh: Double
+    }
+    
+    /// The display the game starts on. The options dialog that the launcher turns
+    /// off is where a player picks the screen mode on a first start. Without it the
+    /// game takes its own defaults (2048x1152, 16 bits, refresh 0 on this machine),
+    /// and in fullscreen it finds no such mode: "Failed to initialize Direct3D with
+    /// current settings". So when `ScreenW`, `ScreenH`, `ScreenR` and `ScreenD` do
+    /// not name a mode of this display, they are set to its current mode.
+    struct Display {
+        let current: DisplayMode
+        let modes: [DisplayMode]
+    
+        /// The game keeps a mode whose rate is within 0.4 Hz; `ScreenR` is Hz x 256.
+        func has(width: Int, height: Int, rate: Int, depth: Int) -> Bool {
+            depth == GamePreferences.screenDepth && (modes + [current]).contains {
+                $0.width == width && $0.height == height && abs($0.refresh * 256 - Double(rate)) <= 0.4 * 256
+            }
+        }
+    
+        var switches: [Switch] {
+            [Switch(key: GamePreferences.setup, name: "ScreenD", value: GamePreferences.screenDepth),
+             Switch(key: GamePreferences.setup, name: "ScreenH", value: current.height),
+             Switch(key: GamePreferences.setup, name: "ScreenR", value: Int((current.refresh * 256).rounded())),
+             Switch(key: GamePreferences.setup, name: "ScreenW", value: current.width)]
+        }
+    }
+    
+
     static let roots = ["HKEY_CLASSES_ROOT", "HKEY_CURRENT_CONFIG", "HKEY_CURRENT_USER",
                         "HKEY_LOCAL_MACHINE", "HKEY_USERS"]
 
@@ -48,41 +85,44 @@ enum GamePreferences {
     }
 
     /// The file for a game that has never run: the root keys and the switches.
-    static var minimal: String {
+    static var minimal: String { minimal(display: nil) }
+
+    static func minimal(display: Display?) -> String {
         var lines = ["<?xml version=\"1.0\" encoding=\"UTF-8\"?>", "<registry>"]
         for root in roots {
             lines += ["    <key name=\"\(root)\">", "    </key>"]
         }
         lines += ["</registry>", ""]
         // The switches are known to fit this text.
-        return (try? edit(lines.joined(separator: "\n")).text) ?? ""
+        return (try? edit(lines.joined(separator: "\n"), display: display).text) ?? ""
     }
 
     /// The text with the switches set, or nil when they are set already.
-    static func patched(_ text: String) throws -> String? {
-        let result = try edit(text)
+    static func patched(_ text: String, display: Display? = nil) throws -> String? {
+        let result = try edit(text, display: display)
         return result.changed.isEmpty ? nil : result.text
     }
 
     /// The switches that are not yet set in the text.
-    static func pending(_ text: String) throws -> [Switch] {
-        try edit(text).changed
+    static func pending(_ text: String, display: Display? = nil) throws -> [Switch] {
+        try edit(text, display: display).changed
     }
 
     /// Sets the switches in the game's file. Gives the names of the values it
-    /// changed. Before a change, the file is copied to `backupURL`.
+    /// changed. Before a change, the file is copied to `backupURL`. With a display,
+    /// the screen mode is set too when it is not one of the display's.
     @discardableResult
-    static func apply(to file: URL = fileURL, backup: URL = backupURL) throws -> [String] {
+    static func apply(to file: URL = fileURL, backup: URL = backupURL, display: Display? = nil) throws -> [String] {
         let manager = FileManager.default
         guard manager.fileExists(atPath: file.path) else {
             try manager.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data(minimal.utf8).write(to: file, options: .atomic)
-            return switches.map(\.name)
+            try Data(minimal(display: display).utf8).write(to: file, options: .atomic)
+            return (switches + (display?.switches ?? [])).map(\.name)
         }
         guard let text = String(data: try Data(contentsOf: file), encoding: .utf8) else {
             throw Failure.unreadable
         }
-        let result = try edit(text)
+        let result = try edit(text, display: display)
         guard !result.changed.isEmpty else { return [] }
         let permissions = try manager.attributesOfItem(atPath: file.path)[.posixPermissions]
         if manager.fileExists(atPath: backup.path) { try manager.removeItem(at: backup) }
@@ -220,7 +260,28 @@ enum GamePreferences {
         return true
     }
 
-    private static func edit(_ text: String) throws -> (text: String, changed: [Switch]) {
+    /// An integer value directly in the key at `path`, if there is one.
+    private static func integer(_ name: String, in path: [String], lines: [String]) throws -> Int? {
+        guard let key = try span(of: path, in: lines) else { return nil }
+        for child in try children(of: key, in: lines) {
+            guard case .value(let other) = child.line, other == name else { continue }
+            let line = lines[child.index]
+            guard line.contains("type=\"integer\">"),
+                  let start = line.range(of: "\">", options: .backwards),
+                  let end = line.range(of: "</value>") else { return nil }
+            return Int(line[start.upperBound..<end.lowerBound])
+        }
+        return nil
+    }
+
+    /// Whether the screen mode in the file is one of the display's.
+    private static func screenFits(_ display: Display, lines: [String]) throws -> Bool {
+        let names = ["ScreenW", "ScreenH", "ScreenR", "ScreenD"]
+        let values = try names.compactMap { try integer($0, in: setup, lines: lines) }
+        return values.count == 4 && display.has(width: values[0], height: values[1], rate: values[2], depth: values[3])
+    }
+
+    private static func edit(_ text: String, display: Display? = nil) throws -> (text: String, changed: [Switch]) {
         let ending = text.contains("\r\n") ? "\r\n" : "\n"
         var lines = text.components(separatedBy: ending)
         // Each key must be closed, also when no value needs a change.
@@ -235,7 +296,11 @@ enum GamePreferences {
         }
         guard depth == 0 else { throw Failure.unrecognized }
         var changed: [Switch] = []
-        for item in switches where try set(item, in: &lines) {
+        var items = switches
+        if let display, try !screenFits(display, lines: lines) {
+            items += display.switches
+        }
+        for item in items where try set(item, in: &lines) {
             changed.append(item)
         }
         return (lines.joined(separator: ending), changed)

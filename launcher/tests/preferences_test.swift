@@ -183,6 +183,47 @@ private enum PreferencesTest {
             do { _ = try GamePreferences.patched(broken); return broken == good } catch { return true }
         }
 
+        // The screen mode: set when it is not one of the display's.
+        let display = GamePreferences.Display(
+            current: .init(width: 1920, height: 1080, refresh: 144),
+            modes: [.init(width: 1920, height: 1080, refresh: 60), .init(width: 1920, height: 1080, refresh: 144),
+                    .init(width: 1024, height: 576, refresh: 144)])
+func screen(_ w: Int, _ h: Int, _ r: Int, _ d: Int) -> String {
+    let space = String(repeating: " ", count: 24)
+    let values = [("ScreenD", d), ("ScreenH", h), ("ScreenR", r), ("ScreenW", w)]
+        .map { "\(space)<value name=\"\($0.0)\" type=\"integer\">\($0.1)</value>\n" }.joined()
+    let anchor = "\(space)<value name=\"WindowPositionY\""
+    return good.replacingOccurrences(of: anchor, with: values + anchor)
+}
+        let fitting = screen(1920, 1080, 144 * 256, 32)
+        check("a screen mode of the display: no change") { try GamePreferences.patched(fitting, display: display) == nil }
+        check("another mode of the display: no change") {
+            try GamePreferences.patched(screen(1024, 576, 144 * 256, 32), display: display) == nil
+                && GamePreferences.patched(screen(1920, 1080, 60 * 256, 32), display: display) == nil
+        }
+        check("the game's first-run defaults (2048x1152, 16 bits, rate 0) become the current mode") {
+            try GamePreferences.patched(screen(2048, 1152, 0, 16), display: display) == fitting
+        }
+        check("refresh rate 0 alone becomes the current rate; only that line changes") {
+            try GamePreferences.pending(screen(1920, 1080, 0, 32), display: display).map(\.name) == ["ScreenR"]
+                && GamePreferences.patched(screen(1920, 1080, 0, 32), display: display) == fitting
+        }
+        check("a rate within 0.4 Hz fits") {
+            try GamePreferences.patched(screen(1920, 1080, 144 * 256 + 100, 32), display: display) == nil
+        }
+        check("no screen values: they go in at their place in the order") {
+            try GamePreferences.patched(good, display: display) == fitting
+        }
+        check("without a display the screen values stay") {
+            try GamePreferences.patched(screen(2048, 1152, 0, 16)) == nil
+        }
+        check("the first-run file has the current mode") {
+            let text = GamePreferences.minimal(display: display)
+            return try switchesAreSet(in: text) && GamePreferences.patched(text, display: display) == nil
+                && value("ScreenR", at: GamePreferences.setup, in: text) == "\(144 * 256)"
+                && value("ScreenW", at: GamePreferences.setup, in: text) == "1920"
+        }
+
         // The file on disk: backup, change, and no second change.
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("dxhr-launcher-test-\(UUID().uuidString)", isDirectory: true)

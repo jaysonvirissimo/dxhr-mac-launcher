@@ -311,7 +311,8 @@ devices from mac32; the game works without them. Its Win32 layer keeps its own c
 of the window's rectangle and refreshes it on `kEventWindowBoundsChanged`; it turns
 pointer positions into window positions with that copy (see problem 2).
 
-Problems found in M4. 1, 2, 5, 6 and 8 are solved; 3, 4 and 7 are open:
+Problems found in M4. 1, 2, 5, 6 and 8 are solved; 9 is corrected, and the correction waits
+for a check in the game; 3, 4 and 7 are open:
 
 1. **Resolution list holds only 800x600.** Solved by `5dcf399` (see the end of this item). The Display options offer 800x600 and
    nothing else, and a saved `ScreenW`/`ScreenH` of 1600x900 or 1920x1080 is replaced
@@ -603,6 +604,28 @@ Problems found in M4. 1, 2, 5, 6 and 8 are solved; 3, 4 and 7 are open:
    tutorial videos play, and in session 161359 the cutscenes too. The session ended cleanly, and its log has no line that the
    earlier sessions do not have. The OpenGL message `unit 11 GLD_TEXTURE_INDEX_2D is
    unloadable` is still printed once, so it has no connection with this problem.
+9. **First start: "Failed to initialize Direct3D with current settings"**
+   (2026-12-13, sessions 221817, 222128 and 222326, launcher on `8d8f136`, with
+   `Preferences Data` moved away). The `GetDialogWindow` correction (`0fb530c`) holds:
+   the game reaches its own error alert and ends when it is answered. The launcher
+   turns off the options dialog, which is where a player picks the screen mode on a
+   first start, so the game takes its defaults: `FullScreen` = 1, `ScreenW` x
+   `ScreenH` = 2048x1152 (the pixel size of the display's HiDPI 1024x576 mode),
+   `ScreenD` = 16, `ScreenR` = 0, `AntiAliasingMode` = 4. Found one value at a time
+   in the game's file between starts:
+   - 1920x1080 and 32 bits, rate still 0: the same alert (222128).
+   - Then `ScreenR` = 36864 (144 Hz x 256), anti-aliasing still 4: the game starts
+     and plays; Command-Q ends it cleanly (222326).
+   So the refresh rate 0 is the cause: in fullscreen the game finds no mode with that
+   rate (the display gives 144). Whether 2048x1152 or 16 bits also fail is not known.
+   Correction in the launcher (not in mac32, because a first start with the options
+   dialog would set these values): before each start, when `ScreenW`, `ScreenH`,
+   `ScreenR` and `ScreenD` are not a mode of the main display (rate within 0.4 Hz,
+   as the game's own list, and 32 bits), the launcher sets them to the display's
+   current mode. A file that has a mode of the display is not changed. Tests in
+   `launcher/tests/preferences_test.swift`; the edit of the real file changes
+   nothing, and the file of session 221817 gets all four values. Waits for a first
+   start in the game with the file moved away again.
 
 Preferences at the end of the session (2026-12-11): `Fullscreen` = 1, `FullScreen` = 1,
 `ScreenW`/`ScreenH` and `FullscreenWidth`/`FullscreenHeight` = 1920x1080. A fullscreen
@@ -757,7 +780,9 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 
 ### Not yet tried
 
-- A game that has never run (no preferences file): **fails**, tried on 2026-12-12
+- A game that has never run (no preferences file): tried again on 2026-12-13 with
+  `0fb530c`: the alert shows and is answered, and the next fault is problem 9.
+  First try, 2026-12-12: **fails**
   (launcher on `f185c83`; the real file was moved away and put back after). The
   launcher wrote its file with the three switches, the game added its defaults (90
   values against 222 in the used file), then it put up a Carbon standard alert

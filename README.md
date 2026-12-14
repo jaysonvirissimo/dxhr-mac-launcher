@@ -41,7 +41,9 @@ Open `DXHR Launcher.app` and click **Play**.
 
 - If Steam is not open, the launcher opens it. Sign in, then click **Play** again.
 - Before each start, the launcher sets three values in the game's preferences so that the
-  game's options dialog and its specification alert do not show. If it changes the file,
+  game's options dialog and its specification alert do not show. That dialog is where the
+  game asks for a screen mode on its first start, so when the screen mode in the file is not
+  one of the display's, the launcher sets it to the display's current mode. If it changes the file,
   the text from before is kept next to it as `Preferences Data.launcher-backup`.
 - Each session writes a log in `~/Library/Logs/DXHR Launcher/`. **Show Logs** shows the
   newest one. If the game stops with an error, the launcher shows the last 60 lines.

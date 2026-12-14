@@ -207,7 +207,7 @@ private final class Launcher: NSObject, NSApplicationDelegate {
         if let data = try? Data(contentsOf: preferences) {
             do {
                 guard let text = String(data: data, encoding: .utf8) else { throw GamePreferences.Failure.unreadable }
-                let pending = try GamePreferences.pending(text).map { "\($0.name) = \($0.value)" }
+                let pending = try GamePreferences.pending(text, display: .main).map { "\($0.name) = \($0.value)" }
                 print("preferences: \(pending.isEmpty ? "the switches are set" : "Play will set " + pending.joined(separator: ", "))")
             } catch {
                 print("preferences: \(error.localizedDescription)")
@@ -372,7 +372,7 @@ private final class Launcher: NSObject, NSApplicationDelegate {
             let game = try verifiedGame(at: game)
             let child = try gameProcess(for: game)
             try requireSteam()
-            let changed = try GamePreferences.apply()
+            let changed = try GamePreferences.apply(display: .main)
 
             let log = try newSessionLog()
             lastLog = log
@@ -452,5 +452,18 @@ private final class Launcher: NSObject, NSApplicationDelegate {
                 break
             }
         }
+    }
+}
+
+extension GamePreferences.Display {
+    /// The main display and its modes, as the game lists them.
+    static var main: Self? {
+        let id = CGMainDisplayID()
+        guard let current = CGDisplayCopyDisplayMode(id) else { return nil }
+        let all = CGDisplayCopyAllDisplayModes(id, nil) as? [CGDisplayMode] ?? []
+        func mode(_ m: CGDisplayMode) -> GamePreferences.DisplayMode {
+            GamePreferences.DisplayMode(width: m.width, height: m.height, refresh: m.refreshRate)
+        }
+        return Self(current: mode(current), modes: all.map(mode))
     }
 }

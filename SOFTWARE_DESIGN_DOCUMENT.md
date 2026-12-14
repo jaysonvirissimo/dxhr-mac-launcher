@@ -156,7 +156,7 @@ The launcher follows the DiRT 3 launcher design, with fewer functions:
 - It finds the game in the default Steam library.
 - It makes sure that Steam is in operation before it starts the game.
 - It sets `SteamAppId` and `SteamGameId` to `238010` for the game process only.
-- Before each start, it sets three values in the game's preferences: `GameOptionsDialogShouldShow` = 0, `GameOptionsDialogShown` = 1, and `SpecificationAlerts\SeenSpecificationAlertUUIDDocsAndControls` = 1. It changes no other value. Before a change, it makes a copy of the file (`Preferences Data.launcher-backup`).
+- Before each start, it sets three values in the game's preferences: `GameOptionsDialogShouldShow` = 0, `GameOptionsDialogShown` = 1, and `SpecificationAlerts\SeenSpecificationAlertUUIDDocsAndControls` = 1. When `ScreenW`, `ScreenH`, `ScreenR` and `ScreenD` are not a mode of the main display, it sets them to the current mode, because the dialog that it turns off would set them on a first start (problem 9 in `findings.md`). It changes no other value. Before a change, it makes a copy of the file (`Preferences Data.launcher-backup`).
 - It writes one log file for each session in `~/Library/Logs/DXHR Launcher/`. If the game stops with an error, it shows the last 60 lines.
 - It contains the mac32 runtime at `Contents/Helpers/Mac32.app`. The build script (`launcher/build.sh`) makes the runtime from the fork (refer to section 6.1).
 - `DXHRLauncher --check` prints what **Play** would find. It starts nothing and changes no file.
