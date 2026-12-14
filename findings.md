@@ -311,8 +311,7 @@ devices from mac32; the game works without them. Its Win32 layer keeps its own c
 of the window's rectangle and refreshes it on `kEventWindowBoundsChanged`; it turns
 pointer positions into window positions with that copy (see problem 2).
 
-Problems found in M4. 1, 2, 5 and 8 are solved; 6 is corrected, and the
-correction waits for a check in the game; 3, 4 and 7 are open:
+Problems found in M4. 1, 2, 5, 6 and 8 are solved; 3, 4 and 7 are open:
 
 1. **Resolution list holds only 800x600.** Solved by `5dcf399` (see the end of this item). The Display options offer 800x600 and
    nothing else, and a saved `ScreenW`/`ScreenH` of 1600x900 or 1920x1080 is replaced
@@ -452,7 +451,8 @@ correction waits for a check in the game; 3, 4 and 7 are open:
    (self-test and 67 test programs).
    Result in the game (2026-12-11, started in fullscreen at 1920x1080): keys and clicks
    work at the main menu, and a game could be started. Quit was clean (exit status 0).
-6. **System cursor after switching apps** (2026-12-11, mac32 `dd0489a`).
+6. **System cursor after switching apps** (2026-12-11, mac32 `dd0489a`). Solved
+   (`8d8f136`, 2026-12-13).
    Mouse input still worked. A trace reproduced the problem without a hardware
    switch. DXHR set a custom `NSCursor` while a temporary window had focus.
    When the game window became key, AppKit replaced the cursor with the arrow.
@@ -534,8 +534,13 @@ correction waits for a check in the game; 3, 4 and 7 are open:
      (`cursor: active again; pointer in/outside the content, held/free; ...`) that
      tells the two causes apart if the arrow comes back. Test `carbon_cursor_detached`
      (pointer held, window moved away from it) fails on `0fb530c` (status 4: the arrow)
-     and passes after. Cause 2 has no test: it needs the window server. Not yet seen
-     in the game.
+     and passes after. Cause 2 has no test: it needs the window server.
+   - **Solved** on 2026-12-13 (session 194552, launcher on `8d8f136`): in windowed
+     play and then in fullscreen, Command-Tab away and back left no system arrow.
+     The log has 20 `cursor: active again` lines. Most say the pointer is in the
+     content and held by the game. Some of them say the game's cursor is not
+     AppKit's current one, so AppKit had lost it during the switch. The fix sets the
+     cursor again in both cases.
 7. **Crash at start, seen once** (2026-12-11, launcher session 223933, mac32
    `c066d7c`). Signal 11 soon after the entry point: a call through a null pointer
    (fault address `0x1e`), game frames `0xab5fa3`, `0xb924b2`, `0xb97787`. The
@@ -605,8 +610,8 @@ start works with the correction for problem 5.
 
 Where the project stands (2026-12-11): M1 to M3 are done. M4 is in progress. The game
 starts, shows its menus at the display's resolutions, takes mouse and keyboard input,
-starts a new game, saves, quits and loads. Left for M4: complete the first mission
-(not yet tried), the open checks of problem 6, and problems 3, 4 and 7 above. M5 now starts the game (see below). M6
+starts a new game, saves, quits and loads. Left for M4: a save loaded after a
+relaunch, and problems 3, 4 and 7 above. M5 now starts the game (see below). M6
 (upstream pull requests) is not started.
 
 ## M5: launcher (2026-12-11)
@@ -793,7 +798,7 @@ Record one row for each fork commit that changes behavior.
 | `54a6fc1` | Skipped (preference) | Yes | Not tested | No | Not tested | Clean exit in fullscreen and windowed mode | Yes (windowed, then Command-Q) |
 | `f185c83` (engine of `54a6fc1`) | Skipped (preference) | Yes | Yes | **Yes** (2026-12-13; tutorial videos green, problem 8) | Not noted | Yes | Not tested on this pin |
 | `0fb530c` (`453e3f4` videos, `b01b28a` cursor, `0fb530c` alert) | Skipped (preference) | Yes | Play (tutorial videos and cutscenes play, 2026-12-13) | Not tested | Not tested | Yes (clean exit) | Not tested |
-| `8d8f136` (`0fb530c` and the held-pointer cursor) | Not tested | Not tested | Not tested | Not tested | Not tested | Not tested | Not tested |
+| `8d8f136` (`0fb530c` and the held-pointer cursor) | Skipped (preference) | Yes | Play (no system arrow after Command-Tab, windowed and fullscreen, 2026-12-13) | Not tested | Not tested | Yes | Not tested |
 
 ## Performance (noted, not planned)
 
@@ -811,9 +816,9 @@ drops of 2026-12-10 under M4). No work is planned on them before M6.
   `upstream-plan.md` for the grouping of the commits).
 - The launcher pins mac32 `8d8f136` (fork `master`, pushed). `453e3f4` (tutorial
   videos, problem 8) and `b01b28a` (the cursor survives a mode switch) are checked in
-  the game (2026-12-13). Two corrections wait for a check: `8d8f136` (the arrow in
-  windowed play after an app switch, problem 6) and `0fb530c` (`GetDialogWindow`,
-  first run without preferences). The self-test and 73 test programs pass. A fresh
+  the game (2026-12-13), and so is `8d8f136` (no arrow in windowed play after an app
+  switch, problem 6). One correction waits for a check: `0fb530c`
+  (`GetDialogWindow`, first run without preferences). The self-test and 73 test programs pass. A fresh
   clone builds from the pin with no other step, and `--check` gives "ready: yes"
   (checked on 2026-12-13). The fork has no other branches.
 - The game starts windowed or in fullscreen, lists the display's resolutions, takes
@@ -828,9 +833,8 @@ drops of 2026-12-10 under M4). No work is planned on them before M6.
    fails, revert its commit on `master` and move the pin.
    - Done 2026-12-13: the tutorial videos and the cutscenes play (problem 8).
    - Save, quit, relaunch, load. This closes M4.
-   - Windowed mode: in play, Command-Tab away and back. No system arrow; aiming and
-     menu clicks still work. Look for the `cursor: active again` line in the log
-     (problem 6). Then the same in fullscreen.
+   - Done 2026-12-13: no system arrow after Command-Tab in windowed play or in
+     fullscreen (problem 6).
    - Command-Q, then the cancel choice (M5).
    - Optional: a first run with `Preferences Data` moved away (put it back after).
      Read the alert and see what follows (M5).
