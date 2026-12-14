@@ -752,10 +752,11 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
   the game does not take it. Synthetic keys were not delivered, so Command-Q was not
   sent this way.
 
+- Command-Q followed by the cancel choice: the game goes on (2026-12-13, session
+  195525, launcher on `8d8f136`, checked by the player).
+
 ### Not yet tried
 
-- Command-Q followed by the cancel choice (the cancel choice itself is checked, see
-  above, but from **EXIT GAME**).
 - A game that has never run (no preferences file): **fails**, tried on 2026-12-12
   (launcher on `f185c83`; the real file was moved away and put back after). The
   launcher wrote its file with the three switches, the game added its defaults (90
@@ -798,7 +799,7 @@ Record one row for each fork commit that changes behavior.
 | `54a6fc1` | Skipped (preference) | Yes | Not tested | No | Not tested | Clean exit in fullscreen and windowed mode | Yes (windowed, then Command-Q) |
 | `f185c83` (engine of `54a6fc1`) | Skipped (preference) | Yes | Yes | **Yes** (2026-12-13; tutorial videos green, problem 8) | Not noted | Yes | Not tested on this pin |
 | `0fb530c` (`453e3f4` videos, `b01b28a` cursor, `0fb530c` alert) | Skipped (preference) | Yes | Play (tutorial videos and cutscenes play, 2026-12-13) | Not tested | Not tested | Yes (clean exit) | Not tested |
-| `8d8f136` (`0fb530c` and the held-pointer cursor) | Skipped (preference) | Yes | Play (no system arrow after Command-Tab, windowed and fullscreen, 2026-12-13) | Done on `f185c83` | Earlier session | Yes (in-game Quit) | **Yes** (the save after the first mission, 2026-12-13) |
+| `8d8f136` (`0fb530c` and the held-pointer cursor) | Skipped (preference) | Yes | Play (no system arrow after Command-Tab, windowed and fullscreen, 2026-12-13) | Done on `f185c83` | Earlier session | Yes (in-game Quit; Command-Q then cancel goes on) | **Yes** (the save after the first mission, 2026-12-13) |
 
 ## Performance (noted, not planned)
 
@@ -835,7 +836,7 @@ drops of 2026-12-10 under M4). No work is planned on them before M6.
    - Done 2026-12-13: the save after the first mission loads in a new session (M4).
    - Done 2026-12-13: no system arrow after Command-Tab in windowed play or in
      fullscreen (problem 6).
-   - Command-Q, then the cancel choice (M5).
+   - Done 2026-12-13: Command-Q, then the cancel choice; the game goes on (M5).
    - Optional: a first run with `Preferences Data` moved away (put it back after).
      Read the alert and see what follows (M5).
    - Write the performance symptoms in the section above.
