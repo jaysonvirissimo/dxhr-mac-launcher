@@ -241,8 +241,8 @@ Open problems and notes:
 
 ## M4: gameplay (2026-12-10 to 2026-12-13, done)
 
-17 commits on the fork `master`, `b63f401` to `54a6fc1` (pushed). Rows 1 to 7 fill
-gaps found in the import list before play (plan step 1); rows 8 to 17 are stops and
+19 commits on the fork `master`, `b63f401` to `8d8f136` (pushed). Rows 1 to 7 fill
+gaps found in the import list before play (plan step 1); rows 8 to 19 are stops and
 faults seen while playing.
 
 | Order | Commit | Stop in the game | Correction | Test |
@@ -790,7 +790,7 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - Command-Q followed by the cancel choice: the game goes on (2026-12-13, session
   195525, launcher on `8d8f136`, checked by the player).
 
-### Not yet tried
+### Cases tried later (all checked by 2026-12-13)
 
 - A game that has never run (no preferences file): tried again on 2026-12-13 with
   `0fb530c`: the alert shows and is answered, and the next fault was problem 9,
@@ -809,14 +809,13 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
   `f185c83` (status 1) and passes after; the self-test and 70 test programs pass.
   It was commit `32efdb6` on the fork branch `alert-dialog-window`. On 2026-12-13 it
   went to `master` as `0fb530c` (the branch is deleted), and the launcher pins it.
-  The run with a shown alert, answered by a click, is not covered by a test. Next:
-  this first run again with the pinned launcher, to read the alert and see what the
-  game does after it. For the run, move `Preferences Data` away first and put it
-  back after.
+  The run with a shown alert, answered by a click, is not covered by a test.
+  Checked in the game on 2026-12-13 (see the first lines of this item).
 - The mode switch (problem 6), with the correction now on `master` as `b01b28a`: a
   launcher with engine `0fdf461` started the game on 2026-12-12 (session 102650),
-  but the player ended it with Command-Q before the switch (status 0, clean). Switch
-  between windowed and fullscreen in the options; the game's cursor must stay.
+  but the player ended it with Command-Q before the switch (status 0, clean).
+  Checked on 2026-12-13 on `0fb530c` and `8d8f136`: the game's cursor stays after
+  the switch (problem 6).
 
 ## Checkpoints
 
@@ -837,53 +836,61 @@ Record one row for each fork commit that changes behavior.
 | `54a6fc1` | Skipped (preference) | Yes | Not tested | No | Not tested | Clean exit in fullscreen and windowed mode | Yes (windowed, then Command-Q) |
 | `f185c83` (engine of `54a6fc1`) | Skipped (preference) | Yes | Yes | **Yes** (2026-12-13; tutorial videos green, problem 8) | Not noted | Yes | Not tested on this pin |
 | `0fb530c` (`453e3f4` videos, `b01b28a` cursor, `0fb530c` alert) | Skipped (preference) | Yes | Play (tutorial videos and cutscenes play, 2026-12-13) | Not tested | Not tested | Yes (clean exit) | Not tested |
-| `8d8f136` (`0fb530c` and the held-pointer cursor) | Skipped (preference) | Yes | Play (no system arrow after Command-Tab, windowed and fullscreen, 2026-12-13) | Done on `f185c83` | Earlier session | Yes (in-game Quit; Command-Q then cancel goes on) | **Yes** (the save after the first mission, 2026-12-13) |
+| `8d8f136` (`0fb530c` and the held-pointer cursor) | Skipped (preference) | Yes | Play (no system arrow after Command-Tab, windowed and fullscreen, 2026-12-13) | Done on `f185c83` | Yes (the save made on `f185c83`) | Yes (in-game Quit; Command-Q then cancel goes on) | **Yes** (the save after the first mission, 2026-12-13) |
 
 ## Performance (noted, not planned)
 
 The prologue and the first mission were playable on 2026-12-12 and 2026-12-13, with
-some performance problems (the symptoms are not yet written down; see also the frame
-drops of 2026-12-10 under M4). No work is planned on them before M6.
+some performance problems (see also the frame drops of 2026-12-10 under M4).
 
-## How to pick this up (written 2026-12-11, updated 2026-12-13)
+- The player's note (2026-12-13): the frame rate seemed to drop when some effects
+  were on screen, for example the fire in the prologue. The sessions ran fullscreen
+  at 1920x1080 on a 1920x1080 144 Hz display, with `AntiAliasingMode` = 0 in the
+  real preferences (4 in the first-run file of problem 9).
+- Not yet known: a short stall the first time an effect shows (shader compilation;
+  the game keeps a cache in `prewarm` and `shader_log.txt` next to its preferences)
+  or a low rate for as long as the effect is on screen.
+- Next, by the player: the same place with one setting changed at a time:
+  anti-aliasing, SSAO, depth of field, shadows, then a lower resolution. If no
+  setting helps, the limit is likely the CPU side (Rosetta 2, the mac32 calls from the
+  32-bit program to the host, IndirectX on Apple's OpenGL), and a profile of a play
+  session would show which host calls cost most.
+
+No engine work is planned on performance before M6.
+
+## How to pick this up (written 2026-12-11, updated 2026-12-13 at the end of the day)
 
 ### State
 
-- M0 to M4 are done: the first mission is complete (on `f185c83`), and on `8d8f136`
-  the save made after it loads in a new session (2026-12-13, session 194552). M5 starts the game and reports
-  clean exits for both in-game Quit and Command-Q. M6 is not started (see
-  `upstream-plan.md` for the grouping of the commits).
-- The launcher pins mac32 `8d8f136` (fork `master`, pushed). `453e3f4` (tutorial
-  videos, problem 8) and `b01b28a` (the cursor survives a mode switch) are checked in
-  the game (2026-12-13), and so is `8d8f136` (no arrow in windowed play after an app
-  switch, problem 6). One correction waits for a check: `0fb530c`
-  (`GetDialogWindow`, first run without preferences). The self-test and 73 test programs pass. A fresh
-  clone builds from the pin with no other step, and `--check` gives "ready: yes"
-  (checked on 2026-12-13). The fork has no other branches.
-- The game starts windowed or in fullscreen, lists the display's resolutions, takes
-  keys and clicks in both modes, starts a new game, saves, quits and loads.
-- The game's preferences have `Fullscreen` = 1 and 1920x1080. Backups of earlier
-  preferences are next to the file (`Preferences Data.before-windowed-2026-12-11`,
-  `Preferences Data.before-geomlog-2026-12-11`).
+- M0 to M5 are done (2026-12-13). The first mission is complete (on `f185c83`), and
+  on `8d8f136` its save loads after a relaunch (session 194552). The launcher starts
+  the game, also with no preferences file (problem 9, launcher `305c0b0`), and reports
+  clean exits for in-game Quit and Command-Q; Command-Q then cancel goes on. M6 is not
+  started (see `upstream-plan.md` for the grouping of the commits). M7, a release for
+  other users, is planned in the design document.
+- The launcher pins mac32 `8d8f136` (fork `master`, pushed). All its corrections are
+  checked in the game: `453e3f4` (tutorial videos, problem 8), `b01b28a` (the cursor
+  survives a mode switch), `0fb530c` (`GetDialogWindow`, first run) and `8d8f136`
+  (no arrow in windowed play after an app switch, problem 6). The self-test and 73
+  test programs pass. A fresh clone builds from the pin with no other step, and
+  `--check` gives "ready: yes" (2026-12-13). The fork has no other branches.
+- Open problems: 4 (one hang during the intro movies) and 7 (one crash at start),
+  each seen once. Performance is noted above.
+- Preferences: the player's real file was kept as `Preferences Data.real` during the
+  first-run checks of problem 9; the player puts it back after play
+  (`mv -f "Preferences Data.real" "Preferences Data"`). Older backups are next to the
+  file (`Preferences Data.before-*`).
+- Each rebuild of the launcher has a new ad hoc signature, so macOS asks again about
+  the local network at the first start (see problem 9).
 
 ### What to do next, in order
 
-1. One play session on the `8d8f136` launcher. Fill its checkpoint row. If an item
-   fails, revert its commit on `master` and move the pin.
-   - Done 2026-12-13: the tutorial videos and the cutscenes play (problem 8).
-   - Done 2026-12-13: the save after the first mission loads in a new session (M4).
-   - Done 2026-12-13: no system arrow after Command-Tab in windowed play or in
-     fullscreen (problem 6).
-   - Done 2026-12-13: Command-Q, then the cancel choice; the game goes on (M5).
-   - Done 2026-12-13: a first run without the real preferences (problem 9).
-     Read the alert and see what follows (M5).
-   - Write the performance symptoms in the section above.
-2. Problem 4, the intro-movie hang, only if it comes back.
-3. Problem 7, the crash at start, only if it comes back.
-5. M5: check the remaining cases under "Not yet tried" in the M5 section. They need
-   a start of the game but no play.
-6. M6 (topic branches and upstream pull requests). For the cursor change, see the
-   limits under problem 6 first.
+1. The settings checks for performance (section above), by the player.
+2. Problems 4 and 7, only if they come back.
+3. M6 (topic branches and upstream pull requests), only when the owner starts it.
+   Ask PipeKnight first about the commits from the DiRT 3 work (`upstream-plan.md`).
+   For the cursor change, see the limits under problem 6 first.
+4. M7 (release for other users), after M6. See the design document, section 4.
 
 ### Build and run
 

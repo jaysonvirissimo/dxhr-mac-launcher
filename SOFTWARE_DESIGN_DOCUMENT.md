@@ -195,8 +195,8 @@ No monitoring or alerting is necessary. The software runs on one machine.
 ## 10. Open questions
 
 1. Which Xcode version is the last one that can link `i386` code? Xcode 26.2 can. Xcode 27.2 cannot.
-2. Does the game call the Carbon options window during each start, or only on the first start?
-3. Does the game examine its code signature with `SecCodeCheckValidity`? If it does, the bridge must give a correct answer.
+2. Answered: the game shows the Carbon options window at each start until its preferences turn it off. The launcher turns it off and sets the screen mode that the window would set (problem 9 in `findings.md`).
+3. Answered: yes, in `main` (`SecRequirementCreateWithString`, `SecCodeCopySelf`, `SecCodeCheckValidity`). The calls go to the host and the game continues; it has played through the first mission this way (refer to `findings.md`).
 4. Does the upstream maintainer want the Feral changes in `src/` or in a different directory?
 
 ## 11. Detailed scoping and timeline
