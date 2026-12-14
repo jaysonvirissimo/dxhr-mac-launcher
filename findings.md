@@ -311,7 +311,7 @@ devices from mac32; the game works without them. Its Win32 layer keeps its own c
 of the window's rectangle and refreshes it on `kEventWindowBoundsChanged`; it turns
 pointer positions into window positions with that copy (see problem 2).
 
-Problems found in M4. 1, 2, 5, 6, 8 and 9 are solved; 3, 4 and 7 are open:
+Problems found in M4. 1, 2, 3, 5, 6, 8 and 9 are solved; 4 and 7 are open:
 
 1. **Resolution list holds only 800x600.** Solved by `5dcf399` (see the end of this item). The Display options offer 800x600 and
    nothing else, and a saved `ScreenW`/`ScreenH` of 1600x900 or 1920x1080 is replaced
@@ -426,6 +426,9 @@ Problems found in M4. 1, 2, 5, 6, 8 and 9 are solved; 3, 4 and 7 are open:
    the pointer highlights and takes the click in windowed mode and in fullscreen at
    1920x1080. The keyboard works in both. Quit was clean (exit status 0).
 3. **Window returns small** when going back from fullscreen to windowed: a result of 1.
+   **Solved** with problem 1: on 2026-12-13 (session 225439, launcher on `8d8f136` and
+   `305c0b0`, 1920x1080 display) a switch from fullscreen to windowed gave a window
+   that fills the screen below the menu bar, the size of the 1920x1080 mode.
 4. **One hang during the intro movies** (first play run): `WinMain` waited in a
    movie-timing loop (`CMTimeCompare`, `CMTimeGetSeconds`). Not seen again.
 5. **No input when the game starts in fullscreen.** Solved by `c066d7c` (see the end of this item). With `Fullscreen` = 1 saved, the
@@ -642,7 +645,7 @@ start works with the correction for problem 5.
 
 Where the project stands (2026-12-13): M1 to M4 are done. The game
 starts, shows its menus at the display's resolutions, takes mouse and keyboard input,
-starts a new game, saves, quits and loads. Problems 3, 4 and 7 above
+starts a new game, saves, quits and loads. Problems 4 and 7 above
 are still open. M5 now starts the game (see below). M6
 (upstream pull requests) is not started.
 
@@ -875,11 +878,8 @@ drops of 2026-12-10 under M4). No work is planned on them before M6.
    - Done 2026-12-13: a first run without the real preferences (problem 9).
      Read the alert and see what follows (M5).
    - Write the performance symptoms in the section above.
-2. Problem 3, the window returns small after fullscreen. The geometry log of a switch
-   back to windowed will show the frames; the game makes a new window for each mode
-   (second `make_window` in the log).
-3. Problem 4, the intro-movie hang, only if it comes back.
-4. Problem 7, the crash at start, only if it comes back.
+2. Problem 4, the intro-movie hang, only if it comes back.
+3. Problem 7, the crash at start, only if it comes back.
 5. M5: check the remaining cases under "Not yet tried" in the M5 section. They need
    a start of the game but no play.
 6. M6 (topic branches and upstream pull requests). For the cursor change, see the
