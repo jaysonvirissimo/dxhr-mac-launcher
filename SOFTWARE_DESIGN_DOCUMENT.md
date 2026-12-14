@@ -44,9 +44,9 @@ This document is in the launcher repository. It is the design for the two reposi
 
 ### Non-goals
 
-- Support for other Macs, other macOS versions, or other game builds.
+- Support for other Macs, other macOS versions, or other game builds before M7.
 - Game controllers, Game Center, in-app purchases, and force feedback.
-- A notarized or signed release for other users.
+- A notarized release with a Developer ID. M7 decides whether it is worth the cost.
 - A guarantee that upstream merges the work. The upstream maintainer is not active at this time.
 
 ## 4. Milestones
@@ -60,8 +60,21 @@ This document is in the launcher repository. It is the design for the two reposi
 | M4. Gameplay | The first mission is complete. A save loads after a restart. | 3 to 10 days | Done (2026-12-13): the first mission is complete, and its save loads after a relaunch on mac32 `8d8f136` |
 | M5. Launcher | The launcher application starts the game. | 1 to 2 days | The launcher starts the game and reports a clean exit (in-game Quit and Command-Q); a start without Steam opens Steam and stops; a first run without preferences has a correction that waits for a check in the game |
 | M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days | Not started |
+| M7. Release for other users | A non-technical user downloads the launcher, opens it, and plays, with the README as the only help. | 3 to 5 days | Not started (added 2026-12-13) |
 
-Total: 2 to 4 weeks of work. M3 and M4 have the largest risk. The results of each step are in `findings.md`.
+Total: 2 to 4 weeks of work up to M6, and about one more week for M7. M3 and M4 have the largest risk. The results of each step are in `findings.md`.
+
+### M7. Release for other users
+
+M7 starts after M6, because review upstream can change the runtime. Steps:
+
+1. **Prebuilt download.** `launcher/build.sh` makes `DXHR Launcher.app` as now. A release script packs it in a zip or a disk image with its version and the mac32 commit in the name, and attaches it to a GitHub release. A user does not need Xcode or the LLVM source.
+2. **Gatekeeper.** The first release keeps the ad hoc signature. The README shows, with screenshots, how to open an application from an unidentified developer (System Settings, Privacy & Security, Open Anyway). A Developer ID signature with notarization (99 USD each year) makes this step unnecessary. Decide after the first release, from the reports of users.
+3. **Tests on other machines.** At least one other Apple silicon Mac, and the oldest macOS version that the release says it supports. The launcher refuses or warns on game builds other than the tested one (`--check` reports this already). Record the results in `findings.md`.
+4. **README for users.** Put the user section first, the build section after it. Contents: what the launcher does and does not do (no game files; Steam checks ownership), requirements (Apple silicon, Rosetta 2, the game installed with Steam), download and first open, sign-in to Steam and **Play**, where the logs are and how to attach one to a bug report, known problems from `findings.md`, and how to remove the launcher and the preference backup.
+5. **Bug reports.** An issue template that asks for the macOS version, the Mac model, the game build, and the session log with home paths removed.
+
+Done when a person who did not build the launcher installs it from the release with the README alone and reaches the main menu.
 
 ## 5. Existing solution
 
@@ -147,7 +160,7 @@ The launcher follows the DiRT 3 launcher design, with fewer functions:
 - It writes one log file for each session in `~/Library/Logs/DXHR Launcher/`. If the game stops with an error, it shows the last 60 lines.
 - It contains the mac32 runtime at `Contents/Helpers/Mac32.app`. The build script (`launcher/build.sh`) makes the runtime from the fork (refer to section 6.1).
 - `DXHRLauncher --check` prints what **Play** would find. It starts nothing and changes no file.
-- The application and the runtime have ad hoc signatures, without the hardened runtime. A signed release for other users is a non-goal.
+- The application and the runtime have ad hoc signatures, without the hardened runtime. A Developer ID signature is a decision for M7.
 
 ## 7. Alternative solutions
 
@@ -194,3 +207,4 @@ No monitoring or alerting is necessary. The software runs on one machine.
 | 2 | M3. Start M4. |
 | 3 | Complete M4. M5. |
 | 4 | M6. Margin for M3 and M4. |
+| 5 | M7. |
