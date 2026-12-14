@@ -57,7 +57,7 @@ This document is in the launcher repository. It is the design for the two reposi
 | M1. Baseline | `mac32 check --all` output and a first launch log are recorded. | 1 day | Done |
 | M2. Shared Feral corrections | The generic DiRT 3 changes are in the fork, each with its test. | 2 to 3 days | Done |
 | M3. Main menu | The game shows its main menu. | 3 to 7 days | Done |
-| M4. Gameplay | The first mission is complete. A save loads after a restart. | 3 to 10 days | In progress: the first mission is complete (2026-12-13); a load after relaunch on the new pin is to check, with the tutorial-video correction |
+| M4. Gameplay | The first mission is complete. A save loads after a restart. | 3 to 10 days | Done (2026-12-13): the first mission is complete, and its save loads after a relaunch on mac32 `8d8f136` |
 | M5. Launcher | The launcher application starts the game. | 1 to 2 days | The launcher starts the game and reports a clean exit (in-game Quit and Command-Q); a start without Steam opens Steam and stops; a first run without preferences has a correction that waits for a check in the game |
 | M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days | Not started |
 

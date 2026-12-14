@@ -239,7 +239,7 @@ Open problems and notes:
 - `DeusExHRDC.dll` is a PE file that holds resources only.
 - "CFBundle: no guest-callable function ptrace" shows in the log; the game continues.
 
-## M4: gameplay (2026-12-10 and 2026-12-11, in progress)
+## M4: gameplay (2026-12-10 to 2026-12-13, done)
 
 17 commits on the fork `master`, `b63f401` to `54a6fc1` (pushed). Rows 1 to 7 fill
 gaps found in the import list before play (plan step 1); rows 8 to 17 are stops and
@@ -608,10 +608,10 @@ Preferences at the end of the session (2026-12-11): `Fullscreen` = 1, `FullScree
 `ScreenW`/`ScreenH` and `FullscreenWidth`/`FullscreenHeight` = 1920x1080. A fullscreen
 start works with the correction for problem 5.
 
-Where the project stands (2026-12-11): M1 to M3 are done. M4 is in progress. The game
+Where the project stands (2026-12-13): M1 to M4 are done. The game
 starts, shows its menus at the display's resolutions, takes mouse and keyboard input,
-starts a new game, saves, quits and loads. Left for M4: a save loaded after a
-relaunch, and problems 3, 4 and 7 above. M5 now starts the game (see below). M6
+starts a new game, saves, quits and loads. Problems 3, 4 and 7 above
+are still open. M5 now starts the game (see below). M6
 (upstream pull requests) is not started.
 
 ## M5: launcher (2026-12-11)
@@ -798,7 +798,7 @@ Record one row for each fork commit that changes behavior.
 | `54a6fc1` | Skipped (preference) | Yes | Not tested | No | Not tested | Clean exit in fullscreen and windowed mode | Yes (windowed, then Command-Q) |
 | `f185c83` (engine of `54a6fc1`) | Skipped (preference) | Yes | Yes | **Yes** (2026-12-13; tutorial videos green, problem 8) | Not noted | Yes | Not tested on this pin |
 | `0fb530c` (`453e3f4` videos, `b01b28a` cursor, `0fb530c` alert) | Skipped (preference) | Yes | Play (tutorial videos and cutscenes play, 2026-12-13) | Not tested | Not tested | Yes (clean exit) | Not tested |
-| `8d8f136` (`0fb530c` and the held-pointer cursor) | Skipped (preference) | Yes | Play (no system arrow after Command-Tab, windowed and fullscreen, 2026-12-13) | Not tested | Not tested | Yes | Not tested |
+| `8d8f136` (`0fb530c` and the held-pointer cursor) | Skipped (preference) | Yes | Play (no system arrow after Command-Tab, windowed and fullscreen, 2026-12-13) | Done on `f185c83` | Earlier session | Yes (in-game Quit) | **Yes** (the save after the first mission, 2026-12-13) |
 
 ## Performance (noted, not planned)
 
@@ -810,8 +810,8 @@ drops of 2026-12-10 under M4). No work is planned on them before M6.
 
 ### State
 
-- M0 to M3 are done. The first mission of M4 is complete (on `f185c83`). Left for
-  M4: a save loaded after a relaunch on the new pin. M5 starts the game and reports
+- M0 to M4 are done: the first mission is complete (on `f185c83`), and on `8d8f136`
+  the save made after it loads in a new session (2026-12-13, session 194552). M5 starts the game and reports
   clean exits for both in-game Quit and Command-Q. M6 is not started (see
   `upstream-plan.md` for the grouping of the commits).
 - The launcher pins mac32 `8d8f136` (fork `master`, pushed). `453e3f4` (tutorial
@@ -832,7 +832,7 @@ drops of 2026-12-10 under M4). No work is planned on them before M6.
 1. One play session on the `8d8f136` launcher. Fill its checkpoint row. If an item
    fails, revert its commit on `master` and move the pin.
    - Done 2026-12-13: the tutorial videos and the cutscenes play (problem 8).
-   - Save, quit, relaunch, load. This closes M4.
+   - Done 2026-12-13: the save after the first mission loads in a new session (M4).
    - Done 2026-12-13: no system arrow after Command-Tab in windowed play or in
      fullscreen (problem 6).
    - Command-Q, then the cancel choice (M5).
