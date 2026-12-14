@@ -311,8 +311,7 @@ devices from mac32; the game works without them. Its Win32 layer keeps its own c
 of the window's rectangle and refreshes it on `kEventWindowBoundsChanged`; it turns
 pointer positions into window positions with that copy (see problem 2).
 
-Problems found in M4. 1, 2, 5, 6 and 8 are solved; 9 is corrected, and the correction waits
-for a check in the game; 3, 4 and 7 are open:
+Problems found in M4. 1, 2, 5, 6, 8 and 9 are solved; 3, 4 and 7 are open:
 
 1. **Resolution list holds only 800x600.** Solved by `5dcf399` (see the end of this item). The Display options offer 800x600 and
    nothing else, and a saved `ScreenW`/`ScreenH` of 1600x900 or 1920x1080 is replaced
@@ -624,8 +623,18 @@ for a check in the game; 3, 4 and 7 are open:
    as the game's own list, and 32 bits), the launcher sets them to the display's
    current mode. A file that has a mode of the display is not changed. Tests in
    `launcher/tests/preferences_test.swift`; the edit of the real file changes
-   nothing, and the file of session 221817 gets all four values. Waits for a first
-   start in the game with the file moved away again.
+   nothing, and the file of session 221817 gets all four values.
+   **Solved** on 2026-12-13 (session 223640, launcher commit `305c0b0`): the file that
+   the game had written with its defaults (session 223525, which still ran the
+   launcher from before the change) got the four values (`preferences set: ScreenD,
+   ScreenH, ScreenR, ScreenW`), and the game started in fullscreen with no alert.
+   The start with no file at all takes the same values in the new file; that path
+   has a test but no run in the game.
+   The rebuilt launcher made macOS ask "Allow DXHR Launcher to find devices on local
+   networks?" (each build has a new ad hoc signature, so macOS asks again). Most
+   likely the Steam library in the game looks for other Steam computers. The player
+   chose Allow. Whether Don't Allow changes anything is not tested. The README for
+   other users (M7) must explain this question.
 
 Preferences at the end of the session (2026-12-11): `Fullscreen` = 1, `FullScreen` = 1,
 `ScreenW`/`ScreenH` and `FullscreenWidth`/`FullscreenHeight` = 1920x1080. A fullscreen
@@ -781,7 +790,8 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 ### Not yet tried
 
 - A game that has never run (no preferences file): tried again on 2026-12-13 with
-  `0fb530c`: the alert shows and is answered, and the next fault is problem 9.
+  `0fb530c`: the alert shows and is answered, and the next fault was problem 9,
+  solved in the launcher (`305c0b0`).
   First try, 2026-12-12: **fails**
   (launcher on `f185c83`; the real file was moved away and put back after). The
   launcher wrote its file with the three switches, the game added its defaults (90
@@ -862,7 +872,7 @@ drops of 2026-12-10 under M4). No work is planned on them before M6.
    - Done 2026-12-13: no system arrow after Command-Tab in windowed play or in
      fullscreen (problem 6).
    - Done 2026-12-13: Command-Q, then the cancel choice; the game goes on (M5).
-   - Optional: a first run with `Preferences Data` moved away (put it back after).
+   - Done 2026-12-13: a first run without the real preferences (problem 9).
      Read the alert and see what follows (M5).
    - Write the performance symptoms in the section above.
 2. Problem 3, the window returns small after fullscreen. The geometry log of a switch
