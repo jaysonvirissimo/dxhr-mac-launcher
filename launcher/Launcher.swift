@@ -19,6 +19,10 @@ private let runtimeLibraries = ["libmac32rt", "libmac32cxx", "libmac32cxx2", "li
 /// The executable of Steam build 235963, the build the runtime was made for.
 private let testedExecutableSHA256 = "629e708756a66e0964ca988dcf587d3eafe02452743eb39d41f28fa24dfe6eca"
 private let failureLogLines = 60
+/// The player's choice for Feral's performance overlay (frames per second).
+private let performanceStatsDefault = "showPerformanceStats"
+
+private var performanceStatsChosen: Bool { UserDefaults.standard.bool(forKey: performanceStatsDefault) }
 
 private enum LaunchError: LocalizedError {
     case wrongApp, missingSteam, startingSteam, missingRuntime, activeSession, logCreation
@@ -207,7 +211,7 @@ private final class Launcher: NSObject, NSApplicationDelegate {
         if let data = try? Data(contentsOf: preferences) {
             do {
                 guard let text = String(data: data, encoding: .utf8) else { throw GamePreferences.Failure.unreadable }
-                let pending = try GamePreferences.pending(text, display: .main).map { "\($0.name) = \($0.value)" }
+                let pending = try GamePreferences.pending(text, display: .main, performanceStats: performanceStatsChosen).map { "\($0.name) = \($0.value)" }
                 print("preferences: \(pending.isEmpty ? "the switches are set" : "Play will set " + pending.joined(separator: ", "))")
             } catch {
                 print("preferences: \(error.localizedDescription)")
@@ -216,6 +220,7 @@ private final class Launcher: NSObject, NSApplicationDelegate {
         } else {
             print("preferences: no file (Play makes one)")
         }
+        print("frame rate overlay: \(performanceStatsChosen ? "on" : "off")")
         print(ready ? "ready: yes" : "ready: no")
         return ready ? 0 : 1
     }
@@ -229,6 +234,7 @@ private final class Launcher: NSObject, NSApplicationDelegate {
     private let play = NSButton(title: "Play", target: nil, action: nil)
     private let choose = NSButton(title: "Choose Game…", target: nil, action: nil)
     private let logs = NSButton(title: "Show Logs", target: nil, action: nil)
+    private let frameRate = NSButton(checkboxWithTitle: "Show frame rate", target: nil, action: nil)
     private var game: URL?
     private var process: Process?
     private var lastLog: URL?
@@ -253,7 +259,11 @@ private final class Launcher: NSObject, NSApplicationDelegate {
         play.keyEquivalent = "\r"
         lastLog = latestSessionLog()
         logs.isEnabled = lastLog != nil
-        let actions = NSStackView(views: [logs, NSView(), choose, play])
+        frameRate.target = self
+        frameRate.action = #selector(toggleFrameRate)
+        frameRate.state = performanceStatsChosen ? .on : .off
+        frameRate.toolTip = "Shows the game's own overlay with frames per second and frame time. Takes effect at the next Play."
+        let actions = NSStackView(views: [logs, frameRate, NSView(), choose, play])
         actions.orientation = .horizontal
         actions.spacing = 8
         let fields = NSStackView(views: [title, subtitle, path, status, actions])
@@ -344,6 +354,10 @@ private final class Launcher: NSObject, NSApplicationDelegate {
         }
     }
 
+    @objc private func toggleFrameRate() {
+        UserDefaults.standard.set(frameRate.state == .on, forKey: performanceStatsDefault)
+    }
+
     @objc private func showLogs() {
         if lastLog.map({ FileManager.default.isReadableFile(atPath: $0.path) }) != true {
             lastLog = latestSessionLog()
@@ -372,7 +386,7 @@ private final class Launcher: NSObject, NSApplicationDelegate {
             let game = try verifiedGame(at: game)
             let child = try gameProcess(for: game)
             try requireSteam()
-            let changed = try GamePreferences.apply(display: .main)
+            let changed = try GamePreferences.apply(display: .main, performanceStats: performanceStatsChosen)
 
             let log = try newSessionLog()
             lastLog = log
@@ -381,6 +395,7 @@ private final class Launcher: NSObject, NSApplicationDelegate {
             defer { try? output.close() }
             var header = "[launcher] DXHR Launcher \(launcherVersion), mac32 \(runtimeCommit)\n[launcher] game: \(game.path)\n"
             if !changed.isEmpty { header += "[launcher] preferences set: \(changed.joined(separator: ", "))\n" }
+            header += "[launcher] frame rate overlay: \(performanceStatsChosen ? "on" : "off")\n"
             try output.write(contentsOf: Data(header.utf8))
 
             child.standardOutput = output
@@ -394,6 +409,7 @@ private final class Launcher: NSObject, NSApplicationDelegate {
             process = child
             play.isEnabled = false
             choose.isEnabled = false
+            frameRate.isEnabled = false
             status.stringValue = "The game is running."
         } catch {
             status.stringValue = launchFailure(error)
@@ -404,6 +420,7 @@ private final class Launcher: NSObject, NSApplicationDelegate {
         process = nil
         play.isEnabled = true
         choose.isEnabled = true
+        frameRate.isEnabled = true
         guard signaled || code != 0 else {
             status.stringValue = readyText
             return

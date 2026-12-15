@@ -1,7 +1,8 @@
 // The game's preferences: a registry in XML that the Feral layer reads at start.
 // The launcher sets three values in it so that the Carbon options dialog and the
 // specification alert do not show. Nothing else in the file is changed, except the
-// screen mode (see `Display`).
+// screen mode (see `Display`) and, at the player's choice, Feral's performance
+// overlay (see `performanceStats`).
 //
 // The game replaces a file that it cannot read with its defaults, so the edit
 // keeps the game's own layout line for line and does not write the file again
@@ -36,7 +37,15 @@ enum GamePreferences {
         Switch(key: setup + ["SpecificationAlerts"], name: "SeenSpecificationAlertUUIDDocsAndControls", value: 1),
     ]
 
-static let screenDepth = 32
+    /// Feral's IndirectX settings. The game reads `ShowPerformanceStats` here when
+    /// it makes its renderer (0xa796f0): when it is not 0, an overlay shows the
+    /// frames per second and the frame time (0xb73110). Other values in the key
+    /// (`PerformanceStatsCorner` 0 to 5, `...Color`, `...Font`, `...FontSize`) set
+    /// where and how it is drawn; the launcher leaves them alone.
+    static let direct3DConfig = ["HKEY_CURRENT_USER", "Software", "IndirectX", "Direct3D", "Config"]
+    static let performanceStats = "ShowPerformanceStats"
+
+    static let screenDepth = 32
     
     /// A mode of the display, in points, with its refresh rate in Hz (0 when the
     /// display gives none).
@@ -84,45 +93,53 @@ static let screenDepth = 32
         fileURL.deletingLastPathComponent().appendingPathComponent("Preferences Data.launcher-backup")
     }
 
-    /// The file for a game that has never run: the root keys and the switches.
-    static var minimal: String { minimal(display: nil) }
-
-    static func minimal(display: Display?) -> String {
+    /// A registry with only the root keys.
+    private static var empty: String {
         var lines = ["<?xml version=\"1.0\" encoding=\"UTF-8\"?>", "<registry>"]
         for root in roots {
             lines += ["    <key name=\"\(root)\">", "    </key>"]
         }
         lines += ["</registry>", ""]
+        return lines.joined(separator: "\n")
+    }
+
+    /// The file for a game that has never run: the root keys and the switches.
+    static var minimal: String { minimal(display: nil) }
+
+    static func minimal(display: Display?, performanceStats: Bool = false) -> String {
         // The switches are known to fit this text.
-        return (try? edit(lines.joined(separator: "\n"), display: display).text) ?? ""
+        (try? edit(empty, display: display, performanceStats: performanceStats).text) ?? ""
     }
 
     /// The text with the switches set, or nil when they are set already.
-    static func patched(_ text: String, display: Display? = nil) throws -> String? {
-        let result = try edit(text, display: display)
+    static func patched(_ text: String, display: Display? = nil, performanceStats: Bool = false) throws -> String? {
+        let result = try edit(text, display: display, performanceStats: performanceStats)
         return result.changed.isEmpty ? nil : result.text
     }
 
     /// The switches that are not yet set in the text.
-    static func pending(_ text: String, display: Display? = nil) throws -> [Switch] {
-        try edit(text, display: display).changed
+    static func pending(_ text: String, display: Display? = nil, performanceStats: Bool = false) throws -> [Switch] {
+        try edit(text, display: display, performanceStats: performanceStats).changed
     }
 
     /// Sets the switches in the game's file. Gives the names of the values it
     /// changed. Before a change, the file is copied to `backupURL`. With a display,
-    /// the screen mode is set too when it is not one of the display's.
+    /// the screen mode is set too when it is not one of the display's. The
+    /// performance overlay is turned on or off as asked.
     @discardableResult
-    static func apply(to file: URL = fileURL, backup: URL = backupURL, display: Display? = nil) throws -> [String] {
+    static func apply(to file: URL = fileURL, backup: URL = backupURL, display: Display? = nil,
+                      performanceStats: Bool = false) throws -> [String] {
         let manager = FileManager.default
         guard manager.fileExists(atPath: file.path) else {
+            let result = try edit(empty, display: display, performanceStats: performanceStats)
             try manager.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data(minimal(display: display).utf8).write(to: file, options: .atomic)
-            return (switches + (display?.switches ?? [])).map(\.name)
+            try Data(result.text.utf8).write(to: file, options: .atomic)
+            return result.changed.map(\.name)
         }
         guard let text = String(data: try Data(contentsOf: file), encoding: .utf8) else {
             throw Failure.unreadable
         }
-        let result = try edit(text, display: display)
+        let result = try edit(text, display: display, performanceStats: performanceStats)
         guard !result.changed.isEmpty else { return [] }
         let permissions = try manager.attributesOfItem(atPath: file.path)[.posixPermissions]
         if manager.fileExists(atPath: backup.path) { try manager.removeItem(at: backup) }
@@ -281,7 +298,8 @@ static let screenDepth = 32
         return values.count == 4 && display.has(width: values[0], height: values[1], rate: values[2], depth: values[3])
     }
 
-    private static func edit(_ text: String, display: Display? = nil) throws -> (text: String, changed: [Switch]) {
+    private static func edit(_ text: String, display: Display? = nil,
+                             performanceStats: Bool = false) throws -> (text: String, changed: [Switch]) {
         let ending = text.contains("\r\n") ? "\r\n" : "\n"
         var lines = text.components(separatedBy: ending)
         // Each key must be closed, also when no value needs a change.
@@ -299,6 +317,13 @@ static let screenDepth = 32
         var items = switches
         if let display, try !screenFits(display, lines: lines) {
             items += display.switches
+        }
+        // On: the value is 1. Off: a value that is there becomes 0; none is added.
+        let overlay = Switch(key: direct3DConfig, name: GamePreferences.performanceStats, value: performanceStats ? 1 : 0)
+        if performanceStats {
+            items.append(overlay)
+        } else if let current = try integer(overlay.name, in: direct3DConfig, lines: lines), current != 0 {
+            items.append(overlay)
         }
         for item in items where try set(item, in: &lines) {
             changed.append(item)

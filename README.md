@@ -45,6 +45,10 @@ Open `DXHR Launcher.app` and click **Play**.
   game asks for a screen mode on its first start, so when the screen mode in the file is not
   one of the display's, the launcher sets it to the display's current mode. If it changes the file,
   the text from before is kept next to it as `Preferences Data.launcher-backup`.
+- **Show frame rate** turns on the game's own performance overlay (frames per second and
+  frame time, in a corner of the screen) at the next **Play**. The launcher sets
+  `ShowPerformanceStats` in the game's preferences to 1, and back to 0 when the box is
+  cleared.
 - Each session writes a log in `~/Library/Logs/DXHR Launcher/`. **Show Logs** shows the
   newest one. If the game stops with an error, the launcher shows the last 60 lines.
 - `DXHR Launcher.app/Contents/MacOS/DXHRLauncher --check` prints what **Play** would find

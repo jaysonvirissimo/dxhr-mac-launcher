@@ -224,6 +224,48 @@ func screen(_ w: Int, _ h: Int, _ r: Int, _ d: Int) -> String {
                 && value("ScreenW", at: GamePreferences.setup, in: text) == "1920"
         }
 
+        // The performance overlay: Software\IndirectX\Direct3D\Config\ShowPerformanceStats.
+        let config = GamePreferences.direct3DConfig
+        let statsName = GamePreferences.performanceStats
+        func withConfig(_ values: String) -> String {
+            let config = """
+                        <key name="IndirectX">
+                            <key name="Direct3D">
+                                <key name="Config">
+            \(values)                    </key>
+                            </key>
+                        </key>
+
+            """
+            let anchor = "            <key name=\"Square Enix Ltd.\">"
+            return good.replacingOccurrences(of: anchor, with: config + anchor)
+        }
+        let mtgl = "                        <value name=\"UseMTGL\" type=\"integer\">1</value>\n"
+        func stats(_ v: Int) -> String {
+            "                        <value name=\"ShowPerformanceStats\" type=\"integer\">\(v)</value>\n"
+        }
+        check("the made-up IndirectX key is well formed") { (try? XMLDocument(xmlString: withConfig(mtgl))) != nil }
+        check("overlay off and no value: no change") { try GamePreferences.patched(withConfig(mtgl)) == nil }
+        check("overlay on: the value goes in at its place in the order, nothing else changes") {
+            try GamePreferences.pending(withConfig(mtgl), performanceStats: true).map(\.name) == [statsName]
+                && GamePreferences.patched(withConfig(mtgl), performanceStats: true) == withConfig(stats(1) + mtgl)
+        }
+        check("overlay on and set: no change") {
+            try GamePreferences.patched(withConfig(stats(1) + mtgl), performanceStats: true) == nil
+        }
+        check("overlay off and set: the value becomes 0") {
+            try GamePreferences.patched(withConfig(stats(1) + mtgl)) == withConfig(stats(0) + mtgl)
+        }
+        check("overlay off and 0: no change") { try GamePreferences.patched(withConfig(stats(0) + mtgl)) == nil }
+        check("overlay on without the IndirectX key: the key is made") {
+            guard let after = try GamePreferences.patched(good, performanceStats: true) else { return false }
+            return value(statsName, at: config, in: after) == "1" && switchesAreSet(in: after)
+        }
+        check("the first-run file with the overlay on has it set") {
+            value(statsName, at: config, in: GamePreferences.minimal(display: nil, performanceStats: true)) == "1"
+                && value(statsName, at: config, in: GamePreferences.minimal) == nil
+        }
+
         // The file on disk: backup, change, and no second change.
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("dxhr-launcher-test-\(UUID().uuidString)", isDirectory: true)

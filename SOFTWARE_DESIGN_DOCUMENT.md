@@ -156,7 +156,8 @@ The launcher follows the DiRT 3 launcher design, with fewer functions:
 - It finds the game in the default Steam library.
 - It makes sure that Steam is in operation before it starts the game.
 - It sets `SteamAppId` and `SteamGameId` to `238010` for the game process only.
-- Before each start, it sets three values in the game's preferences: `GameOptionsDialogShouldShow` = 0, `GameOptionsDialogShown` = 1, and `SpecificationAlerts\SeenSpecificationAlertUUIDDocsAndControls` = 1. When `ScreenW`, `ScreenH`, `ScreenR` and `ScreenD` are not a mode of the main display, it sets them to the current mode, because the dialog that it turns off would set them on a first start (problem 9 in `findings.md`). It changes no other value. Before a change, it makes a copy of the file (`Preferences Data.launcher-backup`).
+- Before each start, it sets three values in the game's preferences: `GameOptionsDialogShouldShow` = 0, `GameOptionsDialogShown` = 1, and `SpecificationAlerts\SeenSpecificationAlertUUIDDocsAndControls` = 1. When `ScreenW`, `ScreenH`, `ScreenR` and `ScreenD` are not a mode of the main display, it sets them to the current mode, because the dialog that it turns off would set them on a first start (problem 9 in `findings.md`). It changes no other value, except the overlay below. Before a change, it makes a copy of the file (`Preferences Data.launcher-backup`).
+- A **Show frame rate** checkbox (added 2026-12-14) sets `Software\IndirectX\Direct3D\Config\ShowPerformanceStats` to 1 at the next start, and a value that is there back to 0 when it is cleared. The game then draws Feral's performance overlay (frames per second and frame time). The session log and `--check` give the choice.
 - It writes one log file for each session in `~/Library/Logs/DXHR Launcher/`. If the game stops with an error, it shows the last 60 lines.
 - It contains the mac32 runtime at `Contents/Helpers/Mac32.app`. The build script (`launcher/build.sh`) makes the runtime from the fork (refer to section 6.1).
 - `DXHRLauncher --check` prints what **Play** would find. It starts nothing and changes no file.
@@ -219,7 +220,7 @@ No monitoring or alerting is necessary. The software runs on one machine.
 
 ## 13. Optional work: performance
 
-Not planned. The game is playable through the first mission; frame rate drops with some effects (the fire in the prologue, see "Performance" in `findings.md`). This work becomes worth it if the settings checks in `findings.md` do not help, or if M7 brings reports from other users. Do it after M6, so the pull requests are not held up.
+Not planned. The game is playable through the first mission. The first measurements with the game's own frame rate overlay (2026-12-14, see "Performance" in `findings.md`) give 30 to 40 fps at 1920x1080 and 50 to 60 at 1280x720 in the prologue, both with anti-aliasing 4 and VSync on a 144 Hz display. The fire makes little difference. Resolution makes a large one, so the GPU side has a large share at 1080p. This work becomes worth it if the settings checks in `findings.md` do not help, or if M7 brings reports from other users. Do it after M6, so the pull requests are not held up.
 
 Avoiding Rosetta or drawing with Metal directly is not in this list: refer to section 12 for the reasons.
 
