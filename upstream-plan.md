@@ -31,7 +31,7 @@ pull requests exist yet, and none will be made before the owner decides to start
 | 2 | C library and POSIX | `801db7d` (D) `79af632` (D) `c30c3e2` `b63f401` `87b0f43` `5be70e1` `fa8158e` `293a6ba` | D, partly |
 | 3 | Guest C++ runtime | `8255e3c` `0362917` | |
 | 4 | CoreFoundation | `3282078` (D) `5c69f33` (D) `dcdd9a2` (D) `6eda2f9` (D) `63c2dd4` (d) `d8c9ab7` `5c32403` `f66bb7c` (D) | D, partly |
-| 5 | Objective-C, AppKit and libdispatch | `640fcd6` (d) `3fdf71f` `418fb22` `280be23` `1c6aac5` `36880c8` `5019f32` `18851ed` `5dcf399` | partly |
+| 5 | Objective-C, AppKit and libdispatch | `640fcd6` (d) `3fdf71f` `418fb22` `280be23` `1c6aac5` `36880c8` `5019f32` `18851ed` `5dcf399` `eb66515` | partly |
 | 6 | Carbon events, HIObject and the event loop | `2797b78` (D) `4e47a0e` (D) `9294ced` `b3fb0c5` | D, partly |
 | 7 | Carbon windows, views and input | `081cd92` (d) `d12c106` `23dddb8` `7fcae1d` `3253bc6` `c57d42e` `9cd5e98` `201ca4d` `648e554` `8779f77` `4facff8` `c066d7c` `dd0489a` `54a6fc1` `b01b28a` `8d8f136` | partly |
 | 8 | Carbon menus, alerts and Apple Events | `19d994c` `91d17cd` `c7c949f` `0fb530c` `a83dc3d` (d) | partly |
@@ -52,3 +52,9 @@ pull requests exist yet, and none will be made before the owner decides to start
   pixel buffer. That is the i386-era layout. A program that reads the true host stride
   through some other call would not see it, but none of the bridged calls gives it.
 - Group 14 has no test, and it is the least generic group. It could stay in the fork.
+- Added 2026-12-14: `eb66515` (CGFloat arguments are floats in 32-bit code) is in
+  group 5, the 86th commit. It adds a generated file (`src/objc_doubles.c`, from
+  `tools/gen_objc_doubles.py`) and a source line in the shared `Makefile`. Its test is
+  `tests/objc_font_metrics.c`. It changes every guest-to-host message with a `d`
+  argument, so it is worth a note in the pull request for the other programs upstream
+  runs.
