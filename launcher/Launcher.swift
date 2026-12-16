@@ -19,6 +19,7 @@ private let runtimeLibraries = ["libmac32rt", "libmac32cxx", "libmac32cxx2", "li
 /// The executable of Steam build 235963, the build the runtime was made for.
 private let testedExecutableSHA256 = "629e708756a66e0964ca988dcf587d3eafe02452743eb39d41f28fa24dfe6eca"
 private let failureLogLines = 60
+private let newIssueURL = "https://github.com/jaysonvirissimo/dxhr-mac-launcher/issues/new?template=bug-report.md"
 /// The player's choice for Feral's performance overlay (frames per second).
 private let performanceStatsDefault = "showPerformanceStats"
 
@@ -32,7 +33,7 @@ private enum LaunchError: LocalizedError {
         case .wrongApp: "Choose the 32-bit Mac application of Deus Ex: Human Revolution - Director's Cut (.app)."
         case .missingSteam: "Steam is not installed. The game needs Steam for its ownership check."
         case .startingSteam: "Steam is starting. Sign in, then click Play again."
-        case .missingRuntime: "The mac32 runtime is not in this application. Build the launcher again."
+        case .missingRuntime: "The mac32 runtime is not in this application. Download the launcher again."
         case .activeSession: "A mac32 session is already running. Quit it before you start the game."
         case .logCreation: "The launcher could not make its session log."
         }
@@ -114,7 +115,7 @@ private func launchFailure(_ error: Error) -> String {
     let failure = error as NSError
     let underlying = failure.userInfo[NSUnderlyingErrorKey] as? NSError
     if [failure, underlying].compactMap({ $0 }).contains(where: { $0.domain == NSPOSIXErrorDomain && $0.code == 86 }) {
-        return "Rosetta is necessary to run the mac32 runtime."
+        return "The game needs Rosetta 2. Install it in Terminal with: softwareupdate --install-rosetta"
     }
     return error.localizedDescription
 }
@@ -164,11 +165,31 @@ private func lastLines(of log: URL, count: Int) -> String {
     return lines.suffix(count).joined(separator: "\n")
 }
 
+/// A value of the system by its name, such as hw.model.
+private func systemValue(_ name: String) -> String {
+    var size = 0
+    guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 0 else { return "unknown" }
+    var bytes = [UInt8](repeating: 0, count: size)
+    guard sysctlbyname(name, &bytes, &size, nil, 0) == 0 else { return "unknown" }
+    return String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+}
+
+/// What a bug report must say about the Mac, the launcher and the game.
+private func reportFacts(game: URL?) -> [(name: String, value: String)] {
+    let build = game.map { isTestedBuild($0) ? "the tested build (235963)" : "not the tested build" } ?? "no game selected"
+    return [
+        ("Launcher", "\(launcherVersion), mac32 \(runtimeCommit)"),
+        ("macOS", ProcessInfo.processInfo.operatingSystemVersionString),
+        ("Mac", "\(systemValue("hw.model")), \(systemValue("machdep.cpu.brand_string"))"),
+        ("Game", build),
+    ]
+}
+
 // MARK: - The application
 
 @MainActor
 @main
-private final class Launcher: NSObject, NSApplicationDelegate {
+private final class Launcher: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     static func main() {
         if CommandLine.arguments.dropFirst().first == "--check" { exit(check()) }
         let application = NSApplication.shared
@@ -252,6 +273,7 @@ private final class Launcher: NSObject, NSApplicationDelegate {
         path.isSelectable = true
         status.textColor = .secondaryLabelColor
         status.maximumNumberOfLines = 3
+        status.isSelectable = true
 
         configure(play, #selector(startGame))
         configure(choose, #selector(chooseGame))
@@ -310,6 +332,14 @@ private final class Launcher: NSObject, NSApplicationDelegate {
         edit.submenu?.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
         edit.submenu?.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         menu.addItem(edit)
+        let help = NSMenuItem()
+        let helpMenu = NSMenu(title: "Help")
+        help.submenu = helpMenu
+        for (title, action) in [("Save Log for Bug Report…", #selector(saveReport)), ("Report a Problem…", #selector(reportProblem))] {
+            helpMenu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
+        }
+        menu.addItem(help)
+        NSApp.helpMenu = helpMenu
         NSApp.mainMenu = menu
     }
 
@@ -364,6 +394,35 @@ private final class Launcher: NSObject, NSApplicationDelegate {
             logs.isEnabled = lastLog != nil
         }
         if let lastLog { NSWorkspace.shared.activateFileViewerSelecting([lastLog]) }
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        item.action != #selector(saveReport) || latestSessionLog() != nil
+    }
+
+    /// Saves a copy of the newest log without personal data, where the player chooses.
+    @objc private func saveReport() {
+        guard let log = latestSessionLog() else { return }
+        let panel = NSSavePanel()
+        panel.title = "Save Log for Bug Report"
+        panel.message = "Your account name, home folder and Steam ID are removed from this copy. Read it before you share it."
+        panel.nameFieldStringValue = "DXHR Launcher report \(log.deletingPathExtension().lastPathComponent).txt"
+        panel.allowedContentTypes = [.plainText]
+        panel.beginSheetModal(for: window) { [weak self] result in
+            guard let self, result == .OK, let file = panel.url else { return }
+            do {
+                let text = String(decoding: try Data(contentsOf: log), as: UTF8.self)
+                try LogReport.text(facts: reportFacts(game: self.game), log: text).write(to: file, atomically: true, encoding: .utf8)
+                NSWorkspace.shared.activateFileViewerSelecting([file])
+            } catch {
+                self.status.stringValue = "The report was not saved. \(error.localizedDescription)"
+            }
+        }
+    }
+
+    /// Opens the page for a new issue. Sends nothing.
+    @objc private func reportProblem() {
+        if let page = URL(string: newIssueURL) { NSWorkspace.shared.open(page) }
     }
 
     /// Opens Steam when it is not running. The player signs in and clicks Play again.
@@ -430,10 +489,10 @@ private final class Launcher: NSObject, NSApplicationDelegate {
         showFailure(reason)
     }
 
-    /// The failure report: the last lines of the session log.
+    /// The failure report: the last lines of the session log, without personal data.
     private func showFailure(_ reason: String) {
         guard let log = lastLog else { return }
-        let report = lastLines(of: log, count: failureLogLines)
+        let report = LogReport.cleaned(lastLines(of: log, count: failureLogLines))
         let text = NSTextView(frame: NSRect(x: 0, y: 0, width: 620, height: 280))
         text.isEditable = false
         text.font = .monospacedSystemFont(ofSize: 10, weight: .regular)

@@ -104,13 +104,14 @@ done
 cp "$project/LICENSE" "$app/Contents/Resources/LICENSE"
 cp "$runtime/COPYING" "$app/Contents/Resources/mac32-COPYING"
 cp "$runtime/NOTICE" "$app/Contents/Resources/mac32-NOTICE"
+cp "$runtime/third_party/README.md" "$app/Contents/Resources/mac32-third-party.md"
 cp "$runtime"/third_party/LICENSE* "$app/Contents/Resources/" 2>/dev/null || true
 printf '%s\n' "$commit" > "$app/Contents/Resources/mac32-commit.txt"
 
 xcrun swiftc -swift-version 6 -target arm64-apple-macos26.0 -O \
     -module-cache-path "$project/build/swift-cache" \
     -o "$app/Contents/MacOS/DXHRLauncher" \
-    "$project/launcher/Launcher.swift" "$project/launcher/Preferences.swift"
+    "$project/launcher/Launcher.swift" "$project/launcher/Preferences.swift" "$project/launcher/LogReport.swift"
 
 # Ad hoc signatures, without the hardened runtime: the same as `make app` in
 # mac32, which is the configuration the game was played with.
