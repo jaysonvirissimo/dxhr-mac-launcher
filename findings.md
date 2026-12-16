@@ -833,6 +833,14 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - That check found the build folder in the engine: 45 object file paths in its debug map.
   `launcher/build.sh` now runs `strip -S` on the launcher's copy of the engine. Function
   names stay.
+- The 74 test programs pass with the stripped engine of the launcher. The zip of 0.1.0,
+  unpacked in a folder with a space in its name and with the quarantine mark of a browser
+  download: the signature is valid, and Gatekeeper rejects it, as expected for an ad hoc
+  signature.
+- Still to do for 0.1.0: look at the Help menu and the saved report on screen; open the
+  download through **Open Anyway**; start the game from it (quarantine can affect the
+  runtime inside the application); then a draft pre-release on GitHub. M7 is done when a
+  person with another Mac reaches the main menu with the README alone.
 - The engine and the launcher are built for macOS 26.0 or later. Only 26.7.3 is tested.
 
 ## Checkpoints
