@@ -1,60 +1,114 @@
 # DXHR Mac Launcher
 
-Starts *Deus Ex: Human Revolution – Director's Cut* (the Mac version from Steam, app
-238010) on Apple silicon. The Mac version is a 32-bit Intel program that macOS no longer
+Play the Mac version of *Deus Ex: Human Revolution – Director's Cut* (Steam, app 238010)
+on an Apple silicon Mac. That version is a 32-bit Intel program, which macOS no longer
 starts. The launcher holds a [mac32](https://github.com/jaysonvirissimo/mac32) runtime,
 which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
 
-This is a personal project for one machine (Mac Mini M1, macOS 26.7.3, Steam build
-235963 of the game). It contains no game files. Steam does the ownership check as usual.
+- It contains no game files. You need your own copy of the game on Steam.
+- Steam checks that you own the game, as usual.
+- It is an early version. The game has been played through the first mission, with saving
+  and loading. Later parts of the game have not been tested.
 
-- [`SOFTWARE_DESIGN_DOCUMENT.md`](SOFTWARE_DESIGN_DOCUMENT.md): the design and the milestones.
-- [`findings.md`](findings.md): what was found and what works, step by step.
+## What you need
 
-## Requirements
+- An Apple silicon Mac with macOS 26.0 or later. Only one setup is tested: a Mac mini M1
+  with macOS 26.7.3.
+- Rosetta 2. If it is missing, open Terminal and run `softwareupdate --install-rosetta`.
+- Steam, and the Mac version of the game installed with it. Steam build 235963 is the
+  tested one. The launcher tells you when yours is different.
 
-- An Apple silicon Mac with Rosetta 2.
-- The game, installed with Steam.
+## Install and play
+
+1. Download the zip from the
+   [releases page](https://github.com/jaysonvirissimo/dxhr-mac-launcher/releases) and open
+   it. Move **DXHR Launcher** to your Applications folder.
+2. Open **DXHR Launcher**. macOS blocks it the first time, because the launcher is not
+   registered with Apple. Click **Done**.
+3. Open **System Settings > Privacy & Security**, scroll down to the message about DXHR
+   Launcher, and click **Open Anyway**. You do this once for each version.
+4. Click **Play**. If Steam is not open, the launcher opens it: sign in, then click
+   **Play** again. Keep Steam open while you play.
+5. macOS can ask whether DXHR Launcher may find devices on your local network. The question
+   most likely comes from the Steam library in the game. The game is tested with **Allow**.
+
+If the launcher does not find the game, click **Choose Game…** and select its application.
+
+**Show frame rate** turns on the game's own overlay, with frames per second in a corner of
+the screen, from the next **Play**.
+
+## Known problems
+
+- The game can be slow in places. On the tested Mac, the prologue runs at about 30 to 40
+  frames per second at 1920x1080 and 50 to 60 at 1280x720, with anti-aliasing on. A lower
+  resolution helps most.
+- The game stopped once at start, and once hung in the intro movies. Neither came back. If
+  it happens, quit the game (Option-Command-Escape if necessary) and click **Play** again.
+- Game controllers are not supported.
+
+## Report a problem
+
+1. In the launcher, choose **Help > Save Log for Bug Report…**. The saved copy has your
+   account name, home folder and Steam ID removed. Read it before you share it.
+2. Choose **Help > Report a Problem…**, describe what happened, and attach the file.
+
+**Show Logs** shows the original logs, in `~/Library/Logs/DXHR Launcher/`. Do not post
+those: they contain your account name and Steam ID.
+
+## What the launcher changes
+
+Before each start, the launcher sets a few values in the game's preferences:
+
+- It turns off the game's options window and its specification alert.
+- If the screen mode in the file is not one that your display has, it sets the display's
+  current mode.
+- It turns the frame rate overlay on or off.
+
+When it changes the file, it keeps the text from before next to it, as
+`Preferences Data.launcher-backup` in
+`~/Library/Application Support/Feral Interactive/Deus Ex Human Revolution - Directors Cut/`.
+It does not change the game's application or your saved games.
+
+## Remove it
+
+Move **DXHR Launcher** to the Trash. To remove everything, also delete the folder
+`~/Library/Logs/DXHR Launcher` and the file `Preferences Data.launcher-backup` (see above),
+and run `defaults delete io.github.jaysonvirissimo.dxhr-mac-launcher` in Terminal.
+
+## Build it yourself
+
+You need:
+
 - Xcode 26.2 as `/Applications/Xcode-26.2.app`, next to the current Xcode. Newer versions
   do not link 32-bit code, and the runtime's guest libraries are 32-bit code. It is used
   only through `DEVELOPER_DIR`; the system default does not change.
 - The LLVM source that the mac32 README asks for, to build the guest C++ libraries.
 
-## Build
-
 ```
 launcher/build.sh
 ```
 
-The result is `build/DXHR Launcher.app`.
+The result is `build/DXHR Launcher.app`. The script builds the runtime and then the
+launcher. It takes the runtime source from `$MAC32_DIR`, or from a clone at `../mac32`, or
+from a checkout that it makes in `mac32/` of the commit in
+[`launcher/runtime.conf`](launcher/runtime.conf). `launcher/build.sh --no-runtime-build`
+uses the runtime that is built there already.
 
-The script builds the runtime and then the launcher. It takes the runtime source from
-`$MAC32_DIR`, or from a clone at `../mac32`, or from a checkout that it makes in `mac32/`
-of the commit in [`launcher/runtime.conf`](launcher/runtime.conf).
-`launcher/build.sh --no-runtime-build` uses the runtime that is built there already.
-
-`launcher/test.sh` runs the launcher's tests. They do not start the game.
-
-## Use
-
-Open `DXHR Launcher.app` and click **Play**.
-
-- If Steam is not open, the launcher opens it. Sign in, then click **Play** again.
-- Before each start, the launcher sets three values in the game's preferences so that the
-  game's options dialog and its specification alert do not show. That dialog is where the
-  game asks for a screen mode on its first start, so when the screen mode in the file is not
-  one of the display's, the launcher sets it to the display's current mode. If it changes the file,
-  the text from before is kept next to it as `Preferences Data.launcher-backup`.
-- **Show frame rate** turns on the game's own performance overlay (frames per second and
-  frame time, in a corner of the screen) at the next **Play**. The launcher sets
-  `ShowPerformanceStats` in the game's preferences to 1, and back to 0 when the box is
-  cleared.
-- Each session writes a log in `~/Library/Logs/DXHR Launcher/`. **Show Logs** shows the
-  newest one. If the game stops with an error, the launcher shows the last 60 lines.
+- `launcher/test.sh` runs the launcher's tests. They do not start the game.
+- `launcher/release.sh` makes the zip for a release, in `build/release/`.
 - `DXHR Launcher.app/Contents/MacOS/DXHRLauncher --check` prints what **Play** would find
   (the game, the runtime, Steam, the preferences) and starts nothing.
+
+How it works and how it was made:
+
+- [`SOFTWARE_DESIGN_DOCUMENT.md`](SOFTWARE_DESIGN_DOCUMENT.md): the design and the milestones.
+- [`findings.md`](findings.md): what was found and what works, step by step.
 
 ## License
 
 GPL-3.0-or-later, the same as mac32. The launcher follows the design of the
-[DiRT 3 launcher](https://github.com/PipeKnight/dirt3-apple-silicon-launcher).
+[DiRT 3 launcher](https://github.com/PipeKnight/dirt3-apple-silicon-launcher) by
+PipeKnight, and the runtime includes work from it.
+
+This project is not made or endorsed by the game's developers or publishers, by Feral
+Interactive, by Valve or by Apple. Their names and trademarks belong to them.
