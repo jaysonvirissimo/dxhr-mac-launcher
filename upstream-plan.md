@@ -2,12 +2,15 @@
 
 Written 2026-12-13 from fork `master` at `8d8f136`, 85 commits after
 `upstream/master` (`dcfed5b`, tag `v0.1`). M6 started on
-2026-12-15 with group 1 (branch `test-harness`). No pull request is open yet.
+2026-12-15 with group 1 (branch `test-harness`), which is open as
+[pull request 2](https://github.com/Shagulka/mac32/pull/2). **Groups 2 to 14 are on hold**
+until the maintainer answers there: do not prepare them before we know that they are wanted.
 
 ## What the list shows
 
-- **Layers.** All 85 commits are generic bridges or shared Feral behaviour in `src/`,
-  `guest/` and `tests/`. None names the game, and `patches/` has no `dxhr_*` file. The
+- **Layers.** All 85 commits are generic macOS behaviour in `src/`,
+  `guest/` and `tests/`. Some comments and commit messages name the
+  game as an example, but no code depends on it. `patches/` has no `dxhr_*` file. The
   game-specific layer of the design (section 6.2) is empty.
 - **Tests.** Each commit has a test in `tests/` except: `ce8be55`, `f06e5b6` and
   `f185c83` (build and test harness), `3253bc6` (`HIGetMousePosition`) and `9f1f43e`
@@ -25,8 +28,9 @@ Written 2026-12-13 from fork `master` at `8d8f136`, 85 commits after
   topic branch from `upstream/master` and cherry-pick its commits in fork order. A
   group whose commits touch the shared `Makefile`, `src/thunks.c` or `src/thunks.h`
   (new source files) can conflict with another group; resolve that in the later PR.
-- **Open question 4** of the design (whether upstream wants Feral changes in `src/`)
-  should be asked in the first pull request.
+- **No Feral question.** mac32 gets only generic changes, so the pull requests do not
+  ask where Feral changes belong. Comments can name a game as the example that needs a
+  call, as upstream's do.
 
 ## Groups
 

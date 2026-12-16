@@ -59,20 +59,20 @@ This document is in the launcher repository. It is the design for the two reposi
 | M3. Main menu | The game shows its main menu. | 3 to 7 days | Done |
 | M4. Gameplay | The first mission is complete. A save loads after a restart. | 3 to 10 days | Done (2026-12-13): the first mission is complete, and its save loads after a relaunch on mac32 `8d8f136` |
 | M5. Launcher | The launcher application starts the game. | 1 to 2 days | Done (2026-12-13): the launcher starts the game and reports a clean exit (in-game Quit and Command-Q; Command-Q then cancel goes on); a start without Steam opens Steam and stops; a first run without preferences starts in fullscreen at the display's mode |
-| M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days | In progress (started 2026-12-15 with the test harness) |
-| M7. Release for other users | A non-technical user downloads the launcher, opens it, and plays, with the README as the only help. | 3 to 5 days | Not started (added 2026-12-13) |
+| M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days | Waiting (pull request 2, the test harness, is open since 2026-12-15; no more until the maintainer answers) |
+| M7. Release for other users | A non-technical user downloads the launcher, opens it, and plays, with the README as the only help. | 3 to 5 days | In progress (started 2026-12-15) |
 
 Total: 2 to 4 weeks of work up to M6, and about one more week for M7. M3 and M4 have the largest risk. The results of each step are in `findings.md`.
 
 ### M7. Release for other users
 
-M7 starts after M6, because review upstream can change the runtime. Steps:
+M7 does not wait for M6 (changed 2026-12-15). The launcher pins a fork commit that is checked in the game, so a release does not depend on review upstream. If review changes the runtime, that goes in a later release. Steps:
 
-1. **Prebuilt download.** `launcher/build.sh` makes `DXHR Launcher.app` as now. A release script packs it in a zip or a disk image with its version and the mac32 commit in the name, and attaches it to a GitHub release. A user does not need Xcode or the LLVM source.
+1. **Prebuilt download.** `launcher/build.sh` makes `DXHR Launcher.app` as now. `launcher/release.sh` packs it in a zip with its version and the mac32 commit in the name, and attaches it to a GitHub release. A user does not need Xcode or the LLVM source.
 2. **Gatekeeper.** The first release keeps the ad hoc signature. The README shows, with screenshots, how to open an application from an unidentified developer (System Settings, Privacy & Security, Open Anyway). A Developer ID signature with notarization (99 USD each year) makes this step unnecessary. Decide after the first release, from the reports of users.
 3. **Tests on other machines.** At least one other Apple silicon Mac, and the oldest macOS version that the release says it supports. The launcher refuses or warns on game builds other than the tested one (`--check` reports this already). Record the results in `findings.md`.
 4. **README for users.** Put the user section first, the build section after it. Contents: what the launcher does and does not do (no game files; Steam checks ownership), requirements (Apple silicon, Rosetta 2, the game installed with Steam), download and first open, the local network question that macOS asks at the first start, sign-in to Steam and **Play**, where the logs are and how to attach one to a bug report, known problems from `findings.md`, and how to remove the launcher and the preference backup.
-5. **Bug reports.** An issue template that asks for the macOS version, the Mac model, the game build, and the session log with home paths removed.
+5. **Bug reports.** An issue template that asks for the macOS version, the Mac model, the game build, and the session log. The launcher saves a copy of the log without the account name, the home folder and the Steam ID (`launcher/LogReport.swift`).
 
 Done when a person who did not build the launcher installs it from the release with the README alone and reaches the main menu.
 
@@ -105,12 +105,11 @@ Relations between the repositories:
 
 ### 6.2 Fork structure
 
-The fork has three layers. Each layer is a separate group of commits.
+The fork has two layers. Each layer is a separate group of commits.
 
 | Layer | Location | Rule |
 |---|---|---|
-| Generic bridges | `src/` | No game names. Each change has a test in `tests/`. |
-| Shared Feral behavior | `src/` | Applies to all Feral ports. No game names. |
+| Generic bridges | `src/` | macOS behavior that any program can use. A comment can name a game as an example. Each change has a test in `tests/`. |
 | Game-specific patches | `patches/dxhr_*.c` | Applies only when the SHA-256 of the library agrees, as upstream does for Valve games. |
 
 Rules for the fork:
@@ -199,7 +198,7 @@ No monitoring or alerting is necessary. The software runs on one machine.
 1. Which Xcode version is the last one that can link `i386` code? Xcode 26.2 can. Xcode 27.2 cannot.
 2. Answered: the game shows the Carbon options window at each start until its preferences turn it off. The launcher turns it off and sets the screen mode that the window would set (problem 9 in `findings.md`).
 3. Answered: yes, in `main` (`SecRequirementCreateWithString`, `SecCodeCopySelf`, `SecCodeCheckValidity`). The calls go to the host and the game continues; it has played through the first mission this way (refer to `findings.md`).
-4. Does the upstream maintainer want the Feral changes in `src/` or in a different directory?
+4. Answered: the fork has no Feral-specific changes to place. All of them are generic macOS behavior, so they go in `src/`.
 
 ## 11. Detailed scoping and timeline
 
@@ -238,7 +237,7 @@ Done when a measurement shows the gain at the place of the report, and `make tes
 
 ## 14. Later work: the general launcher
 
-Decided 2026-12-15: the plan (M6, then M7) does not change. After it, we try to move our work into `PipeKnight/mac32-game-launcher`, a general launcher in the pattern of the DiRT 3 launcher and this one.
+Decided 2026-12-15: after M6 and M7, we try to move our work into `PipeKnight/mac32-game-launcher`, a general launcher in the pattern of the DiRT 3 launcher and this one.
 
 State on 2026-12-15, from its README and source:
 

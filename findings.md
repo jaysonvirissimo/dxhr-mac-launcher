@@ -817,6 +817,21 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
   Checked on 2026-12-13 on `0fb530c` and `8d8f136`: the game's cursor stays after
   the switch (problem 6).
 
+## M7: a release for other users (started 2026-12-15)
+
+- **Logs hold personal data.** All 30 session logs on this Mac contain the home folder path
+  and 29 contain the player's Steam ID. The engine also prints paths in the old form with
+  colons (`Macintosh HD:Users:name:`). The launcher's new Help menu has **Save Log for Bug
+  Report…**, which saves a cleaned copy (`launcher/LogReport.swift`), and **Report a
+  Problem…**, which opens the page for a new issue. The failure report and its **Copy** are
+  cleaned too. The logs themselves do not change.
+- Checked on the 30 real logs (`build/tests/log_report_test <logs>`, which prints counts
+  only): 57,895 personal items before, 0 after, and the same number of lines.
+- `launcher/release.sh` makes the zip and its SHA-256, only from a repository without
+  changes and the pinned runtime. Then it unpacks the zip and checks the signature, the
+  files, and that no file contains a home folder path.
+- The engine and the launcher are built for macOS 26.0 or later. Only 26.7.3 is tested.
+
 ## Checkpoints
 
 Record one row for each fork commit that changes behavior.
@@ -934,16 +949,16 @@ No engine work is planned on performance before M6.
   on `8d8f136` its save loads after a relaunch (session 194552). The launcher starts
   the game, also with no preferences file (problem 9, launcher `305c0b0`), and reports
   clean exits for in-game Quit and Command-Q; Command-Q then cancel goes on. M6
-  started on 2026-12-15 with group 1, the test harness (see `upstream-plan.md` for the
-  grouping of the commits). M7, a release for
-  other users, is planned in the design document.
+  waits: group 1, the test harness, is open upstream as pull request 2 (2026-12-15), and
+  the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
+  M7, a release for other users, started on 2026-12-15 (section M7 above).
 - The launcher pins mac32 `eb66515` (fork `master`, pushed on 2026-12-15). All
   its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
   run), `8d8f136` (no arrow in windowed play after an app switch, problem 6) and
   `eb66515` (CGFloat arguments; the frame rate overlay draws). The self-test and 74
-  test programs pass. The fork clone also has the local branch
-  `test-harness` (group 1, not pushed).
+  test programs pass. The fork also has the branch
+  `test-harness` (group 1, pushed, pull request 2).
 - The launcher has a **Show frame rate** checkbox (2026-12-14). It is on in the
   player's launcher.
 - Open problems: 4 (one hang during the intro movies) and 7 (one crash at start),
@@ -959,14 +974,13 @@ No engine work is planned on performance before M6.
 
 ### What to do next, in order
 
-1. M6 (topic branches and upstream pull requests), in the order of `upstream-plan.md`.
-   Group 1 is first. PipeKnight agreed on 2026-12-15. For the cursor change, see the
-   limits under problem 6 first.
+1. M7: finish the first release (what is left is at the end of section M7 above).
 2. The settings checks for performance, by the player, with the overlay: the player's
    own preferences, VSync off, then one setting at a time (section "Measurements with
    the overlay").
 3. Problems 4 and 7, only if they come back.
-4. M7 (release for other users), after M6. See the design document, section 4.
+4. M6, when the maintainer answers pull request 2: the groups of `upstream-plan.md`, in
+   order. For the cursor change, see the limits under problem 6 first.
 5. Later: move our work into PipeKnight's general launcher (design document, section 14).
 
 ### Build and run
