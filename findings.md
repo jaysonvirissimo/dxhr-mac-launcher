@@ -837,10 +837,14 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
   unpacked in a folder with a space in its name and with the quarantine mark of a browser
   download: the signature is valid, and Gatekeeper rejects it, as expected for an ad hoc
   signature.
-- Still to do for 0.1.0: look at the Help menu and the saved report on screen; open the
-  download through **Open Anyway**; start the game from it (quarantine can affect the
-  runtime inside the application); then a draft pre-release on GitHub. M7 is done when a
-  person with another Mac reaches the main menu with the README alone.
+- **The download works on this Mac** (2026-12-15, session 205941, zip built from `ff7c22b`).
+  The local launcher was deleted first. The player downloaded the zip from the draft
+  release with Safari, followed the README (Applications, **Open Anyway**, **Play**), played
+  from it and quit, saved a cleaned log and opened the page for a new issue, all without a
+  problem. So the quarantine mark does not stop the runtime inside the application. This
+  Mac already had Rosetta, the game's preferences and the launcher's settings.
+- Still to do: publish the draft `v0.1.0`. M7 is done when a person with another Mac
+  reaches the main menu with the README alone.
 - The engine and the launcher are built for macOS 26.0 or later. Only 26.7.3 is tested.
 
 ## Checkpoints
