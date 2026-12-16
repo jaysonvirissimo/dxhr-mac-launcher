@@ -25,6 +25,9 @@ built="$(<"$app/Contents/Resources/mac32-commit.txt")"
 version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
 release="$project/build/release"
 zip="DXHR-Launcher-$version-mac32-${MAC32_COMMIT:0:7}.zip"
+# The README links to the file itself: on a release page it is folded under Assets.
+grep -qF "/releases/download/v$version/$zip" "$project/README.md" ||
+    fail "The download link in README.md is not for $zip. Change it first."
 rm -rf "$release"
 mkdir -p "$release"
 ditto -c -k --norsrc --noextattr --noqtn --keepParent "$app" "$release/$zip"

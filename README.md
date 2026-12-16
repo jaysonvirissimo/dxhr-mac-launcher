@@ -20,9 +20,8 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
 
 ## Install and play
 
-1. Download the zip from the
-   [releases page](https://github.com/jaysonvirissimo/dxhr-mac-launcher/releases) and open
-   it. Move **DXHR Launcher** to your Applications folder.
+1. **[Download DXHR Launcher 0.1.0](https://github.com/jaysonvirissimo/dxhr-mac-launcher/releases/download/v0.1.0/DXHR-Launcher-0.1.0-mac32-eb66515.zip)**
+   and open the zip. Move **DXHR Launcher** to your Applications folder.
 2. Open **DXHR Launcher**. macOS blocks it the first time, because the launcher is not
    registered with Apple. Click **Done**.
 3. Open **System Settings > Privacy & Security**, scroll down to the message about DXHR
