@@ -1,8 +1,8 @@
 # M6 plan: the fork's commits, grouped for upstream pull requests
 
 Written 2026-12-13 from fork `master` at `8d8f136`, 85 commits after
-`upstream/master` (`dcfed5b`, tag `v0.1`). This is only a list. No topic branches or
-pull requests exist yet, and none will be made before the owner decides to start M6.
+`upstream/master` (`dcfed5b`, tag `v0.1`). M6 started on
+2026-12-15 with group 1 (branch `test-harness`). No pull request is open yet.
 
 ## What the list shows
 
@@ -14,7 +14,12 @@ pull requests exist yet, and none will be made before the owner decides to start
   (Steamworks layouts). Add tests for the last two before their pull requests.
 - **DiRT 3 credit.** "DiRT 3" means the DiRT 3 launcher by PipeKnight (GPL-3.0). The
   commits marked **D** below come from it, and **d** commits come partly from it.
-  Ask PipeKnight to agree before those go upstream (design, section 9).
+  PipeKnight agreed on 2026-12-15 that the work goes upstream. Keep the credit in the
+  commit messages.
+- **Contributors.** One pull request adds PipeKnight and Jayson Virissimo to the
+  contributors. Use group 2, the first group with code from both. Upstream has no
+  contributors file: change the "Made by Boris Khesin, with Claude as a contributor"
+  line in `README.md` ("Credits and license") and the same line in `docs/index.html`.
 - **Order.** Each group below is one proposed pull request, in a workable order:
   harness first, then groups that other groups depend on. For each group, make a
   topic branch from `upstream/master` and cherry-pick its commits in fork order. A

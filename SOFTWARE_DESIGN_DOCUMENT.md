@@ -59,7 +59,7 @@ This document is in the launcher repository. It is the design for the two reposi
 | M3. Main menu | The game shows its main menu. | 3 to 7 days | Done |
 | M4. Gameplay | The first mission is complete. A save loads after a restart. | 3 to 10 days | Done (2026-12-13): the first mission is complete, and its save loads after a relaunch on mac32 `8d8f136` |
 | M5. Launcher | The launcher application starts the game. | 1 to 2 days | Done (2026-12-13): the launcher starts the game and reports a clean exit (in-game Quit and Command-Q; Command-Q then cancel goes on); a start without Steam opens Steam and stops; a first run without preferences starts in fullscreen at the display's mode |
-| M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days | Not started |
+| M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days | In progress (started 2026-12-15 with the test harness) |
 | M7. Release for other users | A non-technical user downloads the launcher, opens it, and plays, with the README as the only help. | 3 to 5 days | Not started (added 2026-12-13) |
 
 Total: 2 to 4 weeks of work up to M6, and about one more week for M7. M3 and M4 have the largest risk. The results of each step are in `findings.md`.
@@ -85,7 +85,7 @@ Done when a person who did not build the launcher installs it from the release w
 
 ### 6.1 Repositories
 
-The project uses four repositories. We write to two of them.
+The project uses five repositories. We write to two of them.
 
 | Repository | Role | Local clone | State on 2026-12-13 |
 |---|---|---|---|
@@ -93,6 +93,7 @@ The project uses four repositories. We write to two of them.
 | `jaysonvirissimo/dxhr-mac-launcher` | Launcher application, build script, findings log, and this document. | `~/Projects/dxhr-mac-launcher` | `main` has this document, the findings log and the launcher |
 | `Shagulka/mac32` | Upstream. Read-only for us. It receives our pull requests. | None. It is the `upstream` remote of the fork clone. | `master` at `dcfed5b` (tag `v0.1`) |
 | `PipeKnight/dirt3-apple-silicon-launcher` | Reference project. Read-only for us. | `~/Projects/dirt3-apple-silicon-launcher` | `v0.8.0` |
+| `PipeKnight/mac32-game-launcher` | General launcher for many games. Public since 2026-12-15. Read-only for us until the later work in section 14. | None | Preview 25 is released. The Preview 26 development build has this game. |
 
 Relations between the repositories:
 
@@ -190,7 +191,7 @@ No monitoring or alerting is necessary. The software runs on one machine.
 | Party | Impact |
 |---|---|
 | Upstream maintainer (Boris Khesin) | Receives small pull requests. Each one has a test. |
-| DiRT 3 launcher author (PipeKnight) | We use the generic parts of that work. Ask for agreement before we send those parts upstream. |
+| DiRT 3 launcher author (PipeKnight) | We use the generic parts of that work. PipeKnight agreed on 2026-12-15 that we send them upstream. One pull request adds both of us to the contributors (refer to `upstream-plan.md`). |
 | Valve and Feral Interactive | None. The project does not distribute game files and does not change the ownership check. |
 
 ## 10. Open questions
@@ -234,3 +235,19 @@ Avoiding Rosetta or drawing with Metal directly is not in this list: refer to se
 4. **Shader cache.** If the drops are short stalls the first time an effect shows, check that the game's shader cache (`prewarm`, `shader_log.txt`) is written and read under mac32.
 
 Done when a measurement shows the gain at the place of the report, and `make test` passes.
+
+## 14. Later work: the general launcher
+
+Decided 2026-12-15: the plan (M6, then M7) does not change. After it, we try to move our work into `PipeKnight/mac32-game-launcher`, a general launcher in the pattern of the DiRT 3 launcher and this one.
+
+State on 2026-12-15, from its README and source:
+
+- Its Preview 26 development build already lists this game (Steam build 235963) as "saves and loads", with one known problem: the pause menu appears blue.
+- It includes selected corrections from our fork at `8d8f136`. It does not name `eb66515` (CGFloat arguments). We told PipeKnight about that commit in [issue 3](https://github.com/PipeKnight/mac32-game-launcher/issues/3), and that the pause menu is not blue on our machine.
+- It keeps its mac32 changes as patch files. Changes that upstream accepts in M6 can make some of these patches unnecessary.
+
+Questions for PipeKnight before we start:
+
+1. The game profiles and some runtime corrections are in a private repository (`mac-game-compatibility`), and the build needs it. How does an outside contributor build and test a change?
+2. The repository has no license file at its top level. Which license applies to contributions? Our launcher is GPL-3.0-or-later.
+3. Which parts of our launcher are useful there (for example the preferences handling and the **Show frame rate** checkbox)?

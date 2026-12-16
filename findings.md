@@ -926,23 +926,24 @@ not VSync steps. If 1080p without anti-aliasing is still slow, profile a play se
 
 No engine work is planned on performance before M6.
 
-## How to pick this up (written 2026-12-11, updated 2026-12-14)
+## How to pick this up (written 2026-12-11, updated 2026-12-15)
 
 ### State
 
 - M0 to M5 are done (2026-12-13). The first mission is complete (on `f185c83`), and
   on `8d8f136` its save loads after a relaunch (session 194552). The launcher starts
   the game, also with no preferences file (problem 9, launcher `305c0b0`), and reports
-  clean exits for in-game Quit and Command-Q; Command-Q then cancel goes on. M6 is not
-  started (see `upstream-plan.md` for the grouping of the commits). M7, a release for
+  clean exits for in-game Quit and Command-Q; Command-Q then cancel goes on. M6
+  started on 2026-12-15 with group 1, the test harness (see `upstream-plan.md` for the
+  grouping of the commits). M7, a release for
   other users, is planned in the design document.
-- The launcher pins mac32 `eb66515` (fork `master`; on 2026-12-14 committed, not yet
-  pushed, so a fresh clone cannot build from the pin until the fork is pushed). All
+- The launcher pins mac32 `eb66515` (fork `master`, pushed on 2026-12-15). All
   its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
   run), `8d8f136` (no arrow in windowed play after an app switch, problem 6) and
   `eb66515` (CGFloat arguments; the frame rate overlay draws). The self-test and 74
-  test programs pass. The fork has no other branches.
+  test programs pass. The fork clone also has the local branch
+  `test-harness` (group 1, not pushed).
 - The launcher has a **Show frame rate** checkbox (2026-12-14). It is on in the
   player's launcher.
 - Open problems: 4 (one hang during the intro movies) and 7 (one crash at start),
@@ -958,15 +959,15 @@ No engine work is planned on performance before M6.
 
 ### What to do next, in order
 
-1. Push the fork `master` (`eb66515`) so that the pin builds from a fresh clone.
+1. M6 (topic branches and upstream pull requests), in the order of `upstream-plan.md`.
+   Group 1 is first. PipeKnight agreed on 2026-12-15. For the cursor change, see the
+   limits under problem 6 first.
 2. The settings checks for performance, by the player, with the overlay: the player's
    own preferences, VSync off, then one setting at a time (section "Measurements with
    the overlay").
 3. Problems 4 and 7, only if they come back.
-4. M6 (topic branches and upstream pull requests), only when the owner starts it.
-   Ask PipeKnight first about the commits from the DiRT 3 work (`upstream-plan.md`).
-   For the cursor change, see the limits under problem 6 first.
-5. M7 (release for other users), after M6. See the design document, section 4.
+4. M7 (release for other users), after M6. See the design document, section 4.
+5. Later: move our work into PipeKnight's general launcher (design document, section 14).
 
 ### Build and run
 
