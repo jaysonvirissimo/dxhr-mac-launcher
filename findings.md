@@ -830,6 +830,9 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - `launcher/release.sh` makes the zip and its SHA-256, only from a repository without
   changes and the pinned runtime. Then it unpacks the zip and checks the signature, the
   files, and that no file contains a home folder path.
+- That check found the build folder in the engine: 45 object file paths in its debug map.
+  `launcher/build.sh` now runs `strip -S` on the launcher's copy of the engine. Function
+  names stay.
 - The engine and the launcher are built for macOS 26.0 or later. Only 26.7.3 is tested.
 
 ## Checkpoints

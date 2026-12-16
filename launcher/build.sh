@@ -97,6 +97,9 @@ cp "$project/launcher/Info.plist" "$app/Contents/Info.plist"
 cp "$runtime/Mac32.app/Contents/Info.plist" "$helper/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c 'Delete :CFBundleDocumentTypes' "$helper/Contents/Info.plist"
 cp "$engine" "$helper/Contents/MacOS/mac32"
+# Without the debug map, which names the build folder (a home folder path). The
+# function names stay, for the stack traces in the session log.
+strip -S "$helper/Contents/MacOS/mac32"
 for library in libmac32rt libmac32cxx libmac32cxx2 libmac32ios; do
     cp "$runtime/Mac32.app/Contents/MacOS/guest/$library.dylib" "$helper/Contents/MacOS/guest/"
 done
