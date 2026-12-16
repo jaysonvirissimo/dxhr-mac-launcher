@@ -843,7 +843,7 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
   from it and quit, saved a cleaned log and opened the page for a new issue, all without a
   problem. So the quarantine mark does not stop the runtime inside the application. This
   Mac already had Rosetta, the game's preferences and the launcher's settings.
-- Still to do: publish the draft `v0.1.0`. M7 is done when a person with another Mac
+- Published as the pre-release `v0.1.0` on 2026-12-15. M7 is done when a person with another Mac
   reaches the main menu with the README alone.
 - The engine and the launcher are built for macOS 26.0 or later. Only 26.7.3 is tested.
 
