@@ -956,6 +956,48 @@ not VSync steps. If 1080p without anti-aliasing is still slow, profile a play se
 
 No engine work is planned on performance before M6.
 
+### Settings test in Detroit (2026-12-16, mac32 `eb66515`)
+
+Eleven runs of one saved game (Detroit - City Streets, standing still), driven by screen
+control, after one trial run. Each run starts the game, loads the save, waits about 95
+seconds and reads the overlay six times, 5 seconds apart. One setting changes at a time from the player's
+settings: 1920x1080, VSync off, `AntiAliasingMode` 1, `SSAO` 1, `ShadowMode` 1, `DOF` 1,
+`EnablePostProcess` 1, `BestTextureFilter` 3. All numbers are in
+`baseline/performance-2026-12-16.csv`.
+
+| Run | Change | fps | GPU busy |
+|---|---|---|---|
+| 0 | Original settings (trial run) | 24.6 | 51% |
+| 1 | Anti-aliasing off | 26.4 | 38% |
+| 2 | SSAO off | 26.1 | 44% |
+| 3 | Shadows off | 29.1 | 50% |
+| 4 | Depth of field off | 24.8 | 49% |
+| 5 | Post-processing off | 24.3 | 49% |
+| 6 | No texture filtering (value 0) | 24.8 | 50% |
+| 7 | 1280x720 | 28.3 | 24% |
+| 8 | Shadows and SSAO off | 31.0 | 44% |
+| 9 | Shadows SSAO and anti-aliasing off | 33.0 | 37% |
+| 10 | Run 9 with 16x anisotropic filtering | 32.5 | 38% |
+| 11 | Original settings (repeat) | 25.0 | 50% |
+
+- The trial run and the repeat at the end are 0.4 fps apart. Smaller differences mean
+  nothing.
+- The GPU is not the limit in this scene. 1280x720 has 56% fewer pixels and halves
+  the GPU load, but a frame takes only about 5 ms less (35 instead of 40). The main cost
+  is probably on the CPU side (the game, the OpenGL layer, Rosetta); which part is not
+  known.
+- Shadows cost most (about 6 ms per frame), then anti-aliasing and SSAO (about 2 ms
+  each). Depth of field, post-processing and texture filtering cost about nothing.
+- Run 3 loaded more slowly, so it has three readings. Runs 1 to 3 waited 85 seconds. In
+  run 10 the filter was set in the game's menu.
+- `ShadowMode` 0 is "Off" in the game's menu. `BestTextureFilter` 3 is "1x Anisotropic"
+  and 18 is "16x Anisotropic"; 0 and 7 give blocky textures without filtering.
+- Not measured: movement, fights, stutter while areas load, other places.
+- Screen control: clicks held for 0.3 s work in the menus. The quit Apple event and then
+  **ACCEPT** ends a run. `screencapture -x` of the whole screen shows the fullscreen game.
+- A 5-second `sample` of the game has almost no symbol names (translated code), so it does
+  not show where the time goes. An engine-side profile is the next step for that.
+
 ## How to pick this up (written 2026-12-11, updated 2026-12-15)
 
 ### State
@@ -990,9 +1032,8 @@ No engine work is planned on performance before M6.
 ### What to do next, in order
 
 1. M7: finish the first release (what is left is at the end of section M7 above).
-2. The settings checks for performance, by the player, with the overlay: the player's
-   own preferences, VSync off, then one setting at a time (section "Measurements with
-   the overlay").
+2. The settings checks for performance are done for one place (section "Settings test in
+   Detroit"). Left: the player tries the chosen settings in motion.
 3. Problems 4 and 7, only if they come back.
 4. M6, when the maintainer answers pull request 2: the groups of `upstream-plan.md`, in
    order. For the cursor change, see the limits under problem 6 first.
