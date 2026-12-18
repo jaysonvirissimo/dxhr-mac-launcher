@@ -1344,6 +1344,80 @@ identity of stage 2.
   its anchor in `hostcall_dispatch` now matches only the start of the `switch`, since
   stage 1 changed the `G` line.
 
+**Guest keys are real host key slots (2026-12-18, fork `d3f2083`).**
+
+- **The fault, found by PipeKnight.** Stage 2 numbered guest keys from 1. Old i386 code can
+  also access a key inline at `%gs:4*key`, and under mac32 `%gs` reaches the host's thread
+  data. Key 1 is the upper half of the host's `pthread_self`. Kingdom: Classic (Unity) did not
+  start because of it, also with `MAC32_HOSTCALLS=1`. DXHR showed no symptom. Fork `master`
+  had the fault from `0d75a23` to `d3f2083`; the released launcher pins `eb66515`, which
+  does not have it.
+- **The change**, also PipeKnight's design: a guest key is twice a real host key, so inline
+  code, `guest/rtfast.c` and the host versions use the low word of the same 8-byte slot. The
+  stack map and the thread blocks are gone. The statement in stage 2 that `%gs` cannot be used is
+  wrong: Rosetta refuses a new `%gs` selector, but 32-bit code can read and write through the
+  one that is there. Checked on this M1 with macOS 26.
+- **Tests:** PipeKnight's `inline_tsd` fails on `0d75a23` and passes now; `live_key_reuse`
+  passes on both.
+
+**Stage 3, nested context locks in guest code (2026-12-18, fork branch `perf/host-calls`,
+`391c703`).**
+
+- The host's `CGLLockContext` checks the context, then takes one recursive mutex (read in its
+  machine code). A nested lock does nothing else, so it can stay in guest code.
+- A host key slot of the thread holds the context and the nested depth. Only the outer lock
+  and unlock go to the host. A second context held at the same time always uses the host.
+  `MAC32_HOST_LOCKS=1` turns this off alone.
+- Limits: a program must not undo a nested `CGLLockContext` with `-[NSOpenGLContext unlock]`,
+  or destroy a context that it has locked.
+- The self-test and the 80 test programs pass by default, with `MAC32_HOSTCALLS=1` and with
+  `MAC32_HOST_LOCKS=1`. `cgl_nested_lock` is new. It, `live_key_reuse` and `inline_tsd` passed 20
+  times each. PipeKnight's `cgl_thread_handoff` is not in the fork: it needs the context
+  ownership patch.
+- Per call, four engines alternated 4 times (`baseline/hostcalls-2026-12-18.csv`), median ns:
+
+  | Call | `eb66515` | `0d75a23` | `d3f2083` | Stage 3 |
+  |---|---|---|---|---|
+  | `pthread_self` | 112.7 | 7.4 | 3.8 | 3.8 |
+  | `pthread_getspecific`, `setspecific` | 113.1, 112.9 | 4.2, 3.8 | 4.4, 4.1 | 4.4, 4.1 |
+  | Lock pair, outer | 388.5 | 375.6 | 368.6 | 379.1 |
+  | Lock pair, nested | 382.2 | 369.2 | 361.0 | 11.5 |
+
+- **In the game (2026-12-18).** Mac mini M1, macOS 26.7.3, 1920x1080 fullscreen, VSync off,
+  `AntiAliasingMode` 0, `SSAO` 0, `ShadowMode` 0, `DOF` 1, `EnablePostProcess` 1,
+  `EnableTessellation` 1, `BestTextureFilter` 18, `UseMTGL` 1, frame rate overlay on. A is
+  `d3f2083`, B is stage 3 (`391c703`), both with `tools/log-frame-times.rb --light`, which notes
+  only the time of each presented frame. A fresh start for each run, at least 20 s after loading,
+  then 60 s standing still. Average fps / 1% low:
+
+  | Scene | A1 | B1 | B2 | A2 | B3 | A | B |
+  |---|---|---|---|---|---|---|---|
+  | Detroit - City Streets | 39.6 / 36.2 | 44.7 / 37.9 | (44.3 / 28.9) | 39.6 / 35.2 | 44.7 / 40.2 | 39.6 / 35.7 | 44.7 / 39.0 |
+  | Sarif Industries, office | 92.3 / 76.8 | 97.6 / 79.7 | 97.6 / 76.5 | 92.4 / 76.5 | | 92.4 / 76.7 | 97.6 / 78.1 |
+
+  **Detroit: 12.9% more frames, and a better 1% low** (25.3 to 22.4 ms per frame). **Sarif
+  office: 5.6% more**; its 1% low is the same within the spread of the runs.
+- Two captures had other work on the Mac (Podcasts, at one to two processors, for a few
+  seconds). Detroit B2 is in brackets and not in the means; B3 replaces it. With B2, Detroit
+  B is 44.6 / 35.7. Sarif A1 was captured again in the same session. Both are in the files,
+  marked "disturbed". All numbers: `baseline/frametimes-2026-12-18.csv`; each frame:
+  `baseline/frameintervals-2026-12-18.csv`.
+- **Host calls**, Detroit, one run of B with the full log, per frame: 2,147
+  `CGLLockContext` calls instead of 12,991, as expected from the 4,293
+  `CGLSetCurrentContext` calls (two for each outer lock). All host calls: 56,848, against
+  78,711 at stage 2 and 136,396 at the start. `glProgramEnvParameter4fvARB` is unchanged (15,892).
+- **The blue picture PipeKnight sees** (office and Pause menu after the whole opening movie, on an
+  M4 with macOS 15.7.7) did not appear here: a new game on stage 3, the movie not skipped, then the
+  opening office, all in normal colour. The Pause menu was not checked: screen control cannot
+  send keys to the game. The opening office, standing still, one 60 s capture on stage 3: 58.8 fps,
+  1% low 45.5. It has no run without stage 3 to compare with. The "Sarif office" scene in the table is
+  another room, later in the prologue.
+- **Stage 3 stays.** The gain in Detroit, 2.9 ms a frame, is most of the 3.8 ms estimated over
+  all threads. What is left at the top: `glProgramEnvParameter4fvARB` 15,892,
+  `CGLSetCurrentContext` 4,293, `__isnanf` and `__isfinitef` 3,710 each,
+  `glVertexAttribPointer` 3,593, `glProgramLocalParameters4fvEXT` 3,098, `sinf` and `cosf` 2,596.
+  The four math functions are as simple to move to guest code as those of stage 2.
+
 ## How to pick this up (written 2026-12-11, updated 2026-12-15)
 
 ### State
@@ -1380,9 +1454,9 @@ identity of stage 2.
 1. M7: finish the first release (what is left is at the end of section M7 above).
 2. The settings checks for performance are done for one place (section "Settings test in
    Detroit"). Left: the player tries the chosen settings in motion. A dxhrfix-like stutter
-   fix is not a live option (section "Shader cache, stutter and CPU profile"). If
-   performance work starts (design document section 13, after M6), begin with fewer and
-   cheaper host calls.
+   fix is not a live option (section "Shader cache, stutter and CPU profile"). Fewer host
+   calls: stages 1 to 3 are done (section "Fewer host calls"). Next: a normal play session on
+   a test build with them, before the launcher pins them.
 3. Problems 4 and 7, only if they come back.
 4. M6, when the maintainer answers pull request 2: the groups of `upstream-plan.md`, in
    order. For the cursor change, see the limits under problem 6 first.

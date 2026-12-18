@@ -19,8 +19,59 @@
 #                          function with calls so far: "calls total_ms name" (all threads,
 #                          inclusive of nested calls). tools/frame-stats.rb --prof reads it.
 #
+# With --light, the patch only notes the time of each CGLFlushDrawable (MAC32_FRAMELOG), and
+# does no work on other calls: for frame rates and 1% lows. The columns are the same, with 0
+# for compiles, links, host_ms, calls and slow_ms, so tools/frame-stats.rb reads both.
+#
 # Times include mac32's argument conversion; the guest-to-host switch is not in them. See
 # "Shader cache, stutter and CPU profile" in findings.md.
+if ARGV.delete("--light")
+  path = "src/apple.m"
+  s = File.read(path)
+  anchor = "static struct hfn apple[] = {\n"
+  entry = 'G("_CGLFlushDrawable", CGLFlushDrawable, "i:o")'
+  abort "anchors not found in #{path}" unless s.scan(anchor).size == 1 && s.scan(entry).size == 1
+  s.sub!(entry) { 'G("_CGLFlushDrawable", w_CGLFlushDrawable_log, "i:o")' }
+  s.sub!(anchor) { <<'C' + anchor }
+// ---- light frame log (scratch build): MAC32_FRAMELOG ----
+#include <mach/mach_time.h>
+#include <pthread.h>
+static CGLError w_CGLFlushDrawable_log(CGLContextObj c)
+{
+	static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+	static FILE *f;
+	static int state, threads;
+	static double tick_ms;
+	static uint64_t t0, last, frames;
+	static __thread uint64_t thr_last;
+	static __thread int thr_id;
+	CGLError e = CGLFlushDrawable(c);
+	pthread_mutex_lock(&lock);
+	if (!state) {
+		const char *p = getenv("MAC32_FRAMELOG");
+		f = p ? fopen(p, "w") : NULL;
+		mach_timebase_info_data_t tb; mach_timebase_info(&tb);
+		tick_ms = (double)tb.numer / tb.denom / 1e6;
+		t0 = last = mach_absolute_time();
+		state = 1;
+	}
+	if (f) {
+		uint64_t now = mach_absolute_time();
+		if (!thr_id) thr_id = ++threads;
+		fprintf(f, "%.3f %.3f 0 0 0 0 %d %.3f 0 -\n", (now - t0) * tick_ms, (now - last) * tick_ms,
+			thr_id, thr_last ? (now - thr_last) * tick_ms : 0.0);
+		last = thr_last = now;
+		if (++frames % 60 == 0) fflush(f);
+	}
+	pthread_mutex_unlock(&lock);
+	return e;
+}
+
+C
+  File.write(path, s)
+  puts "patched #{path} (light)"
+  exit
+end
 path = "src/thunks.c"
 s = File.read(path)
 def put(s, anchor, text, after: true)

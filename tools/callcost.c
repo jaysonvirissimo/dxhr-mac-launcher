@@ -62,6 +62,9 @@ int main(void)
 	const float v[4] = { 1, 2, 3, 4 };
 	TIME("CGLGetCurrentContext", N, sink += (unsigned long)CGLGetCurrentContext());
 	TIME("CGLLockContext+Unlock pair", N, (CGLLockContext(context), CGLUnlockContext(context)));
+	if (CGLLockContext(context)) return 5;	// held: the pairs below are nested
+	TIME("CGLLock+Unlock, nested", N, (CGLLockContext(context), CGLUnlockContext(context)));
+	if (CGLUnlockContext(context)) return 6;
 	TIME("CGLSetCurrentContext", N, CGLSetCurrentContext(context));
 	TIME("glProgramEnvParameter4fvARB", N, glProgramEnvParameter4fvARB(GL_VERTEX_PROGRAM_ARB, i & 15, v));
 	if (glGetError()) return 4;

@@ -1,0 +1,85 @@
+call,engine,ns_per_call,min,max,session
+loop,eb66515 (control),2.2,2.2,2.2,four engines alternated 4 times
+loop,0d75a23 (stage 2),2.2,2.2,2.2,four engines alternated 4 times
+loop,d3f2083 (host key slots),2.2,2.2,2.2,four engines alternated 4 times
+loop,stage 3,2.2,2.2,2.2,four engines alternated 4 times
+pthread_self,eb66515 (control),112.7,112.5,113.6,four engines alternated 4 times
+pthread_self,0d75a23 (stage 2),7.4,7.3,7.4,four engines alternated 4 times
+pthread_self,d3f2083 (host key slots),3.8,3.8,3.8,four engines alternated 4 times
+pthread_self,stage 3,3.8,3.8,3.9,four engines alternated 4 times
+pthread_getspecific,eb66515 (control),113.1,112.7,113.6,four engines alternated 4 times
+pthread_getspecific,0d75a23 (stage 2),4.2,4.1,4.2,four engines alternated 4 times
+pthread_getspecific,d3f2083 (host key slots),4.4,4.4,4.4,four engines alternated 4 times
+pthread_getspecific,stage 3,4.4,4.4,4.4,four engines alternated 4 times
+pthread_setspecific,eb66515 (control),112.9,112.4,113.2,four engines alternated 4 times
+pthread_setspecific,0d75a23 (stage 2),3.8,3.8,3.8,four engines alternated 4 times
+pthread_setspecific,d3f2083 (host key slots),4.1,4.1,4.1,four engines alternated 4 times
+pthread_setspecific,stage 3,4.1,4.1,4.1,four engines alternated 4 times
+memcmp 16,eb66515 (control),135.4,135.3,135.7,four engines alternated 4 times
+memcmp 16,0d75a23 (stage 2),5.1,5.1,5.2,four engines alternated 4 times
+memcmp 16,d3f2083 (host key slots),5.1,5.1,5.1,four engines alternated 4 times
+memcmp 16,stage 3,5.1,5.1,5.1,four engines alternated 4 times
+memcmp 64,eb66515 (control),131.9,131.8,132.0,four engines alternated 4 times
+memcmp 64,0d75a23 (stage 2),8.1,8.0,8.3,four engines alternated 4 times
+memcmp 64,d3f2083 (host key slots),8.1,8.0,8.1,four engines alternated 4 times
+memcmp 64,stage 3,8.1,8.0,8.1,four engines alternated 4 times
+memcmp 256,eb66515 (control),142.0,141.9,142.2,four engines alternated 4 times
+memcmp 256,0d75a23 (stage 2),22.6,22.5,22.7,four engines alternated 4 times
+memcmp 256,d3f2083 (host key slots),22.5,22.5,22.6,four engines alternated 4 times
+memcmp 256,stage 3,22.6,22.5,22.6,four engines alternated 4 times
+memcmp 1024,eb66515 (control),184.7,184.1,185.2,four engines alternated 4 times
+memcmp 1024,0d75a23 (stage 2),75.9,75.8,76.0,four engines alternated 4 times
+memcmp 1024,d3f2083 (host key slots),75.7,75.6,75.9,four engines alternated 4 times
+memcmp 1024,stage 3,75.7,75.7,75.8,four engines alternated 4 times
+memcpy 16,eb66515 (control),136.0,135.6,137.1,four engines alternated 4 times
+memcpy 16,0d75a23 (stage 2),5.7,5.7,5.7,four engines alternated 4 times
+memcpy 16,d3f2083 (host key slots),5.7,5.7,5.7,four engines alternated 4 times
+memcpy 16,stage 3,5.7,5.7,5.7,four engines alternated 4 times
+memcpy 256,eb66515 (control),138.6,138.5,139.0,four engines alternated 4 times
+memcpy 256,0d75a23 (stage 2),7.9,7.8,7.9,four engines alternated 4 times
+memcpy 256,d3f2083 (host key slots),7.9,7.8,7.9,four engines alternated 4 times
+memcpy 256,stage 3,7.9,7.9,7.9,four engines alternated 4 times
+memcpy 512,eb66515 (control),143.3,143.0,143.8,four engines alternated 4 times
+memcpy 512,0d75a23 (stage 2),10.3,10.3,10.4,four engines alternated 4 times
+memcpy 512,d3f2083 (host key slots),10.3,10.2,10.3,four engines alternated 4 times
+memcpy 512,stage 3,10.3,10.2,10.4,four engines alternated 4 times
+memcpy 1024,eb66515 (control),154.6,153.1,156.1,four engines alternated 4 times
+memcpy 1024,0d75a23 (stage 2),16.1,16.1,16.2,four engines alternated 4 times
+memcpy 1024,d3f2083 (host key slots),16.1,16.1,16.2,four engines alternated 4 times
+memcpy 1024,stage 3,16.1,16.1,16.1,four engines alternated 4 times
+memcpy 4096,eb66515 (control),219.9,219.6,220.9,four engines alternated 4 times
+memcpy 4096,0d75a23 (stage 2),57.3,57.1,57.5,four engines alternated 4 times
+memcpy 4096,d3f2083 (host key slots),53.4,53.3,53.6,four engines alternated 4 times
+memcpy 4096,stage 3,53.3,53.3,53.6,four engines alternated 4 times
+memcpy 65536,eb66515 (control),1908.9,1859.7,1916.5,four engines alternated 4 times
+memcpy 65536,0d75a23 (stage 2),933.6,912.2,988.2,four engines alternated 4 times
+memcpy 65536,d3f2083 (host key slots),953.2,951.8,953.7,four engines alternated 4 times
+memcpy 65536,stage 3,949.1,945.1,964.2,four engines alternated 4 times
+bzero 64,eb66515 (control),136.4,135.7,137.0,four engines alternated 4 times
+bzero 64,0d75a23 (stage 2),5.6,5.5,5.8,four engines alternated 4 times
+bzero 64,d3f2083 (host key slots),5.5,5.5,5.6,four engines alternated 4 times
+bzero 64,stage 3,5.5,5.5,5.5,four engines alternated 4 times
+bzero 1024,eb66515 (control),149.7,149.2,150.0,four engines alternated 4 times
+bzero 1024,0d75a23 (stage 2),16.1,16.0,16.8,four engines alternated 4 times
+bzero 1024,d3f2083 (host key slots),16.0,16.0,16.0,four engines alternated 4 times
+bzero 1024,stage 3,16.0,16.0,16.0,four engines alternated 4 times
+CGLGetCurrentContext,eb66515 (control),162.0,161.7,162.5,four engines alternated 4 times
+CGLGetCurrentContext,0d75a23 (stage 2),164.5,164.4,176.7,four engines alternated 4 times
+CGLGetCurrentContext,d3f2083 (host key slots),163.9,162.9,164.8,four engines alternated 4 times
+CGLGetCurrentContext,stage 3,162.5,161.6,164.3,four engines alternated 4 times
+CGLLockContext+Unlock pair,eb66515 (control),388.5,385.9,404.1,four engines alternated 4 times
+CGLLockContext+Unlock pair,0d75a23 (stage 2),375.6,366.9,398.5,four engines alternated 4 times
+CGLLockContext+Unlock pair,d3f2083 (host key slots),368.5,365.5,384.7,four engines alternated 4 times
+CGLLockContext+Unlock pair,stage 3,379.1,378.7,386.5,four engines alternated 4 times
+CGLLock+Unlock nested,eb66515 (control),382.3,381.0,393.0,four engines alternated 4 times
+CGLLock+Unlock nested,0d75a23 (stage 2),369.2,360.4,385.8,four engines alternated 4 times
+CGLLock+Unlock nested,d3f2083 (host key slots),361.0,358.0,380.2,four engines alternated 4 times
+CGLLock+Unlock nested,stage 3,11.5,11.5,11.5,four engines alternated 4 times
+CGLSetCurrentContext,eb66515 (control),169.3,168.5,170.2,four engines alternated 4 times
+CGLSetCurrentContext,0d75a23 (stage 2),162.6,162.4,170.8,four engines alternated 4 times
+CGLSetCurrentContext,d3f2083 (host key slots),160.2,158.2,160.8,four engines alternated 4 times
+CGLSetCurrentContext,stage 3,159.0,158.8,163.6,four engines alternated 4 times
+glProgramEnvParameter4fvARB,eb66515 (control),142.8,142.0,143.4,four engines alternated 4 times
+glProgramEnvParameter4fvARB,0d75a23 (stage 2),135.3,134.5,136.7,four engines alternated 4 times
+glProgramEnvParameter4fvARB,d3f2083 (host key slots),130.9,130.8,131.4,four engines alternated 4 times
+glProgramEnvParameter4fvARB,stage 3,130.0,129.9,131.3,four engines alternated 4 times
