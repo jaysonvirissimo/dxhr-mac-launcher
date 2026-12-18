@@ -1,28 +1,64 @@
-// The cost of one guest-to-host call in mac32. A 32-bit test program: copy it into
-// tests/ of a scratch clone of the fork, build it there with the test flags
+// The cost of guest-to-host calls in mac32, one line per call. A 32-bit test program:
+// copy it into tests/ of a scratch clone of the fork, build it there with the test flags
 // (DEVELOPER_DIR=/Applications/Xcode-26.2.app/Contents/Developer make -C tests
 // build/callcost) and run it with the engine: Mac32.app/Contents/MacOS/mac32
-// tests/build/callcost. See "Shader cache, stutter and CPU profile" in findings.md.
+// tests/build/callcost. The calls are the ones DXHR makes most often (see "Shader cache,
+// stutter and CPU profile" in findings.md); the "loop" line is guest code alone.
+// Output: one "name ns_per_call" line each, for baseline/hostcalls-<date>.csv.
 #include <stdio.h>
 #include <string.h>
 #include <pthread.h>
 #include <sys/time.h>
+
+typedef unsigned int GLenum;
+extern int CGLChoosePixelFormat(const int *attributes, void **pixel_format, int *count);
+extern int CGLCreateContext(void *pixel_format, void *share, void **context);
+extern int CGLSetCurrentContext(void *context);
+extern void *CGLGetCurrentContext(void);
+extern int CGLLockContext(void *context);
+extern int CGLUnlockContext(void *context);
+extern void glProgramEnvParameter4fvARB(GLenum target, unsigned index, const float *params);
+extern GLenum glGetError(void);
+enum { kCGLPFAAccelerated = 73, GL_VERTEX_PROGRAM_ARB = 0x8620 };
+
 static double now(void) { struct timeval t; gettimeofday(&t, 0); return t.tv_sec + t.tv_usec / 1e6; }
+static void report(const char *name, double t0, double t1, int n) { printf("%-28s %7.1f\n", name, (t1 - t0) * 1e9 / n); }
+#define TIME(name, n, body) do { double t0_ = now(); for (int i = 0; i < (n); i++) { body; } report(name, t0_, now(), (n)); } while (0)
+
+static char src[8192], dst[8192];
+
 int main(void)
 {
-	enum { N = 5000000 };
+	enum { N = 2000000, NBIG = 200000 };
 	volatile unsigned long sink = 0;
-	char a[4] = "abc", b[4] = "abd";
-	double t0 = now();
-	for (int i = 0; i < N; i++) sink += (unsigned long)i * 3;	// guest code only
-	double t1 = now();
-	for (int i = 0; i < N; i++) sink += (unsigned long)pthread_self();
-	double t2 = now();
-	for (int i = 0; i < N; i++) sink += (unsigned long)memcmp(a, b, 4);
-	double t3 = now();
-	for (int i = 0; i < N; i++) pthread_setspecific(0, (void *)(unsigned long)i);
-	double t4 = now();
-	printf("loop %.1f ns  pthread_self %.1f ns  memcmp %.1f ns  pthread_setspecific %.1f ns\n",
-		(t1 - t0) * 1e9 / N, (t2 - t1) * 1e9 / N, (t3 - t2) * 1e9 / N, (t4 - t3) * 1e9 / N);
+	volatile unsigned n16 = 16, n64 = 64, n256 = 256, n4096 = 4096;	// sizes the compiler cannot see
+	pthread_key_t key;
+	if (pthread_key_create(&key, 0)) return 1;
+	memset(src, 'a', sizeof src);
+	memset(dst, 'a', sizeof dst);
+
+	TIME("loop", N, sink += (unsigned long)i * 3);
+	TIME("pthread_self", N, sink += (unsigned long)pthread_self());
+	TIME("pthread_getspecific", N, sink += (unsigned long)pthread_getspecific(key));
+	TIME("pthread_setspecific", N, pthread_setspecific(key, (void *)(unsigned long)i));
+	TIME("memcmp 16", N, sink += (unsigned long)memcmp(src, dst, n16));
+	TIME("memcmp 64", N, sink += (unsigned long)memcmp(src, dst, n64));
+	TIME("memcmp 256", N, sink += (unsigned long)memcmp(src, dst, n256));
+	TIME("memcpy 16", N, memcpy(dst, src, n16));
+	TIME("memcpy 256", N, memcpy(dst, src, n256));
+	TIME("memcpy 4096", NBIG, memcpy(dst, src, n4096));
+	TIME("bzero 64", N, bzero(dst, n64));
+
+	const int attributes[] = { kCGLPFAAccelerated, 0 };	// legacy profile, as DXHR uses
+	void *format = 0, *context = 0;
+	int count = 0;
+	if (CGLChoosePixelFormat(attributes, &format, &count) || !format) return 2;
+	if (CGLCreateContext(format, 0, &context) || !context || CGLSetCurrentContext(context)) return 3;
+	const float v[4] = { 1, 2, 3, 4 };
+	TIME("CGLGetCurrentContext", N, sink += (unsigned long)CGLGetCurrentContext());
+	TIME("CGLLockContext+Unlock pair", N, (CGLLockContext(context), CGLUnlockContext(context)));
+	TIME("CGLSetCurrentContext", N, CGLSetCurrentContext(context));
+	TIME("glProgramEnvParameter4fvARB", N, glProgramEnvParameter4fvARB(GL_VERTEX_PROGRAM_ARB, i & 15, v));
+	if (glGetError()) return 4;
 	return 0;
 }

@@ -1,10 +1,13 @@
 # Reads a frame log from tools/log-frame-times.rb (MAC32_FRAMELOG) and prints the measures
-# dxhrfix uses, so the two can be compared.
+# dxhrfix uses and those of PipeKnight's game catalogue (1% low, p95, p99, frames over
+# 16.7 and 33.3 ms), so the numbers can be compared.
 #
 #   frame-stats.rb [--from S] [--to S] [--skip S] [--csv LABEL] log
 #       Frames from S seconds to S seconds after the log starts (default: all), with the
 #       first --skip seconds of that window left out (default 0). Prints frames, minutes,
-#       median, 1% low fps, frames over 50 ms per minute, frames over 100 ms, worst frame,
+#       median, mean fps, 1% low fps (1000 / the mean of the slowest 1% of frames, as in
+#       PipeKnight's catalogue), p95 and p99, frames over 16.7 and 33.3 ms, frames over
+#       50 ms per minute, frames over 100 ms, worst frame,
 #       compiles and links, the share of slow frames (over 50 ms) with a compile or link in
 #       them, the host-call share of the thread that presents most frames, and the
 #       frames per presenting thread. --csv prints one CSV row instead.
@@ -73,7 +76,11 @@ st = {
   minutes: minutes.round(2),
   median_ms: pct.(0.5).round(1),
   fps_mean: (ft.size / (ft.sum / 1000)).round(1),
-  fps_1pct_low: (1000 / pct.(0.99)).round(1),
+  fps_1pct_low: (1000 / (w = ft.last([(ft.size / 100.0).ceil, 1].max)).sum * w.size).round(1),
+  p95_ms: pct.(0.95).round(1),
+  p99_ms: pct.(0.99).round(1),
+  over16_7: ft.count { _1 > 1000 / 60.0 },
+  over33_3: ft.count { _1 > 1000 / 30.0 },
   over50_per_min: (over50.size / minutes).round(1),
   over100: ft.count { _1 > 100 },
   worst_ms: ft.last.round(1),
@@ -81,7 +88,6 @@ st = {
   links: rows.sum { _1[3] }.to_i,
   slow_with_compile: over50.empty? ? "-" : "#{with_compile}/#{over50.size}",
   host_share: host_share,
-  presenters: presenters,
   host_calls_per_frame: (rows.sum { _1[5] } / ft.size).round,
 }
 if csv
@@ -89,4 +95,5 @@ if csv
   puts ([csv] + st.values).join(",")
 else
   st.each { |k, v| printf("%-22s %s\n", k, v) }
+  printf("%-22s %s\n", "presenters", presenters)
 end

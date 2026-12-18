@@ -1184,6 +1184,54 @@ on the Mac is the steady frame time, not stutter. The measured lever is the numb
 calls: about 61% of them are trivial calls or context lock pairs, each paying two mode
 switches. See section 13 of the design document.
 
+### Fewer host calls (started 2026-12-17, fork branch `perf/host-calls`)
+
+The plan is in design document section 13, item 2: stage 1 a cheaper dispatch path,
+stage 2 trivial calls in guest code, stage 3 the context lock pairs, stage 4 the GL
+parameter calls. Each stage is kept only if `make test` passes and the frame rate in
+Detroit is no lower.
+
+**Stage 0, the measuring setup (2026-12-17).**
+
+- `tools/frame-stats.rb` now uses PipeKnight's definition of the 1% low (1000 divided by
+  the mean of the slowest 1% of frames), and adds p95, p99 and the frames over 16.7 and
+  33.3 ms, so our numbers compare with his game catalogue. Checked on two made-up logs with
+  known answers. `baseline/frametimes-2026-12-17.csv` is recomputed with it. Only the 1% low
+  changed, by less than 1 fps, except in run 1, where the freeze brings it to 7.9 fps.
+- `tools/callcost.c` measures each call DXHR makes most. Engine `eb66515`, median of 3 runs
+  (`baseline/hostcalls-2026-12-17.csv`), in ns per call:
+
+  | Call | ns |
+  |---|---|
+  | One step of a guest loop | 2.2 |
+  | `pthread_self`, `pthread_getspecific`, `pthread_setspecific` | 109 to 113 |
+  | `memcmp`, 16 to 256 bytes | 128 to 138 |
+  | `memcpy` 16 / 256 / 4096 bytes | 132 / 137 / 217 |
+  | `bzero` 64 bytes | 128 |
+  | `glProgramEnvParameter4fvARB` | 137 |
+  | `CGLGetCurrentContext`, `CGLSetCurrentContext` | 157, 163 |
+  | `CGLLockContext` and `CGLUnlockContext`, the pair | 369 |
+
+  The copy itself costs little: 4,096 bytes take 80 ns more than 16. Nearly all of each
+  call is the way in and out.
+- **Who takes the context lock.** In the game, `CGLLockContext` and `CGLUnlockContext` have
+  one call site each, in Feral's context acquire and release functions (0xb8a0e0 and
+  0xb8a150). Acquire always takes the lock, then adds 1 to a depth count in the device
+  (+0x5654). Only when the depth becomes 1 does it call `CGLSetCurrentContext` and store
+  the context for the thread (0xb925f0, `pthread_setspecific`). Release does the reverse.
+  So the lock is taken again by a thread that already holds it: with 12,500 pairs and
+  4,100 `CGLSetCurrentContext` calls (half of them to clear it) per frame, about 5 of 6
+  acquires are nested. The host lock is recursive, or these would hang.
+- **Who asks `pthread_self`.** 16 call sites in 12 functions. The busiest (0xa97490,
+  12 callers) compares the thread with one stored thread, a "which thread am I on" check.
+  Another (0xc65900) reads the thread's stack bounds.
+
+What this changes in the plan: stage 3 does not need to know which threads use a context.
+A guest-side count of the nested depth, per context and thread, can skip the host for
+nested pairs and keep the real lock for the outer one. That would save about 10,000 of
+the 12,500 pairs per frame, about 3.8 ms over all threads. It needs the cheap thread
+identity of stage 2.
+
 ## How to pick this up (written 2026-12-11, updated 2026-12-15)
 
 ### State
