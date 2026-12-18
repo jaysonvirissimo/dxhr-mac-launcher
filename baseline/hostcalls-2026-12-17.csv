@@ -1,16 +1,46 @@
-call,engine,ns_per_call_median_of_3,min,max
-loop,eb66515 (control),2.2,2.2,2.2
-pthread_self,eb66515 (control),108.7,108.4,109.1
-pthread_getspecific,eb66515 (control),109.1,109.0,109.7
-pthread_setspecific,eb66515 (control),112.6,112.2,114.0
-memcmp 16,eb66515 (control),131.0,130.8,133.1
-memcmp 64,eb66515 (control),128.3,127.4,130.7
-memcmp 256,eb66515 (control),138.4,138.1,140.8
-memcpy 16,eb66515 (control),132.4,131.9,135.5
-memcpy 256,eb66515 (control),136.5,136.1,140.1
-memcpy 4096,eb66515 (control),216.7,216.1,221.3
-bzero 64,eb66515 (control),128.0,127.9,131.7
-CGLGetCurrentContext,eb66515 (control),156.6,156.4,159.2
-CGLLockContext+Unlock pair,eb66515 (control),369.2,368.5,382.5
-CGLSetCurrentContext,eb66515 (control),163.0,162.9,167.3
-glProgramEnvParameter4fvARB,eb66515 (control),137.0,136.6,140.7
+call,engine,ns_per_call,min,max,session
+loop,eb66515 (control),2.2,2.2,2.2,1: three runs of the control
+pthread_self,eb66515 (control),108.7,108.4,109.1,1: three runs of the control
+pthread_getspecific,eb66515 (control),109.1,109.0,109.7,1: three runs of the control
+pthread_setspecific,eb66515 (control),112.6,112.2,114.0,1: three runs of the control
+memcmp 16,eb66515 (control),131.0,130.8,133.1,1: three runs of the control
+memcmp 64,eb66515 (control),128.3,127.4,130.7,1: three runs of the control
+memcmp 256,eb66515 (control),138.4,138.1,140.8,1: three runs of the control
+memcpy 16,eb66515 (control),132.4,131.9,135.5,1: three runs of the control
+memcpy 256,eb66515 (control),136.5,136.1,140.1,1: three runs of the control
+memcpy 4096,eb66515 (control),216.7,216.1,221.3,1: three runs of the control
+bzero 64,eb66515 (control),128.0,127.9,131.7,1: three runs of the control
+CGLGetCurrentContext,eb66515 (control),156.6,156.4,159.2,1: three runs of the control
+CGLLockContext+Unlock pair,eb66515 (control),369.2,368.5,382.5,1: three runs of the control
+CGLSetCurrentContext,eb66515 (control),163.0,162.9,167.3,1: three runs of the control
+glProgramEnvParameter4fvARB,eb66515 (control),137.0,136.6,140.7,1: three runs of the control
+loop,eb66515 (control),2.2,,,2: control and stage 1 alternated 4 times (median)
+pthread_self,eb66515 (control),111.4,,,2: control and stage 1 alternated 4 times (median)
+pthread_getspecific,eb66515 (control),113.0,,,2: control and stage 1 alternated 4 times (median)
+pthread_setspecific,eb66515 (control),112.1,,,2: control and stage 1 alternated 4 times (median)
+memcmp 16,eb66515 (control),135.1,,,2: control and stage 1 alternated 4 times (median)
+memcmp 64,eb66515 (control),132.3,,,2: control and stage 1 alternated 4 times (median)
+memcmp 256,eb66515 (control),142.8,,,2: control and stage 1 alternated 4 times (median)
+memcpy 16,eb66515 (control),137.1,,,2: control and stage 1 alternated 4 times (median)
+memcpy 256,eb66515 (control),140.9,,,2: control and stage 1 alternated 4 times (median)
+memcpy 4096,eb66515 (control),227.3,,,2: control and stage 1 alternated 4 times (median)
+bzero 64,eb66515 (control),138.6,,,2: control and stage 1 alternated 4 times (median)
+CGLGetCurrentContext,eb66515 (control),163.5,,,2: control and stage 1 alternated 4 times (median)
+CGLLockContext+Unlock pair,eb66515 (control),377.8,,,2: control and stage 1 alternated 4 times (median)
+CGLSetCurrentContext,eb66515 (control),171.7,,,2: control and stage 1 alternated 4 times (median)
+glProgramEnvParameter4fvARB,eb66515 (control),141.9,,,2: control and stage 1 alternated 4 times (median)
+loop,0fa85a3 (stage 1),2.2,,,2: control and stage 1 alternated 4 times (median)
+pthread_self,0fa85a3 (stage 1),108.6,,,2: control and stage 1 alternated 4 times (median)
+pthread_getspecific,0fa85a3 (stage 1),111.9,,,2: control and stage 1 alternated 4 times (median)
+pthread_setspecific,0fa85a3 (stage 1),111.1,,,2: control and stage 1 alternated 4 times (median)
+memcmp 16,0fa85a3 (stage 1),119.6,,,2: control and stage 1 alternated 4 times (median)
+memcmp 64,0fa85a3 (stage 1),115.9,,,2: control and stage 1 alternated 4 times (median)
+memcmp 256,0fa85a3 (stage 1),126.4,,,2: control and stage 1 alternated 4 times (median)
+memcpy 16,0fa85a3 (stage 1),116.2,,,2: control and stage 1 alternated 4 times (median)
+memcpy 256,0fa85a3 (stage 1),121.0,,,2: control and stage 1 alternated 4 times (median)
+memcpy 4096,0fa85a3 (stage 1),199.8,,,2: control and stage 1 alternated 4 times (median)
+bzero 64,0fa85a3 (stage 1),119.3,,,2: control and stage 1 alternated 4 times (median)
+CGLGetCurrentContext,0fa85a3 (stage 1),161.2,,,2: control and stage 1 alternated 4 times (median)
+CGLLockContext+Unlock pair,0fa85a3 (stage 1),361.1,,,2: control and stage 1 alternated 4 times (median)
+CGLSetCurrentContext,0fa85a3 (stage 1),158.7,,,2: control and stage 1 alternated 4 times (median)
+glProgramEnvParameter4fvARB,0fa85a3 (stage 1),127.4,,,2: control and stage 1 alternated 4 times (median)

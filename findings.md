@@ -1232,6 +1232,33 @@ nested pairs and keep the real lock for the outer one. That would save about 10,
 the 12,500 pairs per frame, about 3.8 ms over all threads. It needs the cheap thread
 identity of stage 2.
 
+**Stage 1, a direct path for simple signatures (2026-12-17, fork `0fa85a3`).**
+
+- What changed: a generic host entry whose arguments are all 32-bit integers, pointers or
+  host object handles (at most six), and whose result is one of those or nothing, is planned
+  once when it is bound. Each call then goes straight to the host function, without reading
+  the signature (`call_sig`) or the general call helper (`host_invoke`).
+- Two planned items were dropped after reading the code. The trace filter is already outside
+  the path when tracing is off. Skipping the context check for GL calls would save a few ns
+  and could miss a context that was cleared through `NSOpenGLContext`.
+- Per call, control and stage 1 engines alternated 4 times (`baseline/hostcalls-2026-12-17.csv`,
+  session 2): `memcmp`, `memcpy` and `bzero` take 16 to 27 ns less, `CGLSetCurrentContext`
+  13 ns, `glProgramEnvParameter4fvARB` 14 ns, a lock pair 17 ns. Calls not on the new
+  path (`pthread_self`, keys, `CGLGetCurrentContext`, which returns a handle) are unchanged.
+  That is about 10 to 15% of each call, and about 0.8 ms per frame over all threads in DXHR:
+  likely too small to show on the overlay by itself.
+- `make test` passes: the 74 programs and a new one, `tests/fast_calls.c` (argument order,
+  pointer results and `NULL`, object handles, the recursive context lock).
+- Found on the way: each `o` argument (CGL contexts among them) is converted under one
+  global mutex (`objc_unwrap`, `src/objc.m`). DXHR converts about 29,000 per frame from up
+  to 7 threads. If the frame log shows contention there, that is a stage 3 item.
+- Fit with PipeKnight's runtime: the change does not touch the lines of
+  `mac32-cgl-context-ownership.patch`. His `mac32-guest-errno.patch` wraps the same
+  `switch` in `hostcall_dispatch`, so the one changed line needs a textual rebase there; the
+  two work together. A build of his runtime was not tried: that patch depends on DiRT 3's
+  patches.
+- Not yet measured in the game.
+
 ## How to pick this up (written 2026-12-11, updated 2026-12-15)
 
 ### State
