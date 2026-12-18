@@ -8,7 +8,8 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
 - It contains no game files. You need your own copy of the game on Steam.
 - Steam checks that you own the game, as usual.
 - It is an early version. The game has been played through the first mission, with saving
-  and loading. Later parts of the game have not been tested.
+  and loading. Version 0.2.0 was played for about 20 minutes, in Detroit. Later parts of the
+  game have not been tested.
 
 ## What you need
 
@@ -20,7 +21,7 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
 
 ## Install and play
 
-1. **[Download DXHR Launcher 0.1.0](https://github.com/jaysonvirissimo/dxhr-mac-launcher/releases/download/v0.1.0/DXHR-Launcher-0.1.0-mac32-eb66515.zip)**
+1. **[Download DXHR Launcher 0.2.0](https://github.com/jaysonvirissimo/dxhr-mac-launcher/releases/download/v0.2.0/DXHR-Launcher-0.2.0-mac32-391c703.zip)**
    and open the zip. Move **DXHR Launcher** to your Applications folder.
 2. Open **DXHR Launcher**. macOS blocks it the first time, because the launcher is not
    registered with Apple. Click **Done**.
@@ -31,6 +32,10 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
 5. macOS can ask whether DXHR Launcher may find devices on your local network. The question
    most likely comes from the Steam library in the game. The game is tested with **Allow**.
 
+**Updating from 0.1.0:** quit the game, download the new version, and replace the old
+**DXHR Launcher** in your Applications folder. Then do steps 2 and 3 again. Your saved games
+and settings stay.
+
 If the launcher does not find the game, click **Choose Game…** and select its application.
 
 **Show frame rate** turns on the game's own overlay, with frames per second in a corner of
@@ -38,9 +43,10 @@ the screen, from the next **Play**.
 
 ## Known problems
 
-- The game can be slow in places. On the tested Mac, the prologue runs at about 30 to 40
-  frames per second at 1920x1080 and 50 to 60 at 1280x720, with anti-aliasing on. A lower
-  resolution helps most.
+- The game can be slow in places. On the tested Mac at 1920x1080, with shadows, SSAO and
+  anti-aliasing off, a street in Detroit runs at about 45 frames per second standing still,
+  and play there rarely drops below 30. If the game is slow, turn off shadows first, then
+  anti-aliasing and SSAO.
 - The game stopped once at start, and once hung in the intro movies. Neither came back. If
   it happens, quit the game (Option-Command-Escape if necessary) and click **Play** again.
 - Game controllers are not supported.

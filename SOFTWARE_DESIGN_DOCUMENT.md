@@ -4,11 +4,11 @@
 |---|---|
 | Document status | Draft |
 | Document owner | Jayson Virissimo |
-| Target release | Launcher v0.1.0 |
+| Target release | Launcher v0.2.0 |
 | Target machine | Mac Mini M1, macOS 26.7.3 (25G342), Rosetta 2 installed |
 | Target game | Deus Ex: Human Revolution – Director's Cut, Steam app 238010, build 235963 |
 | Repositories | Refer to section 6.1 |
-| Last updated | 2026-12-13 |
+| Last updated | 2026-12-18 |
 
 ## 1. Overview
 
@@ -230,7 +230,7 @@ State on 2026-12-17 ("Shader cache, stutter and CPU profile" in `findings.md`): 
 2. **Fewer and cheaper host calls.** In progress on the fork branch `perf/host-calls`; results in `findings.md`, "Fewer host calls". Measured per frame, standing still: 42% of the calls are trivial C library and pthread functions (`pthread_self` 24,300, `memcmp` 8,900, `pthread_setspecific` 8,300, `memcpy` 6,400, `pthread_getspecific` 4,100, `bzero` 2,500), and 19% are `CGLLockContext` and `CGLUnlockContext` pairs (12,500 each). Each call costs 109 to 163 ns, a lock pair 369 ns (`tools/callcost.c`). Stages, each kept only if `make test` passes and the Detroit frame rate is no lower:
    1. *Stage 0, the measuring setup.* Done 2026-12-17: per-call baseline, PipeKnight's frame measures in `tools/frame-stats.rb`, and the callers of the hot calls in the game.
    2. *Stage 1, a cheaper dispatch path.* Done 2026-12-17 (fork `0fa85a3`); measured in the game together with stage 2: simple signatures are planned once and called directly, 13 to 27 ns less per call. Small gain, generic.
-   3. *Stage 2, trivial calls in guest code.* Done 2026-12-17 (fork `2e30c1a`, `0d75a23`): 13 names (`pthread_self`, keys, `memcmp`, `memcpy`, `bzero` and others) run as 32-bit code, through a thread block per guest stack and a stack map. About 4 to 23 ns per call instead of 110 to 140. `MAC32_HOSTCALLS=1` turns it off. In the game, with stage 1: 57,700 fewer host calls per frame, and Detroit standing still went from 32.9 to 39.5 fps (19.9%), control and candidate alternated twice. Next: a normal play session on a test build before any release.
+   3. *Stage 2, trivial calls in guest code.* Done 2026-12-17 (fork `2e30c1a`, `0d75a23`): 13 names (`pthread_self`, keys, `memcmp`, `memcpy`, `bzero` and others) run as 32-bit code, through a thread block per guest stack and a stack map. About 4 to 23 ns per call instead of 110 to 140. `MAC32_HOSTCALLS=1` turns it off. In the game, with stage 1: 57,700 fewer host calls per frame, and Detroit standing still went from 32.9 to 39.5 fps (19.9%), control and candidate alternated twice. Stages 1 to 3 go out in launcher 0.2.0.
    4. *Stage 3, the lock pairs.* Done 2026-12-18 (fork `391c703`). Feral's acquire function takes the context lock again when the thread already holds it (5 of 6 times). The nested depth is now counted in guest code, and only the outer pair goes to the host: a nested pair costs 11.5 ns instead of 361. In the game: Detroit 39.6 to 44.7 fps (12.9%), the Sarif office 92.4 to 97.6 (5.6%), with no loss in the 1% low. `MAC32_HOST_LOCKS=1` turns it off. It uses the thread storage of fork `d3f2083`, which replaced stage 2's thread blocks: PipeKnight found that keys numbered from 1 overwrite part of the host's thread identity.
    5. *Stage 4, the GL parameter calls.* Only if GL dispatch is still a large share: batch `glProgramEnvParameter4fvARB` (15,300 per frame) into one call before the next draw. Game-shaped. Before it, the math functions (`__isnanf`, `__isfinitef`, `sinf`, `cosf`: 10,000 calls per frame) are a simpler, generic step in the manner of stage 2. Not started.
 

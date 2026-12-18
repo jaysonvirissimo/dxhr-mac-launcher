@@ -847,6 +847,17 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
   reaches the main menu with the README alone.
 - The engine and the launcher are built for macOS 26.0 or later. Only 26.7.3 is tested.
 
+**Version 0.2.0 (prepared 2026-12-18).**
+
+- It pins mac32 `391c703`: stages 1 to 3 of "Fewer host calls" and the thread key fix.
+- **The play session before it passed** (2026-12-18, session 162819, a test build with `391c703`,
+  about 20 minutes, 1920x1080, with shadows, SSAO and anti-aliasing off). The player saw the frame
+  rate go below 30 only rarely. The Pause menu had normal colours, a save loaded, and the game quit
+  cleanly from its menu. No crash report. Switching to another app was not confirmed.
+- The speed since 0.1.0: Detroit, standing still, 33.0 fps on `eb66515` (settings test, run 9) and
+  44.7 on `391c703`, with the same save, resolution and those three settings. The two direct
+  comparisons, 19.9% and 12.9%, give the same 35% together.
+
 ## Checkpoints
 
 Record one row for each fork commit that changes behavior.
@@ -1418,7 +1429,7 @@ identity of stage 2.
   `glVertexAttribPointer` 3,593, `glProgramLocalParameters4fvEXT` 3,098, `sinf` and `cosf` 2,596.
   The four math functions are as simple to move to guest code as those of stage 2.
 
-## How to pick this up (written 2026-12-11, updated 2026-12-15)
+## How to pick this up (written 2026-12-11, updated 2026-12-18)
 
 ### State
 
@@ -1429,12 +1440,13 @@ identity of stage 2.
   waits: group 1, the test harness, is open upstream as pull request 2 (2026-12-15), and
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
   M7, a release for other users, started on 2026-12-15 (section M7 above).
-- The launcher pins mac32 `eb66515` (fork `master`, pushed on 2026-12-15). All
+- The launcher pins mac32 `391c703` (fork `master`, pushed on 2026-12-18) from version 0.2.0 on;
+  0.1.0 has `eb66515`. All
   its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
   run), `8d8f136` (no arrow in windowed play after an app switch, problem 6) and
-  `eb66515` (CGFloat arguments; the frame rate overlay draws). The self-test and 74
-  test programs pass. The fork also has the branch
+  `eb66515` (CGFloat arguments; the frame rate overlay draws). Then came stages 1 to 3 of "Fewer host
+  calls" and the thread key fix. The self-test and 80 test programs pass. The fork also has the branch
   `test-harness` (group 1, pushed, pull request 2).
 - The launcher has a **Show frame rate** checkbox (2026-12-14). It is on in the
   player's launcher.
@@ -1455,8 +1467,8 @@ identity of stage 2.
 2. The settings checks for performance are done for one place (section "Settings test in
    Detroit"). Left: the player tries the chosen settings in motion. A dxhrfix-like stutter
    fix is not a live option (section "Shader cache, stutter and CPU profile"). Fewer host
-   calls: stages 1 to 3 are done (section "Fewer host calls"). Next: a normal play session on
-   a test build with them, before the launcher pins them.
+   calls: stages 1 to 3 are done (section "Fewer host calls") and go out in 0.2.0. Next:
+   check whether the multithreaded OpenGL engine is on and helps, then the math functions.
 3. Problems 4 and 7, only if they come back.
 4. M6, when the maintainer answers pull request 2: the groups of `upstream-plan.md`, in
    order. For the cursor change, see the limits under problem 6 first.
