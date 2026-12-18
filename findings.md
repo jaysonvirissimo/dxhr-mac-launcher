@@ -1259,6 +1259,53 @@ identity of stage 2.
   patches.
 - Not yet measured in the game.
 
+**Stage 2, trivial calls in guest code (2026-12-17, fork `2e30c1a` and `0d75a23`).**
+
+- What changed:
+  - **Thread blocks.** Each guest stack has one more page, a thread block: the thread's
+    `pthread_self` record and 255 key slots. A stack map (one 4-byte entry per 4 KB page of
+    guest space, 3.75 MB) gives the block of the stack an address is on, so 32-bit code
+    finds its block from `%esp` with one load. Rosetta refuses a thread register (`%gs`),
+    and guest stacks are only page-aligned, so these were the ways left.
+  - **Keys.** Keys 1 to 255 are slots in the block; past those, host keys as before.
+    A reused key is cleared in every thread. The host versions use the same slots, so the
+    guest path and the host fallback always agree.
+  - **Binding.** 13 names bind to 32-bit versions in `libmac32rt.dylib`
+    (`guest/rtfast.c`) instead of host stubs: `pthread_self`, `pthread_equal`,
+    `pthread_getspecific`, `pthread_setspecific`, `memcmp`, `memcpy`, `memmove`,
+    `memset`, `bzero`, `__bzero` and the three `_chk` copies. A program's own definitions
+    still come first. `MAC32_HOSTCALLS=1` binds them to the host as before.
+- The memory functions use 16-byte SSE2 loops. `rep movsb` was tried first: under Rosetta
+  it costs about 0.4 ns a byte, which made a 4 KB copy 8 times slower than the host. The
+  SSE2 loops are faster than the host versions at every size measured, from 16 bytes to
+  8 MB (1 MB: 25 against 32 µs), so no size goes to the host.
+- A bug found and fixed on the way: the thread block was first taken off the list
+  through a `__thread` variable, which can already read 0 in a pthread key destructor.
+  The selftest crashed when a new key was cleared in a freed block. The block is now found
+  from its stack's address.
+- Per call, the three engines alternated 4 times (`baseline/hostcalls-2026-12-17.csv`,
+  session 3):
+
+  | Call | Control | Stage 1 | Stage 2 |
+  |---|---|---|---|
+  | `pthread_self`, `get/setspecific` | 109 to 110 ns | 112 to 115 | 3.8 to 4.2 |
+  | `memcmp` 16 / 256 / 1024 bytes | 134 / 142 / 185 | 125 / 131 / 175 | 5.0 / 22.8 / 76.4 |
+  | `memcpy` 16 / 256 / 4096 / 65536 bytes | 134 / 139 / 221 / 1945 | 124 / 128 / 208 / 1837 | 5.8 / 8.0 / 57.4 / 917 |
+  | `bzero` 64 / 1024 bytes | 137 / 152 | 126 / 138 | 5.6 / 16.0 |
+  | GL and CGL calls | unchanged by stage 2 | | |
+
+  The stage 1 thread calls read 3 to 5 ns above control here and 1 to 3 below it in
+  session 2: noise of about 3%, since stage 1 does not touch them.
+- With DXHR's counts (about 54,000 of these calls per frame), that is about 6 ms less host
+  call time per frame over all threads, if the sizes are mostly small.
+- `make test` passes, 77 programs, with the list on and with `MAC32_HOSTCALLS=1`. Two are
+  new: `tests/guest_string.c` (every length 0 to 70 at 4 alignments, sizes up to 8 KB,
+  overlap both ways, the sign of `memcmp`, the `_chk` copies) and
+  `tests/guest_thread_identity.c` (identity across threads, per-thread values, a reused key
+  reads NULL, 300 keys). A trace confirms that, with the list on, these names reach the host
+  only for keys past 255 and the first `pthread_self` of the main thread.
+- Not yet measured in the game.
+
 ## How to pick this up (written 2026-12-11, updated 2026-12-15)
 
 ### State
