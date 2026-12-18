@@ -103,7 +103,7 @@ put(s, "void hostcall_dispatch(uint32_t idx, uint32_t *args, struct hres *r)\n",
 s.sub!("void hostcall_dispatch(uint32_t idx, uint32_t *args, struct hres *r)\n", helpers + "\nvoid hostcall_dispatch(uint32_t idx, uint32_t *args, struct hres *r)\n")
 
 # Time the switch on h->kind; count shader compiles and links; end a frame on CGLFlushDrawable.
-old = "\tswitch (h->kind) {\n\tcase 'G': call_generic(h, args, r); break;"
+old = "\tswitch (h->kind) {\n\tcase 'G': "  # the start only: the fork's stage 1 changed the G line
 abort "dispatch switch not found" unless s.include?(old)
 s.sub!(old, <<'C'.chomp + "\n" + old)
 	uint64_t fl_start = 0;

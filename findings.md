@@ -1257,7 +1257,8 @@ identity of stage 2.
   `switch` in `hostcall_dispatch`, so the one changed line needs a textual rebase there; the
   two work together. A build of his runtime was not tried: that patch depends on DiRT 3's
   patches.
-- Not yet measured in the game.
+- Not measured in the game by itself. The stage 2 engine includes it, so the game result
+  below counts both.
 
 **Stage 2, trivial calls in guest code (2026-12-17, fork `2e30c1a` and `0d75a23`).**
 
@@ -1304,7 +1305,44 @@ identity of stage 2.
   `tests/guest_thread_identity.c` (identity across threads, per-thread values, a reused key
   reads NULL, 300 keys). A trace confirms that, with the list on, these names reach the host
   only for keys past 255 and the first `pthread_self` of the main thread.
-- Not yet measured in the game.
+- **In the game (2026-12-17).** Detroit save, standing still at the start, the settings in
+  use (1280x720). The control engine (`eb66515`) and the stage 2 engine (`0d75a23`,
+  with stage 1) alternated A B A B, logging off, the overlay read 6 times over 60 s after
+  a 20 s warm-up:
+
+  | Run | Engine | fps (mean of 6) | Range |
+  |---|---|---|---|
+  | A1 | control | 32.92 | 32.61 to 33.12 |
+  | B1 | stage 2 | 39.37 | 39.07 to 39.65 |
+  | A2 | control | 32.95 | 32.66 to 33.22 |
+  | B2 | stage 2 | 39.58 | 39.24 to 39.84 |
+
+  32.9 to 39.5 fps, **19.9% more**; the frame takes 25.3 ms instead of 30.4. The two runs
+  of each engine agree within 0.2 fps, and the ranges do not overlap. The main menu shows
+  it too: about 72 fps against 46 to 48.
+- **Host calls.** One run on stage 2 with the frame log and host profile
+  (`tools/log-frame-times.rb`, applied to a scratch clone of `0d75a23`), compared with the
+  profile of run A (step 2, `eb66515`), over the steady standing-still part of each (1,500
+  and 1,800 frames; step 3 used another window of run A and counted about 132,000). All
+  threads, per frame:
+
+  | Calls | Control | Stage 2 |
+  |---|---|---|
+  | All host calls | 136,396 | 78,711 |
+  | `pthread_self` | 24,884 | 0 |
+  | `pthread_setspecific`, `getspecific`, `equal` | 8,606, 4,303, 924 | 0 |
+  | `memcmp`, `memcpy`, `memset`, `__bzero` | 9,064, 6,597, 553, 2,567 | 0 |
+  | `CGLLockContext`, `CGLSetCurrentContext`, `glProgramEnvParameter4fvARB` | 13,008, 4,303, 15,936 | 12,991, 4,301, 15,911 |
+
+  57,700 fewer calls a frame; the CGL and GL counts match, so both runs drew the same
+  scene. With logging on, standing still went from 28.0 to 34.4 fps (rows "A stand" and
+  "S2 stand" in `baseline/frametimes-2026-12-17.csv`). One frame
+  in that minute took 138 ms, a single 149 ms `dispatch_sync` wait 15 s after the load,
+  likely the end of level streaming; it was seen once.
+- The gain, 5 ms a frame, is close to the 6 ms estimated over all threads, which suggests
+  most of the saved time was on the threads the frame waits for. The patch tool needed one change:
+  its anchor in `hostcall_dispatch` now matches only the start of the `switch`, since
+  stage 1 changed the `G` line.
 
 ## How to pick this up (written 2026-12-11, updated 2026-12-15)
 
