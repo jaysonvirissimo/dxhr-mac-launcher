@@ -998,6 +998,192 @@ settings: 1920x1080, VSync off, `AntiAliasingMode` 1, `SSAO` 1, `ShadowMode` 1, 
 - A 5-second `sample` of the game has almost no symbol names (translated code), so it does
   not show where the time goes. An engine-side profile is the next step for that.
 
+### Shader cache, stutter and CPU profile (2026-12-17, mac32 `eb66515`)
+
+The question: can a fix like [dxhrfix](https://github.com/Yok4ai/dxhrfix) work on the Mac
+version? dxhrfix patches the Windows exe in memory to remove stutter. Its fixes target six
+problems:
+
+- pixel shaders created at their first draw;
+- a render thread that waits for a single worker thread in `Sleep(1)` steps;
+- a race in that worker's queue;
+- cursor calls every frame;
+- a dead advertising SDK (`DFEngine.dll`);
+- a frame latency of 1.
+
+The Mac game is Feral's separate OpenGL build, so dxhrfix itself cannot run on it. This
+section checks whether the same problems are in the Mac build and whether they cost time.
+
+Settings in all runs: the player's current file (1920x1080 fullscreen, VSync off,
+anti-aliasing, SSAO and shadows off, 16x anisotropic filtering, frame rate overlay on).
+Place: the saved game "Detroit - City Streets". All runs were driven by screen control.
+
+#### Step 1: the shader cache and precompile
+
+Read in the game's code (offsets are in the Mac executable):
+
+- **Feral's settings.** The game reads them from
+  `HKEY_CURRENT_USER\Software\IndirectX\Direct3D\Config` in `Preferences Data`, where
+  `UseMTGL` is, in 0x9a2ea0:
+  - `UseShaderCache` (global 0x2286d8f), with `ShaderCacheCapacity` and
+    `ShaderCachePurgeDelay`;
+  - `PrecompileShaders` (0x2286d85), with `BeepOnAddToPrecompile` and
+    `PrecompileGameFlagsCompareMask`.
+
+  Each global is in zero-filled memory and is written only when the key is in the file.
+  Neither key is in the player's file or in `specifications.xml`, so both are **off**.
+  With `UseShaderCache` set, the render device setup (0x9a1e20) makes a cache object
+  (0xa3b760). That was not tested.
+- **The prewarm lists.** The game ships them in `DeusExHRDCData/prewarm`: 95 files, of
+  which 75 are per-level lists of shader names (`det_city_detroit2.log`, for example) and
+  the rest are `prewarm0.bin.txt` to `prewarm9.bin.txt` and `prewarmLogArea0.txt` to
+  `prewarmLogArea9.txt`. No `prewarm*.bin` file exists. The game keeps copies in
+  `~/Library/Application Support/Feral Interactive/<game>/prewarm` and adds the shaders it
+  meets: files there grew after play, so writing works under mac32. In
+  `cache/prewarm/`, `sitemap.xml` (downloaded from `a%d.feralinteractive.com`) lists no
+  files.
+- **The engine's own switches.** `DontDeferShaderCreation` (1 in the player's file) and
+  `UseShaderUsageData` (0) are under `Software\Eidos\Deus Ex: HRDC\Graphics`. They are
+  read in 0x10c930 and 0x10d6f0 into the display settings at +0x24 and +0x25, the offsets
+  dxhrfix documents for Windows. On Windows, dxhrfix found that the first only fills a
+  list that nothing reads. The `ShaderUsageDX11.bin` and `ShaderUsageDX9.bin` names are
+  also in the Mac build (0x2259b0).
+- **How shaders are made.** The game's shaders are **ARB assembly programs**
+  (`glProgramStringARB`), not GLSL. GLSL is used once at start (2 shaders, 1 program).
+  The game does not import `glProgramBinary`. `GL_ARB_get_program_binary` is one of the
+  names in a GL feature check (0xb8fc00), not examined further.
+
+Measured (run A without the precompile, run B with `PrecompileShaders` = 1 added to the
+file, then the backup put back):
+
+| | Run A | Run B (`PrecompileShaders` 1) |
+|---|---|---|
+| ARB programs made by the main menu (26 s) | 512 | 512 |
+| ARB programs made by the end of loading Detroit | 2,851 | 2,851 |
+| ARB programs made in the first camera sweep | 10 | 10 |
+| ARB programs made in the second camera sweep | 0 | not run |
+
+Result: the game already makes nearly all of a level's shader programs while it loads.
+`PrecompileShaders` changes nothing that was measured. The program cache
+(`UseShaderCache`) was not tested. Apple's OpenGL can still compile a program for the GPU
+at its first draw; that would show up as a slow draw call, and none was seen (step 2).
+
+#### Step 2: stutter
+
+Tools (in this repository):
+
+- **`tools/log-frame-times.rb`** patches a scratch clone of the fork. `MAC32_FRAMELOG`
+  writes one line per `CGLFlushDrawable` with:
+  - the frame time;
+  - ARB programs and GLSL compiles made in the frame;
+  - time in host calls on the presenting thread;
+  - the slowest single host call in the frame, leaving out calls that wait by design.
+
+  `MAC32_HOSTPROF` writes host time by function every 300 frames.
+- **`tools/frame-stats.rb`** prints dxhrfix's measures from that log.
+
+The patched engine builds, and `make test` passes in the scratch clone (74 programs).
+`frame-stats.rb` gives the expected values on a hand-made log.
+
+How the runs went:
+
+1. Start the game, load the save, stand still for about 65 s.
+2. Turn the camera back and forth for about 60 s (first sweep).
+3. Repeat the sweep (second sweep).
+
+Limits:
+
+- Moving the player was not possible. The screen control tool refuses keystrokes to the
+  game: its Carbon window reports no keyboard focus. Mouse-look works.
+- Moves to one point repeated do not turn the camera (no movement in the event), so a
+  sweep steps across the screen: x = 130 to 1330 in steps of 150 pixels, every 0.25 s,
+  4 times each way.
+- The logging costs time: standing still, a frame takes 30.5 ms (32.8 fps on the overlay,
+  6 readings) with logging off on the same engine, and a median of 38 ms with logging on.
+  So the logged frame times are about 25% too long. Differences between runs and the
+  matching of slow frames to programs are still valid.
+
+Results, all in `baseline/frametimes-2026-12-17.csv`:
+
+| Run, part | Median | Frames over 50 ms per minute | Over 100 ms | Worst | Programs made | Slow frames with a program made in them |
+|---|---|---|---|---|---|---|
+| A, standing | 37.9 ms | 0 | 0 | 47 ms | 0 | - |
+| A, first sweep | 19.2 ms | 42.6 | 0 | 62 ms | 10 | 2 of 40 |
+| A, second sweep | 20.4 ms | 43.6 | 0 | 53 ms | 0 | 0 of 44 |
+| B, standing | 38.4 ms | 0 | 0 | 44 ms | 0 | - |
+| B, first sweep | 19.9 ms | 77.0 | 0 | 65 ms | 10 | 2 of 81 |
+| 1, first sweep (first logger version) | 20.5 ms | 39.1 | 5 | 1018 ms | not counted | - |
+
+- The frames over 50 ms in the sweeps are not freezes. They come in runs of 4 or 5 frames
+  of about 51 ms while the camera faces the street, which has more to draw than the wall.
+  This is the frame rate of that view, and about 40 ms without the logging. They occur as
+  often in the second sweep as in the first.
+- No slow frame in runs A and B waited on one host call: the slowest single call in any
+  of them was under 8 ms (`glMapBuffer`, `glTexSubImage2D`, `glBindBuffer`).
+- Run 1, a fresh start like run A, had 5 frames over 100 ms (261, 1018, 331, 135 and
+  287 ms), between 321 and 358 s. The one 8-second profile window with new programs in that
+  part of the run (314.7 to 323.0 s, 8 programs) holds the three longest; the 135 and
+  287 ms frames came 34 s later, when no programs were made. The first logger did not
+  count ARB programs, so one cause is not proven. Runs A and B made 10 programs at the
+  same point with no frame over 65 ms. So a freeze when shaders are made can happen, but
+  not each time.
+- Frames are presented by 7 threads in turn, not by one render thread.
+- Compared with dxhrfix's stock numbers on Linux (worst frame 155 to 4337 ms; 2 to 64
+  frames over 100 ms), this place shows little stutter. Not measured: walking, fights,
+  loading new areas, other levels.
+
+#### Step 3: where the processor time goes
+
+From run A's host profile, standing still (`baseline/hostprof-2026-12-17.csv`; 1800 frames,
+all threads):
+
+- **The call count.** The game makes about **132,000 host calls per frame**:
+  - 42% are trivial C library and pthread calls: `pthread_self` 24,300,
+    `pthread_setspecific` 8,300, `memcmp` 8,900, `memcpy` 6,400, `pthread_getspecific`
+    4,100 and `bzero` 2,500;
+  - 19% are `CGLLockContext` and `CGLUnlockContext` (12,500 each);
+  - also `glProgramEnvParameter4fvARB` 15,300, `CGLSetCurrentContext` 4,100 and
+    `glProgramLocalParameters4fvEXT` 3,000.
+- **The work in those calls is small.** Leaving out the calls that wait (threads idle in
+  `pthread_cond_wait`, `usleep`, `sem_wait` and `ReceiveNextEvent`), host functions spend
+  about 13 ms per frame, over all threads.
+- **The cost of a call.** `tools/callcost.c`, a 32-bit test program, measures it: one
+  host call takes 112 to 140 ns (`pthread_self`, `pthread_setspecific`, `memcmp`). One step
+  of a guest loop takes 2.2 ns. Each call switches modes twice under Rosetta (`src/tramp.s`:
+  a far return to 64-bit code, then `iretq` back), and the call's own work is a few
+  nanoseconds. The profile switch adds 73 ns per call.
+- **What that adds up to.** 132,000 calls at about 115 ns each is about 15 ms per frame,
+  over all threads, against a 30.5 ms frame. How much of it is on the path that sets the
+  frame time is not known: frames come from 7 threads, and the waits show that threads wait
+  for each other.
+- **Sleeps.** The game makes 77 `usleep` calls per frame, of 1.07 ms each on average.
+  They go through one sleep function (0xc36340, `usleep` or `sched_yield` for 0).
+  macOS rounds a 1 ms sleep to about 1.07 ms, not to 15.6 ms as Windows does.
+- **Cursor calls.** One `HIGetMousePosition` per frame (0.02 ms).
+
+Not done:
+
+- The Instruments profile.
+- The guest sampler (reading the game threads' x86 instruction pointers), which would
+  find the Mac counterpart of `awaitResource`. Step 2 found no slow frame that waits on a
+  host call, so it would not change the verdict below.
+
+#### A dxhrfix-like fix: verdict
+
+| dxhrfix fix | On the Mac | Verdict |
+|---|---|---|
+| Make pixel shaders before their first draw | The game makes nearly all programs while loading. Feral's `PrecompileShaders` changes nothing. About 10 programs are made the first time the camera turns. One of three fresh sessions had a freeze of up to 1 s around that time; two had none over 65 ms. | **Not worth it now.** The gain is at most an occasional freeze in one place. Look again if players report freezes in new areas. |
+| Make the queued resource on the waiting thread, not in `Sleep(1)` steps | Probable 1 ms sleep polling, but a sleep costs 1.07 ms on macOS, not 15.6 ms. dxhrfix reports that HRDCfix's patch of the same poll has no measurable effect under Wine, where `Sleep(1)` takes about 1 ms. | **Not worth it.** |
+| Fix the race in the creation queue | A correctness fix, not a performance one. No crash has been traced to it. It would need the queue code found in the Mac build. | **Unknown, not worth it now.** |
+| Pass only real cursor changes | One cursor call per frame, 0.02 ms. | **Not applicable.** |
+| Replace the dead ad SDK | The Mac game has no `DFEngine.dll` (only a `DFEngineModule` string), and the Windows DLL in its `Resources` has no network strings. | **Not applicable.** |
+| Frame latency 2 | `SetMaximumFrameLatency` is Direct3D 11; the Mac game draws with OpenGL. | **Not applicable.** |
+
+So **a dxhrfix-like fix is not a live option** for the Mac version at this place. The cost
+on the Mac is the steady frame time, not stutter. The measured lever is the number of host
+calls: about 61% of them are trivial calls or context lock pairs, each paying two mode
+switches. See section 13 of the design document.
+
 ## How to pick this up (written 2026-12-11, updated 2026-12-15)
 
 ### State
@@ -1033,7 +1219,10 @@ settings: 1920x1080, VSync off, `AntiAliasingMode` 1, `SSAO` 1, `ShadowMode` 1, 
 
 1. M7: finish the first release (what is left is at the end of section M7 above).
 2. The settings checks for performance are done for one place (section "Settings test in
-   Detroit"). Left: the player tries the chosen settings in motion.
+   Detroit"). Left: the player tries the chosen settings in motion. A dxhrfix-like stutter
+   fix is not a live option (section "Shader cache, stutter and CPU profile"). If
+   performance work starts (design document section 13, after M6), begin with fewer and
+   cheaper host calls.
 3. Problems 4 and 7, only if they come back.
 4. M6, when the maintainer answers pull request 2: the groups of `upstream-plan.md`, in
    order. For the cursor change, see the limits under problem 6 first.

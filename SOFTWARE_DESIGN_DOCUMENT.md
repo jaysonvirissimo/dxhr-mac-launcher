@@ -224,14 +224,19 @@ Not planned. The game is playable through the first mission. The first measureme
 
 Avoiding Rosetta or drawing with Metal directly is not in this list: refer to section 12 for the reasons.
 
-1. **Measure first.** Profile a play session at the same place (Instruments, Time Profiler, on the `mac32` process), with the settings that the player uses. Count the host calls each frame by name: the engine already keeps a ring of the last calls (`hostcall_dispatch` in `src/thunks.c`), and the engine option `-t` prints each call by name (to stderr, which slows the game, so use it for counts only). The result says whether the time is in the game's own code (Rosetta), in the engine's call path, or in Apple's OpenGL and the GPU.
-2. **Faster path for OpenGL calls.** Each OpenGL call from the game goes through `hostcall_dispatch`: a check of the current context, the ring entry, a trace check, and `call_sig`, which reads the signature string (for example `"v:uu"`) for each call to move the arguments. A frame can make thousands of calls. Possible changes, each with a measurement before and after:
-   - Signatures parsed once at startup into a small argument plan, or generated C wrappers for the most frequent calls (`tools/gen_gl.py` already generates `src/gl_thunks.c`).
-   - The context check moved out of the path for calls that cannot run without a context.
-   - The trace check behind one flag that is tested once.
-   These changes are generic, need no change in the game, and can go upstream with a test and a measurement.
+State on 2026-12-17 ("Shader cache, stutter and CPU profile" in `findings.md`): items 1 and 4 are done. A fix in the manner of dxhrfix (the Windows stutter fix) is not a live option: the game makes nearly all its shader programs while loading, and freezes were rare. The cost is the steady frame time. Standing still in Detroit, the game makes about 132,000 host calls per frame, and each costs 112 to 140 ns, almost all of it the two mode switches. That is about 15 ms per frame over all threads, against a 30.5 ms frame. So item 2 comes next.
+
+1. **Measure first.** Done, except the Instruments profile. The frame log and host profile (`tools/log-frame-times.rb`, `tools/frame-stats.rb`), the call cost benchmark (`tools/callcost.c`) and the results are in `findings.md` and `baseline/`.
+2. **Fewer and cheaper host calls.** Measured per frame, standing still:
+   - 42% of the calls are trivial C library and pthread functions: `pthread_self` 24,300, `memcmp` 8,900, `pthread_setspecific` 8,300, `memcpy` 6,400, `pthread_getspecific` 4,100, `bzero` 2,500. Done in guest code (the guest libraries already exist), they would need no mode switch: about 6 ms per frame over all threads.
+   - 19% are `CGLLockContext` and `CGLUnlockContext` pairs (12,500 each), about 2.9 ms. Check what the host needs from them, and whether a pair that guards nothing can stay in guest code.
+   - The rest are mostly OpenGL calls (`glProgramEnvParameter4fvARB` 15,300).
+
+   Each OpenGL call also goes through `hostcall_dispatch`, where `call_sig` reads the signature string (for example `"v:uu"`) on each call. Possible changes there: signatures parsed once at startup, or generated C wrappers for the most frequent calls (`tools/gen_gl.py` already generates `src/gl_thunks.c`); the context check out of the path for calls that cannot run without a context; the trace check behind one flag.
+
+   Measure each change with the overlay and logging off (the logging adds about 57 ns per call), then the frame log for the call counts. These changes are generic, need no change in the game, and can go upstream with a test and a measurement.
 3. **Apple's OpenGL options.** The game's preferences have `UseMTGL` = 1 (the multithreaded OpenGL engine). Check that the request reaches the host (`CGLEnable` with `kCGLCEMPEngine`) and whether it helps on Apple silicon. Measure with it on and off.
-4. **Shader cache.** If the drops are short stalls the first time an effect shows, check that the game's shader cache (`prewarm`, `shader_log.txt`) is written and read under mac32.
+4. **Shader cache.** Done. The game's shader logs (`prewarm`) are written under mac32. Feral's `PrecompileShaders` changed nothing measured, and `UseShaderCache` is off and was not tested.
 
 Done when a measurement shows the gain at the place of the report, and `make test` passes.
 
