@@ -847,7 +847,7 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
   reaches the main menu with the README alone.
 - The engine and the launcher are built for macOS 26.0 or later. Only 26.7.3 is tested.
 
-**Version 0.2.0 (prepared 2026-12-18).**
+**Version 0.2.0 (2026-12-18).**
 
 - It pins mac32 `391c703`: stages 1 to 3 of "Fewer host calls" and the thread key fix.
 - **The play session before it passed** (2026-12-18, session 162819, a test build with `391c703`,
@@ -857,6 +857,13 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - The speed since 0.1.0: Detroit, standing still, 33.0 fps on `eb66515` (settings test, run 9) and
   44.7 on `391c703`, with the same save, resolution and those three settings. The two direct
   comparisons, 19.9% and 12.9%, give the same 35% together.
+- The zip: the 81 engine checks (self-test and 80 programs) pass on the application unpacked from it,
+  and its engine is the same, byte for byte, as in the play session.
+- **The download works on this Mac** (2026-12-18, session 165730, zip built from `9f1b652`). The player
+  downloaded it from the draft release with Safari, replaced 0.1.0 in Applications, and played and
+  quit without a problem. The session was short (about 76 seconds) and wrote no save; saving and
+  loading were done in session 162819 with the same engine.
+- Published as the pre-release `v0.2.0` on 2026-12-18. Still not tested on another Mac.
 
 ## Checkpoints
 
@@ -1467,7 +1474,7 @@ identity of stage 2.
 2. The settings checks for performance are done for one place (section "Settings test in
    Detroit"). Left: the player tries the chosen settings in motion. A dxhrfix-like stutter
    fix is not a live option (section "Shader cache, stutter and CPU profile"). Fewer host
-   calls: stages 1 to 3 are done (section "Fewer host calls") and go out in 0.2.0. Next:
+   calls: stages 1 to 3 are done (section "Fewer host calls") and are in 0.2.0. Next:
    check whether the multithreaded OpenGL engine is on and helps, then the math functions.
 3. Problems 4 and 7, only if they come back.
 4. M6, when the maintainer answers pull request 2: the groups of `upstream-plan.md`, in
