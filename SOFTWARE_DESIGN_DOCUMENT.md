@@ -85,7 +85,7 @@ Done when a person who did not build the launcher installs it from the release w
 
 ### 6.1 Repositories
 
-The project uses five repositories. We write to two of them.
+The project uses six repositories. We write to two of them.
 
 | Repository | Role | Local clone | State on 2026-12-13 |
 |---|---|---|---|
@@ -94,6 +94,7 @@ The project uses five repositories. We write to two of them.
 | `Shagulka/mac32` | Upstream. Read-only for us. It receives our pull requests. | None. It is the `upstream` remote of the fork clone. | `master` at `dcfed5b` (tag `v0.1`) |
 | `PipeKnight/dirt3-apple-silicon-launcher` | Reference project. Read-only for us. | `~/Projects/dirt3-apple-silicon-launcher` | `v0.8.0` |
 | `PipeKnight/mac32-game-launcher` | General launcher for many games. Public since 2026-12-15. Read-only for us until the later work in section 14. | None | Preview 25 is released. The Preview 26 development build has this game. |
+| `PipeKnight/mac-game-compatibility` | Game profiles, runtime patches and test results for the general launcher. **Private**: its findings do not go into our public repositories. | None | Access since 2026-12-18. |
 
 Relations between the repositories:
 
@@ -220,7 +221,7 @@ No monitoring or alerting is necessary. The software runs on one machine.
 
 ## 13. Optional work: performance
 
-Started 2026-12-17. Players get the results with launcher 0.2.0: Detroit standing still went from about 33 to 45 fps at 1920x1080, with shadows, SSAO and anti-aliasing off. **The next step is item 3**, then the math functions (item 2, stage 4). How to do them and how to measure is in `findings.md`, "How to pick this up".
+Started 2026-12-17. Players get the results with launcher 0.2.0: Detroit standing still went from about 33 to 45 fps at 1920x1080, with shadows, SSAO and anti-aliasing off. **The next step is to correct stage 3 (item 2)**, which has a fault that PipeKnight found; then stage 4. The steps and how to measure are in `findings.md`, "How to pick this up": start there.
 
 Avoiding Rosetta or drawing with Metal directly is not in this list: refer to section 12 for the reasons.
 
@@ -231,11 +232,11 @@ State at the start, on 2026-12-17 ("Shader cache, stutter and CPU profile" in `f
    1. *Stage 0, the measuring setup.* Done 2026-12-17: per-call baseline, PipeKnight's frame measures in `tools/frame-stats.rb`, and the callers of the hot calls in the game.
    2. *Stage 1, a cheaper dispatch path.* Done 2026-12-17 (fork `0fa85a3`); measured in the game together with stage 2: simple signatures are planned once and called directly, 13 to 27 ns less per call. Small gain, generic.
    3. *Stage 2, trivial calls in guest code.* Done 2026-12-17 (fork `2e30c1a`, `0d75a23`): 13 names (`pthread_self`, keys, `memcmp`, `memcpy`, `bzero` and others) run as 32-bit code, at first through a thread block per guest stack and a stack map (replaced, refer to stage 3). About 4 to 23 ns per call instead of 110 to 140. `MAC32_HOSTCALLS=1` turns it off. In the game, with stage 1: 57,700 fewer host calls per frame, and Detroit standing still went from 32.9 to 39.5 fps (19.9%), control and candidate alternated twice. Stages 1 to 3 are in launcher 0.2.0.
-   4. *Stage 3, the lock pairs.* Done 2026-12-18 (fork `391c703`). Feral's acquire function takes the context lock again when the thread already holds it (5 of 6 times). The nested depth is now counted in guest code, and only the outer pair goes to the host: a nested pair costs 11.5 ns instead of 361. In the game: Detroit 39.6 to 44.7 fps (12.9%), the Sarif office 92.4 to 97.6 (5.6%), with no loss in the 1% low. `MAC32_HOST_LOCKS=1` turns it off. It uses the thread storage of fork `d3f2083`, which replaced stage 2's thread blocks: PipeKnight found that keys numbered from 1 overwrite part of the host's thread identity.
-   5. *Stage 4, the GL parameter calls.* Only if GL dispatch is still a large share: batch `glProgramEnvParameter4fvARB` (15,300 per frame) into one call before the next draw. Game-shaped. Before it, the math functions (`__isnanf`, `__isfinitef`, `sinf`, `cosf`: 10,000 calls per frame) are a simpler, generic step in the manner of stage 2. Not started.
+   4. *Stage 3, the lock pairs.* Done 2026-12-18 (fork `391c703`). Feral's acquire function takes the context lock again when the thread already holds it (5 of 6 times). The nested depth is now counted in guest code, and only the outer pair goes to the host: a nested pair costs 11.5 ns instead of 361. In the game: Detroit 39.6 to 44.7 fps (12.9%), the Sarif office 92.4 to 97.6 (5.6%), with no loss in the 1% low. `MAC32_HOST_LOCKS=1` turns it off. **To correct (found 2026-12-19):** an unlock through `-[NSOpenGLContext unlock]` or `dlsym` after a nested lock frees the context too early. The game shows no sign of doing this. It uses the thread storage of fork `d3f2083`, which replaced stage 2's thread blocks: PipeKnight found that keys numbered from 1 overwrite part of the host's thread identity.
+   5. *Stage 4, the GL parameter calls.* `glProgramEnvParameter4fvARB` is now the largest count (15,892 of 56,848 host calls per frame). Send several calls to the host in one mode switch, each still its own OpenGL call with its own copied values. Merging them into one OpenGL call is rejected. Not started; it comes after the correction of stage 3. The math functions are no longer before it: `sinf` and `cosf` stay on the host, and `__isnanf` and `__isfinitef` are a small optional step.
 
-   Measure each stage with `tools/callcost.c`, then in the game: control and candidate engines alternated after a warm-up, with the light frame log, then one full frame log run for the call counts. Stages 1 and 2 and the string functions are generic and can go upstream as a later group after M6; the thread storage needs the maintainer's view.
-3. **Apple's OpenGL options.** The game's preferences have `UseMTGL` = 1 (the multithreaded OpenGL engine). **Next.** Check that the request reaches the host (`CGLEnable` with `kCGLCEMPEngine`) and whether it helps on Apple silicon. Measure with it on and off.
+   Measure each stage with `tools/callcost.c`, then in the game: control and candidate engines alternated after a warm-up, with the light frame log, then one full frame log run for the call counts. Stages 1 and 2 and the string functions are generic and can go upstream as a later group after M6; stage 3 only after its correction; the thread storage needs the maintainer's view.
+3. **Apple's OpenGL options.** The game's preferences have `UseMTGL` = 1 (the multithreaded OpenGL engine). Leave it at 1. PipeKnight tested it on an M4 (`mac-game-compatibility`, pull requests 8 and 9; private). A comparison on our M1 is optional and no longer the next step.
 4. **Shader cache.** Done. The game's shader logs (`prewarm`) are written under mac32. Feral's `PrecompileShaders` changed nothing measured, and `UseShaderCache` is off and was not tested.
 
 Done when a measurement shows the gain at the place of the report, and `make test` passes.
@@ -250,9 +251,10 @@ State on 2026-12-15, from its README and source:
 - It includes selected corrections from our fork at `8d8f136`. It does not name `eb66515` (CGFloat arguments). We told PipeKnight about that commit in [issue 3](https://github.com/PipeKnight/mac32-game-launcher/issues/3), and that the pause menu is not blue on our machine.
 - It keeps its mac32 changes as patch files. Changes that upstream accepts in M6 can make some of these patches unnecessary.
 - Performance, checked 2026-12-17 (the launcher at Preview 33, `mac-game-compatibility`, which we can now read, and the DiRT 3 launcher's `PERFORMANCE.md`): no work on the cost of host calls. DiRT 3's work is on GPU waits and settings. We took its measuring method (alternate control and candidate runs; 1% low, p95, p99). Our section 13 item 2 must fit two of its runtime patches: `mac32-cgl-context-ownership.patch` changes the same context fallback as stage 1 and adds a mutex to each `CGLSetCurrentContext`, and `mac32-legacy-games.patch` wraps `hostcall_dispatch`. We asked PipeKnight on 2026-12-17 whether he has work on call overhead, and offered ours ([comment](https://github.com/PipeKnight/mac32-game-launcher/issues/3#issuecomment-7831046439)).
+- Performance, checked 2026-12-19: PipeKnight wants these changes and adapts them from our fork's commits. Preview 34 (2026-12-18) has stages 1 and 2 and the thread key fix. Preview 35 ([pull request 5](https://github.com/PipeKnight/mac32-game-launcher/pull/5), open) adds corrected nested locks as an option for this game, off by default. The work is in pull requests 2 to 11 of `mac-game-compatibility`.
 
 Questions for PipeKnight before we start:
 
-1. The game profiles and some runtime corrections are in a private repository (`mac-game-compatibility`), and the build needs it. How does an outside contributor build and test a change?
-2. The repository has no license file at its top level. Which license applies to contributions? Our launcher is GPL-3.0-or-later.
+1. Answered 2026-12-18: we have access to the private repository (`mac-game-compatibility`). Each release also has an archive of the runtime sources that builds on its own. PipeKnight can also take commits directly from our fork.
+2. The repository has no license file at its top level (still so on 2026-12-19). Which license applies to contributions? Our launcher is GPL-3.0-or-later.
 3. Which parts of our launcher are useful there (for example the preferences handling and the **Show frame rate** checkbox)?

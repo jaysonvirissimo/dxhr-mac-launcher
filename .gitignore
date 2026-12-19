@@ -69,3 +69,6 @@ fastlane/test_output
 
 # Finder metadata
 .DS_Store
+
+# Notes on PipeKnight's private repository (never publish them)
+/private-notes/

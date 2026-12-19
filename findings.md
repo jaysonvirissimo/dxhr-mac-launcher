@@ -1436,7 +1436,39 @@ identity of stage 2.
   `glVertexAttribPointer` 3,593, `glProgramLocalParameters4fvEXT` 3,098, `sinf` and `cosf` 2,596.
   The four math functions are as simple to move to guest code as those of stage 2.
 
-## How to pick this up (written 2026-12-11, updated 2026-12-18)
+**PipeKnight's tests of these stages, and what we checked (2026-12-19).**
+
+PipeKnight tested the stages on an M4 and went on from them, in `PipeKnight/mac-game-compatibility` (pull
+requests 2 to 11). **That repository is private and PipeKnight asked that its findings stay there**, so this file
+gives only our own checks and decisions. A local note has the details (see "How to pick this up").
+
+- **Stage 3 has a fault, confirmed on this M1 with `391c703`.** PipeKnight found it. Take a context lock
+  twice, then release it once by a way that does not go through the guest's count: `-[NSOpenGLContext unlock]`
+  (the known limit), or `CGLUnlockContext` from `dlsym`, which was not known. The host lock is then free, and
+  another thread can take the context while the first still holds it. PipeKnight's test program fails in both
+  cases, and passes both with `MAC32_HOST_LOCKS=1`. Launcher 0.2.0 ships this engine.
+- **No sign that the game does this.** Its program file has `CGLLockContext` and `CGLUnlockContext` only as imports,
+  which are counted, and no `unlock` method name. The runs and play sessions showed no symptom. This is from reading the
+  file, not a trace. But the fault is in generic code, so it must be corrected before stage 3 goes to upstream mac32.
+- Not checked on our fork: a context destroyed while locked, whose address a new context gets.
+- **No regular stutter in our data.** In the 10 one-minute captures of
+  `baseline/frameintervals-2026-12-18.csv`, frames at least 10 ms over the median are rare and not periodic: at most 3 in
+  a capture, except the disturbed Detroit B2 (14, nearly all in its last 4 s).
+- **Public result:** PipeKnight's launcher will offer corrected nested locks for this game in Preview 35, off by default
+  ([pull request 5](https://github.com/PipeKnight/mac32-game-launcher/pull/5), open on 2026-12-19). On the M4, opening office:
+  117.0 to 125.3 fps.
+
+## How to pick this up (written 2026-12-11, updated 2026-12-19)
+
+**Performance work starts at step 1 of "What to do next".** First look for news, because PipeKnight works on the
+same calls and several results a day are normal:
+
+    gh pr list -R PipeKnight/mac-game-compatibility --state all
+    gh pr list -R PipeKnight/mac32-game-launcher --state all
+
+The first repository is private (we have access). What we took from it on 2026-12-19 is in
+`private-notes/mac-game-compatibility.md`, on this Mac only and ignored by git. Read it before step 1. Do not copy its
+results into this repository or the fork without PipeKnight's agreement.
 
 ### State
 
@@ -1454,7 +1486,8 @@ identity of stage 2.
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
   run), `8d8f136` (no arrow in windowed play after an app switch, problem 6) and
   `eb66515` (CGFloat arguments; the frame rate overlay draws). Then came stages 1 to 3 of "Fewer host
-  calls" and the thread key fix. The self-test and 80 test programs pass. The fork also has the branch
+  calls" and the thread key fix. The self-test and 80 test programs pass. Stage 3 has a known fault with no
+  symptom in the game ("What to do next", step 1); `MAC32_HOST_LOCKS=1` avoids it. The fork also has the branch
   `test-harness` (group 1, pushed, pull request 2).
 - The launcher has a **Show frame rate** checkbox (2026-12-14). It is on in the
   player's launcher.
@@ -1469,26 +1502,39 @@ identity of stage 2.
 
 ### What to do next, in order
 
-1. **The next step: is the multithreaded OpenGL engine on, and does it help?** (Design document,
-   section 13, item 3.) An experiment; no fork change is needed to start.
-   - Known: the preference `UseMTGL` is 1. The host profile of 2026-12-18 shows two `CGLEnable`
-     calls in the first 300 frames. Not known: which options they set (`kCGLCEMPEngine` is 313),
-     on which contexts, and what they return.
-   - First, in a scratch clone of the fork, log the arguments and the result of `CGLEnable` and
-     `CGLDisable` (`src/apple.m`), and read the state back with `CGLIsEnabled`.
-   - Then measure Detroit with `UseMTGL` 1 and 0, in the order 1 0 0 1, with the procedure below.
-     Confirm in the log that 0 really removes the call. Put the preference back afterwards.
-   - If off is faster, the launcher can set it. If the request does not take effect, find out why.
-2. **After it: the math functions in guest code** (`__isnanf`, `__isfinitef`, `sinf`, `cosf`: 10,000
-   calls per frame in Detroit; estimate 1 to 2 fps). The same method as stage 2: `guest/rtfast.c`,
-   `guest/libSystem.tbd` and the `guest_first` list in `src/macho.c` of the fork. `sinf` and `cosf`
-   must give the same results as the host. Then stage 4 (design document), only if more speed is
-   wanted. A dxhrfix-like stutter fix is not a live option (section "Shader cache, stutter and CPU
-   profile").
-3. M7: wait for a report from another Mac. Problems 4 and 7, only if they come back.
-4. M6, when the maintainer answers pull request 2: the groups of `upstream-plan.md`, in
+1. **Start here: correct stage 3, the nested context locks.** It is first because the fault is in a released
+   engine, and because the correction changes the cost of a lock: all later measurements need the corrected engine
+   as their control.
+   - Read pull request 10 of `mac-game-compatibility` and see whether it is merged and Preview 35 is released. It
+     has a correction made from our `391c703`. Do not design a second one before reading it. Ask PipeKnight before its code goes
+     into the public fork, unless the Preview 35 source archive (GPL) already has it.
+   - In the fork, write the test first: two locks, one release through `-[NSOpenGLContext unlock]` or `dlsym`, and a
+     second thread that must wait. It must fail on `391c703`. Add a test for a new context at the address of one that
+     was destroyed while locked.
+   - Done when `make test` passes (also with `MAC32_HOSTCALLS=1` and `MAC32_HOST_LOCKS=1`), `tools/callcost.c`
+     shows the nested and outer pair costs, and Detroit, A B B A against `391c703`, is no slower.
+   - If the correction costs the gain, keep `391c703` for this game only and leave stage 3 out of the upstream work.
+2. **The next speed gain to try: `glProgramEnvParameter4fvARB`** (stage 4 of the design document). It is the largest
+   count left: 15,892 of 56,848 host calls per frame in Detroit, about 2 ms over all threads.
+   - Idea, not tried: copy each call's arguments to a list in guest code, and run the list in order at the thread's next
+     host call. This saves mode switches, not OpenGL calls, so each call keeps its own error and its own values.
+   - Do not merge the calls into one `glProgramEnvParameters4fvEXT`: one bad index then changes the result for all of
+     them. Read pull requests 9 and 11 before the design.
+   - First count, in Detroit on this M1, how many of these calls come directly after each other. Stop if few do.
+3. **Small, only if wanted:**
+   - `__isnanf` and `__isfinitef` in guest code (7,420 calls per frame in Detroit, at most about 0.8 ms over all
+     threads). Read pull request 7 first.
+   - `sinf` and `cosf` stay on the host: the result must be the same to the last bit. Pull request 9 has the comparison.
+   - `UseMTGL` 1 against 0 in Detroit. This was our next step until 2026-12-19. PipeKnight has answered the main
+     question on the M4 (pull requests 8 and 9), so it is now only a check for the M1. Leave it at 1. The order is
+     1 0 0 1; pull request 8 has the logging patch. Put the preference back afterwards.
+   - The opening office with a control run. PipeKnight asked for it, to compare the M1 with the M4.
+
+   A dxhrfix-like stutter fix is not a live option (section "Shader cache, stutter and CPU profile").
+4. M7: wait for a report from another Mac. Problems 4 and 7, only if they come back.
+5. M6, when the maintainer answers pull request 2: the groups of `upstream-plan.md`, in
    order. For the cursor change, see the limits under problem 6 first.
-5. Later: move our work into PipeKnight's general launcher (design document, section 14).
+6. Later: move our work into PipeKnight's general launcher (design document, section 14).
 
 ### Build and run
 
