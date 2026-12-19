@@ -1446,7 +1446,8 @@ identity of stage 2.
   clean exits for in-game Quit and Command-Q; Command-Q then cancel goes on. M6
   waits: group 1, the test harness, is open upstream as pull request 2 (2026-12-15), and
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
-  M7, a release for other users, started on 2026-12-15 (section M7 above).
+  M7, a release for other users: 0.1.0 and 0.2.0 are published as pre-releases (section M7
+  above). It stays open until a person with another Mac gets it running.
 - The launcher pins mac32 `391c703` (fork `master`, pushed on 2026-12-18) from version 0.2.0 on;
   0.1.0 has `eb66515`. All
   its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
@@ -1459,24 +1460,32 @@ identity of stage 2.
   player's launcher.
 - Open problems: 4 (one hang during the intro movies) and 7 (one crash at start),
   each seen once. Performance is measured above.
-- Preferences: the file in use is still the first-run file of problem 9
-  (`AntiAliasingMode` = 4, now at 1280x720). The player's real file is
-  `Preferences Data.real`; to put it back, keep the first-run file and move the real
-  one into place (`mv "Preferences Data" "Preferences Data.first-run-2026-12-14"` and
-  `mv "Preferences Data.real" "Preferences Data"`). Older backups are next to the file
-  (`Preferences Data.before-*`).
+- Preferences in use (2026-12-18): 1920x1080 fullscreen, VSync off, `AntiAliasingMode` 0, `SSAO` 0,
+  `ShadowMode` 0, `UseMTGL` 1. Older copies are next to the file (`Preferences Data.real`,
+  `Preferences Data.before-*`). A backup of the saves and preferences from before the runs of
+  2026-12-18 is in `~/Library/Application Support/Feral Interactive/dxhr-backup-2026-12-18`.
 - Each rebuild of the launcher has a new ad hoc signature, so macOS asks again about
   the local network at the first start (see problem 9).
 
 ### What to do next, in order
 
-1. M7: finish the first release (what is left is at the end of section M7 above).
-2. The settings checks for performance are done for one place (section "Settings test in
-   Detroit"). Left: the player tries the chosen settings in motion. A dxhrfix-like stutter
-   fix is not a live option (section "Shader cache, stutter and CPU profile"). Fewer host
-   calls: stages 1 to 3 are done (section "Fewer host calls") and are in 0.2.0. Next:
-   check whether the multithreaded OpenGL engine is on and helps, then the math functions.
-3. Problems 4 and 7, only if they come back.
+1. **The next step: is the multithreaded OpenGL engine on, and does it help?** (Design document,
+   section 13, item 3.) An experiment; no fork change is needed to start.
+   - Known: the preference `UseMTGL` is 1. The host profile of 2026-12-18 shows two `CGLEnable`
+     calls in the first 300 frames. Not known: which options they set (`kCGLCEMPEngine` is 313),
+     on which contexts, and what they return.
+   - First, in a scratch clone of the fork, log the arguments and the result of `CGLEnable` and
+     `CGLDisable` (`src/apple.m`), and read the state back with `CGLIsEnabled`.
+   - Then measure Detroit with `UseMTGL` 1 and 0, in the order 1 0 0 1, with the procedure below.
+     Confirm in the log that 0 really removes the call. Put the preference back afterwards.
+   - If off is faster, the launcher can set it. If the request does not take effect, find out why.
+2. **After it: the math functions in guest code** (`__isnanf`, `__isfinitef`, `sinf`, `cosf`: 10,000
+   calls per frame in Detroit; estimate 1 to 2 fps). The same method as stage 2: `guest/rtfast.c`,
+   `guest/libSystem.tbd` and the `guest_first` list in `src/macho.c` of the fork. `sinf` and `cosf`
+   must give the same results as the host. Then stage 4 (design document), only if more speed is
+   wanted. A dxhrfix-like stutter fix is not a live option (section "Shader cache, stutter and CPU
+   profile").
+3. M7: wait for a report from another Mac. Problems 4 and 7, only if they come back.
 4. M6, when the maintainer answers pull request 2: the groups of `upstream-plan.md`, in
    order. For the cursor change, see the limits under problem 6 first.
 5. Later: move our work into PipeKnight's general launcher (design document, section 14).
@@ -1503,6 +1512,30 @@ identity of stage 2.
 - A run with dead input cannot be quit from the menu: stop the `mac32` processes that
   the launch started (the wrapper shell and the engine).
 
+### Measure the frame rate in the game (the procedure of 2026-12-18)
+
+Ask the player before a run, and quit the game after it.
+
+1. Make a scratch clone of the fork for each engine. Apply `tools/log-frame-times.rb --light` to it,
+   then `make app` there with Xcode 26.2. `--light` notes only the time of each frame. For call counts,
+   use a separate clone with the full log (no `--light`) and `MAC32_HOSTPROF=<file>`; its frame
+   times are not for comparison.
+2. Start each run fresh, by hand as above, with `MAC32_ENGINE` set to the scratch engine and
+   `MAC32_FRAMELOG=<file>`. Alternate the two versions: A B B A.
+3. Load "Detroit - City Streets" (about 50 s) and do not move. After the loading ends, wait at least
+   20 s, then take 60 s. Statistics: `tools/frame-stats.rb --from <s> --to <s> <file>`.
+4. Watch other processes during the run. Repeat a run if something else takes a lot of processor time
+   (Podcasts did on 2026-12-18); keep the bad run in the data, marked.
+5. Reference, `391c703`: Detroit 44.7 fps, 1% low 39.0. **This needs the save from before 2026-12-18
+   16:47.** The player has since saved over it (`GAMER1_4`). The old one is in the backup folder named
+   under "State", in `steam-remote`. Comparing two engines works with any save, if both use the same
+   one. Ask before you put the old save back: it replaces the player's progress. Two runs of one engine agree within 0.1 fps
+   on average, but their 1% lows differ by 1 to 2 fps.
+6. Screen control: request full-screen control before the game starts. Hold each click for 0.3 s.
+   Keys do not reach the game. To quit, send the quit Apple event to `com.khesin.mac32`, then
+   click **ACCEPT**.
+
+### How the two input faults were found
 ### How the two input faults were found
 
 The same method should work for the open problems.
