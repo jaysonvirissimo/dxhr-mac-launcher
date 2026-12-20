@@ -1578,7 +1578,7 @@ results into this repository or the fork without PipeKnight's agreement.
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
   M7, a release for other users: 0.1.0 to 0.4.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `3cf5fb5` (2026-12-20), not released yet. Release 0.4.0 has `d6c6470`; 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
+- `launcher/runtime.conf` pins mac32 `3cf5fb5` (2026-12-20), released as 0.5.0. Release 0.4.0 has `d6c6470`; 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
   0.1.0 has `eb66515`. All
   its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
@@ -1739,7 +1739,8 @@ results into this repository or the fork without PipeKnight's agreement.
    - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
    - The vertex setting gave about 0.5% (section above). The `glProgramEnvParameter4fvARB` work is finished.
    - The longer session with `cfbe460` (50 minutes, 2026-12-20) was fine, except for the freeze once a minute (section above).
-   - **Next:** release 0.5.0 with `3cf5fb5` (played 33 minutes, clean). Then find the cause of the 11 s slowdown bursts. Slot 03 must be kept.
+   - **Next:** find the cause of the 11 s slowdown bursts. The player remembers one when coming out of the subway into the open city.
+     Slot 03 must be kept.
    - **After that:** fewer mode switches on the job threads: the context acquire and release, then groups of small OpenGL calls.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
      frame are left, of 15,892 in the earlier count.

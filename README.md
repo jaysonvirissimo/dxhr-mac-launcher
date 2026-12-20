@@ -9,8 +9,8 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
 - Steam checks that you own the game, as usual.
 - It is an early version. The game has been played through the first mission, with saving
   and loading. Version 0.2.0 was played for about 20 minutes, in Detroit, that of
-  0.3.0 for about 10 minutes, and two builds leading up to 0.4.0 for about an hour. Later parts
-  of the game have not been tested.
+  0.3.0 for about 10 minutes, two builds leading up to 0.4.0 for about an hour, and the
+  runtime of 0.5.0 for about half an hour. Later parts of the game have not been tested.
 
 ## What you need
 
@@ -22,7 +22,7 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
 
 ## Install and play
 
-1. **[Download DXHR Launcher 0.4.0](https://github.com/jaysonvirissimo/dxhr-mac-launcher/releases/download/v0.4.0/DXHR-Launcher-0.4.0-mac32-d6c6470.zip)**
+1. **[Download DXHR Launcher 0.5.0](https://github.com/jaysonvirissimo/dxhr-mac-launcher/releases/download/v0.5.0/DXHR-Launcher-0.5.0-mac32-3cf5fb5.zip)**
    and open the zip. Move **DXHR Launcher** to your Applications folder.
 2. Open **DXHR Launcher**. macOS blocks it the first time, because the launcher is not
    registered with Apple. Click **Done**.
@@ -41,7 +41,7 @@ If the launcher does not find the game, click **Choose Game…** and select its 
 
 **Show frame rate** turns on the game's own overlay, with frames per second in a corner of
 the screen, from the next **Play**. It slows the game down: on the tested Mac, a busy street in Detroit
-ran at about 58 frames per second without it and 48 with it. Leave it off unless you need it.
+ran at about 61 frames per second without it and 49 with it. Leave it off unless you need it.
 
 **Faster drawing (experimental)** turns on a setting of the game that skips drawing data it has
 already sent. A street in Detroit ran about 7% faster with it on the tested Mac. It is off by
@@ -50,7 +50,7 @@ default and was played for about an hour, without a problem: if colors, light or
 ## Known problems
 
 - The game can be slow in places. On the tested Mac at 1920x1080, with shadows, SSAO and
-  anti-aliasing off, a busy street in Detroit runs at about 58 frames per second standing still,
+  anti-aliasing off, a busy street in Detroit runs at about 61 frames per second standing still,
   with **Faster drawing** on and **Show frame rate** off. If the game is slow, turn off
   **Show frame rate** first, then shadows, then anti-aliasing and SSAO.
 - The game stopped once at start, and once hung in the intro movies. Neither came back. If
