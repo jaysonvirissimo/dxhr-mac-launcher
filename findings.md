@@ -1529,6 +1529,24 @@ it and offers it as an option (public: pull request 6 of `mac32-game-launcher`).
   issues. The log has no new kind of line, and the game wrote three saves. Which places and whether there was a fight
   were not noted.
 
+#### The setting `TrackSharedVertexShaderConstState` (2026-12-19, mac32 `1e67a89`): no useful gain
+
+The same kind of setting for vertex constants, in the same key, also absent by default. The fragment setting was 1 in all
+runs. Order off on on off. The street save was gone, so this is slot 01 of 2026-12-19 20:21:11, a room in the
+Downtown Apartments: much lighter than the street, so do not compare the two. Average fps / 1% low:
+
+| off 1 | on 1 | on 2 | off 2 |
+|---|---|---|---|
+| 89.7 / 79.5 | 90.0 / 78.9 | 90.5 / 79.5 | 90.0 / 79.0 |
+
+- **90.3 against 89.8 fps, about 0.5%.** That is the size of the difference between two runs with the same value.
+- The setting works: with it on, 3 vertex constants per frame are left for `glProgramEnvParameter4fvARB`. The count with it off
+  was not taken in this room (952 in the street).
+- The picture was the same in screenshots. Not tried in the street, where more calls could be saved.
+- The window is the 60 s that end 8 s before the end of the log, for all four runs. The usual rule failed here: in two runs
+  one frame of about 155 ms, 26 s after the loading, moved the window into the quit prompt.
+- Decision: not offered in the launcher. `TrackVertexShaderConstState` was not tried.
+
 ## How to pick this up (written 2026-12-11, updated 2026-12-19)
 
 **Performance work starts at step 1 of "What to do next".** First look for news, because PipeKnight works on the
@@ -1576,8 +1594,9 @@ results into this repository or the fork without PipeKnight's agreement.
 1. **Start here: play with Faster drawing on** (`TrackSharedFragmentShaderConstState`). The launcher has the checkbox since
    2026-12-19, off by default; 0.3.0 has it. It gave about 7% in Detroit.
    - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
-   - The game file also names `TrackSharedVertexShaderConstState` and `TrackVertexShaderConstState`. Not tried: what they
-     do is not known. Test each alone, against the fragment setting only.
+   - The vertex setting gave about 0.5% (section above). The `glProgramEnvParameter4fvARB` work is finished.
+   - Next: a new profile of the street in Detroit with the fragment setting on, to find the largest cost that is left.
+     It needs a save in the street, in a slot that is kept.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
      frame are left, of 15,892 in the earlier count.
    - The control engine is `1e67a89`.
