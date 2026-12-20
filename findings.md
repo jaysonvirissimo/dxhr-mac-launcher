@@ -1726,6 +1726,11 @@ results into this repository or the fork without PipeKnight's agreement.
 - Two runs with `3cf5fb5`, slot 03, 60 s each: active in both. Display off 61.2 fps (1% low 54.6), as in the runs above; display on 49.5 (42.8).
   There was no run with the display on and the uploads off on this engine.
 - Not buffered: the 1280 x 720 frames of the movies (format `GL_YCBCR_422_APPLE`).
+- **First play session with it active** (session 125603, 33 minutes, `3cf5fb5`, frame rate display off): the log has the pixel buffer
+  line. No crash reports, no new log kinds, no graphical faults seen. 10 s blocks after loading: median 86 fps, 10th percentile 63
+  (session 100733, display on: 69 and 50; the display alone costs about 12 fps in the street, and the places differ, so this is not a measure
+  of the change). 2.9 frames over 0.1 s a minute, as before. The "occasional slowdowns" are bursts of 20 frames of 150 to 530 ms over
+  about 11 s; there were two here (13:07, 13:11) and two in session 100733 (10:18, 10:23), so they come from something else. Not yet explained.
 
 ### What to do next, in order
 
@@ -1734,7 +1739,7 @@ results into this repository or the fork without PipeKnight's agreement.
    - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
    - The vertex setting gave about 0.5% (section above). The `glProgramEnvParameter4fvARB` work is finished.
    - The longer session with `cfbe460` (50 minutes, 2026-12-20) was fine, except for the freeze once a minute (section above).
-   - **Next:** a normal play session on `3cf5fb5` (pinned, not released), before a release; look for the pixel buffer line in the log. Slot 03 must be kept.
+   - **Next:** release 0.5.0 with `3cf5fb5` (played 33 minutes, clean). Then find the cause of the 11 s slowdown bursts. Slot 03 must be kept.
    - **After that:** fewer mode switches on the job threads: the context acquire and release, then groups of small OpenGL calls.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
      frame are left, of 15,892 in the earlier count.
