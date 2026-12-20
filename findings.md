@@ -871,6 +871,8 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
   **Faster drawing (experimental)** checkbox, off by default.
 - Played before it: sessions 193310 and 201303, about 10 minutes together, with the same engine and the option on, in a
   build that still called itself 0.2.0. No play with the option off on this engine, except the measurement runs.
+- The zip, built from `f0ac69f`: the self-test and all 82 test programs pass with the engine unpacked from it, and that engine is
+  the same, byte for byte, as the one played.
 - The fps of the Detroit runs of 2026-12-19 are from another save than those of 0.2.0: do not compare them.
 
 ## Checkpoints
