@@ -1,0 +1,14 @@
+kind,name,value,unit
+cpu,game code (known part),36.5,percent of running samples
+cpu,OpenGL and Metal and GPU driver,29.0,percent of running samples
+cpu,engine: mode switch and guest fast paths,8.7,percent of running samples
+cpu,mac32 host code,2.1,percent of running samples
+wait,main thread running,46,percent of time
+wait,main thread in glGetBufferParameteriv called by mac32 for glMapBuffer,25,percent of time
+gpu,device utilization,48,percent
+calls,all host calls,47116,per frame
+calls,glMapBuffer,6.0,per frame
+host time,glMapBuffer with its queries,5.383,ms per frame
+host time,glTexSubImage2D,1.146,ms per frame
+host time,glProgramLocalParameters4fvEXT,0.666,ms per frame
+host time,CGLSetCurrentContext,0.347,ms per frame

@@ -1589,14 +1589,39 @@ results into this repository or the fork without PipeKnight's agreement.
 - Each rebuild of the launcher has a new ad hoc signature, so macOS asks again about
   the local network at the first start (see problem 9).
 
+**A profile of a busy street with the fragment setting on (2026-12-19, mac32 `1e67a89`).**
+
+- The scene: the player's save in slot 03, "Detroit - City Streets", 22:12:26, on 2nd Street. A copy of the saves is in
+  `~/Library/Application Support/Feral Interactive/dxhr-backup-2026-12-19-street`. Standing still: 44.7 fps, median 22.3 ms.
+  This is a heavier view than the earlier street runs; do not compare the two.
+- **The processor sets the frame rate, not the GPU:** the GPU is 48% busy. All threads of the game together use about 2.1 cores,
+  and no thread is busy all the time; the main thread runs 46% of the time.
+- **How:** a sampler inside a scratch engine (a thread that stops each other thread for a moment and reads its x86 registers).
+  Apple's `sample` and Time Profiler cannot name the game's functions: for the running function they give addresses in
+  Rosetta's translated code. The sampler gave 54, 18 and 27% for three loops that took 55, 18 and 27% of the processor time.
+- **Processor time:** game code at least 36%, spread thin (no single address above 1%); OpenGL, Metal and the driver about 29%;
+  the switch between 32 and 64 bits and the guest fast paths 9%; mac32's own host code 2%.
+- **The largest single cost is a wait that mac32 causes.** For each `glMapBuffer` the engine asked GL for the size of the
+  buffer (`glGetBufferParameteriv`). With `UseMTGL` 1, GL answers only after its own thread has worked through its queue. The main
+  thread spends about 25% of its time there. In a counting run, 6 calls per frame took 5.4 ms of a 24.5 ms frame.
+  `glMapBuffer` itself does not wait. A program on an old Mac did not make this query.
+- **Change, not yet measured in the game:** fork branch `perf/gl-buffer-state`, `cfbe460` (local). The engine remembers the size,
+  the flush mode and the bound buffer (`src/gl_buffers.c`), and asks GL only when it is not certain.
+  `MAC32_GL_BUFFERS=0` asks as before; `check` compares each answer with GL's and stops at a difference.
+  Test `gl_buffer_state` passes on the old and the new engine; with `check` it finds all seven faults that were put in on
+  purpose. All 84 test programs pass in the three modes.
+- **The gain is not known.** The wait can move to another call. At most it is about 5 ms a frame.
+- Data: `baseline/profile-street-2026-12-19.csv`. `baseline/frameintervals-shared-fragment-2026-12-19.csv` has the single frame
+  times of the four fragment setting runs.
+
 ### What to do next, in order
 
 1. **Start here: play with Faster drawing on** (`TrackSharedFragmentShaderConstState`). The launcher has the checkbox since
    2026-12-19, off by default; 0.3.0 has it. It gave about 7% in Detroit.
    - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
    - The vertex setting gave about 0.5% (section above). The `glProgramEnvParameter4fvARB` work is finished.
-   - Next: a new profile of the street in Detroit with the fragment setting on, to find the largest cost that is left.
-     It needs a save in the street, in a slot that is kept.
+   - **Next: measure `perf/gl-buffer-state` in Detroit**, slot 03, `MAC32_GL_BUFFERS` 0 1 1 0, then one run with `check`.
+     If it gains, merge it into the fork and pin it. Slot 03 must be kept.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
      frame are left, of 15,892 in the earlier count.
    - The control engine is `1e67a89`.
