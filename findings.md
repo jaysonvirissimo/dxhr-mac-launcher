@@ -878,6 +878,13 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
   download was left out: it passed for 0.1.0 and 0.2.0, and the packaging is the same. Do it again when the packaging,
   the signature or the minimum macOS changes. Still not tested on another Mac.
 
+**Version 0.4.0 (2026-12-20).**
+
+- It pins mac32 `d6c6470`: no freeze once a minute, remembered buffer sizes with both faults corrected. The checkbox is now
+  **Show frame rate (slows the game)**.
+- Played before it: 50 minutes on `cfbe460` and 10 minutes 40 s on `25de864`, with Faster drawing on. `d6c6470` itself had
+  only the four measurement runs in Detroit, standing still.
+
 ## Checkpoints
 
 Record one row for each fork commit that changes behavior.
@@ -1569,7 +1576,7 @@ results into this repository or the fork without PipeKnight's agreement.
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
   M7, a release for other users: 0.1.0, 0.2.0 and 0.3.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `d6c6470` (2026-12-20), not released yet. Release 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
+- `launcher/runtime.conf` pins mac32 `d6c6470` (2026-12-20). Release 0.4.0 has it; 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
   0.1.0 has `eb66515`. All
   its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first

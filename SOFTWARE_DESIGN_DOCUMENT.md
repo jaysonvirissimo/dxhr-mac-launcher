@@ -4,7 +4,7 @@
 |---|---|
 | Document status | Draft |
 | Document owner | Jayson Virissimo |
-| Target release | Launcher v0.3.0 |
+| Target release | Launcher v0.4.0 |
 | Target machine | Mac Mini M1, macOS 26.7.3 (25G342), Rosetta 2 installed |
 | Target game | Deus Ex: Human Revolution – Director's Cut, Steam app 238010, build 235963 |
 | Repositories | Refer to section 6.1 |

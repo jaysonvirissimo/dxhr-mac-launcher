@@ -260,7 +260,7 @@ private final class Launcher: NSObject, NSApplicationDelegate, NSMenuItemValidat
     private let play = NSButton(title: "Play", target: nil, action: nil)
     private let choose = NSButton(title: "Choose Game…", target: nil, action: nil)
     private let logs = NSButton(title: "Show Logs", target: nil, action: nil)
-    private let frameRate = NSButton(checkboxWithTitle: "Show frame rate", target: nil, action: nil)
+    private let frameRate = NSButton(checkboxWithTitle: "Show frame rate (slows the game)", target: nil, action: nil)
     private let fasterDrawing = NSButton(checkboxWithTitle: "Faster drawing (experimental)", target: nil, action: nil)
     private var game: URL?
     private var process: Process?
@@ -290,7 +290,7 @@ private final class Launcher: NSObject, NSApplicationDelegate, NSMenuItemValidat
         frameRate.target = self
         frameRate.action = #selector(toggleFrameRate)
         frameRate.state = performanceStatsChosen ? .on : .off
-        frameRate.toolTip = "Shows the game's own overlay with frames per second and frame time. Takes effect at the next Play."
+        frameRate.toolTip = "Shows the game's own overlay with frames per second and frame time. Drawing it costs speed: a busy street ran about 19% faster without it. Takes effect at the next Play."
         fasterDrawing.target = self
         fasterDrawing.action = #selector(toggleFasterDrawing)
         fasterDrawing.state = sharedConstantsChosen ? .on : .off
