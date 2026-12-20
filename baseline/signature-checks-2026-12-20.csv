@@ -1,0 +1,31 @@
+run,engine,mode,t_s,check_ms,status,median_frame_ms,longest_frame_ms
+standing still,cfbe460,full,121.2,50.76,0,129.3,134.4
+standing still,cfbe460,full,241.2,52.01,0,21.8,25.2
+standing still,cfbe460,full,302.0,52.62,0,21.8,75.3
+standing still,cfbe460,full,302.1,47.66,0,21.8,75.3
+standing still,cfbe460,full,361.2,52.06,0,21.7,30.5
+standing still,cfbe460,full,362.0,50.22,0,21.6,89.5
+standing still,cfbe460,full,362.1,47.62,0,21.6,89.5
+standing still,cfbe460,full,422.1,51.85,0,21.8,79.1
+standing still,cfbe460,full,422.1,47.56,0,21.8,79.1
+standing still,cfbe460,full,481.3,51.95,0,21.8,28.6
+standing still,cfbe460,full,482.1,51.61,0,21.8,80.2
+standing still,cfbe460,full,482.1,47.60,0,21.7,80.2
+standing still,cfbe460,full,542.1,52.02,0,21.7,84.2
+standing still,cfbe460,full,542.1,48.70,0,21.7,84.2
+play,25de864,full,75.4,63.14,0,15.6,6649.8
+play,25de864,reused,102.5,3.18,0,13.0,9393.0
+play,25de864,reused,170.3,4.07,0,16.4,5931.9
+play,25de864,reused,292.5,1.95,0,6.3,4488.2
+play,25de864,reused,301.7,2.34,0,4.0,7.3
+play,25de864,reused,301.7,1.84,0,4.0,7.3
+play,25de864,reused,361.7,1.89,0,10.5,11.3
+play,25de864,reused,361.7,1.60,0,10.5,11.3
+play,25de864,reused,421.7,2.00,0,14.6,17.2
+play,25de864,reused,421.7,1.64,0,14.6,17.2
+play,25de864,reused,481.7,1.84,0,15.4,16.8
+play,25de864,reused,481.7,1.85,0,15.4,16.8
+play,25de864,reused,541.7,1.89,0,23.1,24.2
+play,25de864,reused,541.7,1.68,0,23.1,24.2
+play,25de864,reused,601.7,1.98,0,16.1,18.1
+play,25de864,reused,601.7,1.72,0,16.2,18.1

@@ -1569,7 +1569,7 @@ results into this repository or the fork without PipeKnight's agreement.
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
   M7, a release for other users: 0.1.0, 0.2.0 and 0.3.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `cfbe460` (2026-12-19), not released yet. Release 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
+- `launcher/runtime.conf` pins mac32 `25de864` (2026-12-20), not released yet. Release 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
   0.1.0 has `eb66515`. All
   its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
@@ -1627,17 +1627,40 @@ results into this repository or the fork without PipeKnight's agreement.
   four runs. `baseline/frameintervals-shared-fragment-2026-12-19.csv` has the single frame
   times of the four fragment setting runs.
 
+**A freeze once a minute, found in a play session and removed (2026-12-20, mac32 `25de864`).**
+
+- **Found** in the player's 50-minute session on `cfbe460`. macOS logs one line for each frame that mac32 shows
+  (`SLSGetDisplaysWithOpenGLDisplayMask`, process `mac32`, in `/usr/bin/log show`; in zsh `log` alone is another command). The
+  count agrees with our frame log within 0.05 fps in the timed runs, so any session of the last days can be measured afterwards.
+- **The freeze:** from the fifth minute after the start, about 0.3 s every 60 s, and about 0.15 s just before it in every second
+  minute: 17.5 s in that session. Older sessions (`391c703`, `1e67a89`) have it too. Our timed runs lasted about
+  195 s and ended before it starts.
+- **Cause:** the game checks its own code signature (`SecCodeCopySelf`, `SecCodeCheckValidity`) on its main thread, two times
+  in a row each minute and a third time every second minute. Each check hashes the whole executable: about 50 ms in a run
+  standing still, about 145 ms in the play session. Why play makes it slower is not known; starting it from an app does not.
+- **The change:** `src/code_checks.m`. A check that passed is used again while no file of the game has changed (size,
+  times and identity of each file). The real check runs on another thread; if it fails, the next call does it in full and returns that
+  answer. Failures are never used again, so the three checks in `main`, which fail (`errSecCSReqFailed`), are as before.
+  `MAC32_CODE_CHECKS=0` does every check in full.
+- **Tests:** `code_check_reuse`, also in a signed bundle where it changes a signed file. It finds four faults put in on purpose.
+  `make test` passes.
+- **In the game**, 10 minutes 40 s of play: at each minute mark the checks take about 2 ms each, and the longest frame nearby is 7 to 24 ms,
+  like its neighbours. Normal exit, no new kinds of log lines except the fix's own.
+- The game also checks when the player comes back from another application; those stops of several seconds are the pause while away.
+- Data: `baseline/signature-checks-2026-12-20.csv` (the rows with long frames in the first five minutes of the play run are those pauses).
+
 ### What to do next, in order
 
 1. **Start here: play with Faster drawing on** (`TrackSharedFragmentShaderConstState`). The launcher has the checkbox since
    2026-12-19, off by default; 0.3.0 has it. It gave about 7% in Detroit.
    - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
    - The vertex setting gave about 0.5% (section above). The `glProgramEnvParameter4fvARB` work is finished.
-   - **Next: play a longer session with mac32 `cfbe460`** (pinned, not released). Then profile slot 03 again
+   - The longer session with `cfbe460` (50 minutes, 2026-12-20) was fine, except for the freeze once a minute (section above).
+   - **Next:** profile slot 03 again
      with `tools/sample-guest.c`, to see what the main thread waits for now. Slot 03 must be kept.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
      frame are left, of 15,892 in the earlier count.
-   - The control engine is `cfbe460`.
+   - The control engine is `25de864`.
 2. **Small, only if wanted:**
    - `__isnanf` and `__isfinitef` in guest code (7,420 calls per frame in Detroit, at most about 0.8 ms over all
      threads). Read pull request 7 first.
