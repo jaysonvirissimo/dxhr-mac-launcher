@@ -1569,7 +1569,7 @@ results into this repository or the fork without PipeKnight's agreement.
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
   M7, a release for other users: 0.1.0, 0.2.0 and 0.3.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `1e67a89` (2026-12-19). Release 0.3.0 has it; 0.2.0 has `391c703` and
+- `launcher/runtime.conf` pins mac32 `cfbe460` (2026-12-19), not released yet. Release 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
   0.1.0 has `eb66515`. All
   its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
@@ -1605,7 +1605,7 @@ results into this repository or the fork without PipeKnight's agreement.
   buffer (`glGetBufferParameteriv`). With `UseMTGL` 1, GL answers only after its own thread has worked through its queue. The main
   thread spends about 25% of its time there. In a counting run, 6 calls per frame took 5.4 ms of a 24.5 ms frame.
   `glMapBuffer` itself does not wait. A program on an old Mac did not make this query.
-- **The change:** fork branch `perf/gl-buffer-state`, `cfbe460` (local). The engine remembers the size,
+- **The change:** fork `master`, `cfbe460`. The engine remembers the size,
   the flush mode and the bound buffer (`src/gl_buffers.c`), and asks GL only when it is not certain.
   `MAC32_GL_BUFFERS=0` asks as before; `check` compares each answer with GL's and stops at a difference.
   Test `gl_buffer_state` passes on the old and the new engine; with `check` it finds all seven faults that were put in on
@@ -1633,11 +1633,11 @@ results into this repository or the fork without PipeKnight's agreement.
    2026-12-19, off by default; 0.3.0 has it. It gave about 7% in Detroit.
    - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
    - The vertex setting gave about 0.5% (section above). The `glProgramEnvParameter4fvARB` work is finished.
-   - **Next: merge `perf/gl-buffer-state` into the fork, pin it, and play with it** (a longer session). Then profile slot 03 again
+   - **Next: play a longer session with mac32 `cfbe460`** (pinned, not released). Then profile slot 03 again
      with `tools/sample-guest.c`, to see what the main thread waits for now. Slot 03 must be kept.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
      frame are left, of 15,892 in the earlier count.
-   - The control engine is `1e67a89`.
+   - The control engine is `cfbe460`.
 2. **Small, only if wanted:**
    - `__isnanf` and `__isfinitef` in guest code (7,420 calls per frame in Detroit, at most about 0.8 ms over all
      threads). Read pull request 7 first.
