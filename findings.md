@@ -1490,6 +1490,27 @@ PipeKnight's code is in it.
   `baseline/frameintervals-2026-12-19.csv`. The window starts 20 s after the last frame over 100 ms of the loading.
 - Not done: a play session on this engine, and a release. Launcher 0.2.0 still has `391c703`.
 
+#### The setting `TrackSharedFragmentShaderConstState` (2026-12-19, mac32 `1e67a89`)
+
+The game has a setting that stops it from sending fragment constants again when they have not changed. PipeKnight found
+it and offers it as an option (public: pull request 6 of `mac32-game-launcher`). It is an integer in
+`HKEY_CURRENT_USER\Software\IndirectX\Direct3D\Config` of `Preferences Data`, and it is absent by default.
+
+- **Detroit on this M1, off on on off**, same engine, slot 01 (2026-12-18 16:47:52), standing still, 60 s each.
+  Average fps / 1% low:
+
+  | off 1 | on 1 | on 2 | off 2 |
+  |---|---|---|---|
+  | 55.6 / 49.5 | 58.9 / 51.1 | 60.0 / 51.9 | 55.5 / 48.0 |
+
+  **About 7% faster: 59.5 against 55.6 fps on average.** Runs with the same value differ by 0.1 and 1.1 fps. Both 1%
+  lows are higher with it on, but they are too noisy for a number. Rows are in `baseline/frametimes-2026-12-19.csv`.
+- **Calls**, one more run with it on: the game sent 8 fragment constants with `glProgramEnvParameter4fvARB` in the whole
+  run, and none in the 1,500 frames counted. 952 calls per frame are left, all vertex constants. The earlier count of
+  15,892 is from another save, so the two are not an exact pair. No run with it off was counted here.
+- **Picture**: no difference seen in screenshots of the same view. Not checked: movement, other places, fights.
+- The preferences were put back afterwards, so the setting is off in the player's game.
+
 ## How to pick this up (written 2026-12-11, updated 2026-12-19)
 
 **Performance work starts at step 1 of "What to do next".** First look for news, because PipeKnight works on the
@@ -1534,13 +1555,13 @@ results into this repository or the fork without PipeKnight's agreement.
 
 ### What to do next, in order
 
-1. **Start here, the next speed gain to try: `glProgramEnvParameter4fvARB`** (stage 4 of the design document). It is the largest
-   count left: 15,892 of 56,848 host calls per frame in Detroit, about 2 ms over all threads.
-   - Idea, not tried: copy each call's arguments to a list in guest code, and run the list in order at the thread's next
-     host call. This saves mode switches, not OpenGL calls, so each call keeps its own error and its own values.
-   - Do not merge the calls into one `glProgramEnvParameters4fvEXT`: one bad index then changes the result for all of
-     them. Read pull requests 9 and 11 before the design.
-   - First count, in Detroit on this M1, how many of these calls come directly after each other. Stop if few do.
+1. **Start here: offer `TrackSharedFragmentShaderConstState` in the launcher**, as a checkbox that is off by default
+   (`launcher/Preferences.swift` already edits the same key for the frame rate). It gave about 7% in Detroit.
+   - First play with it on and look for wrong colours, light or effects while moving and in other places.
+   - The game file also names `TrackSharedVertexShaderConstState` and `TrackVertexShaderConstState`. Not tried: what they
+     do is not known. Test each alone, against the fragment setting only.
+   - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
+     frame are left, of 15,892 in the earlier count.
    - The control engine is `1e67a89`.
 2. **Small, only if wanted:**
    - `__isnanf` and `__isfinitef` in guest code (7,420 calls per frame in Detroit, at most about 0.8 ms over all
