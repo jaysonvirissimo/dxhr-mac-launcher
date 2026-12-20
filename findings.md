@@ -1679,6 +1679,23 @@ results into this repository or the fork without PipeKnight's agreement.
   frame log and the macOS log line (section above) do not need it.
 - Data: `baseline/frameintervals-display-off-2026-12-20.csv`.
 
+**The same street again, frame rate display off (2026-12-20, mac32 `d6c6470`): the job threads set the frame rate.**
+
+- Slot 03, standing still, same sampler as on 2026-12-19, plus a counting run. 57.5 fps before the sampling, 55.6 during it. The
+  counting run is slower (20.2 ms a frame), so use its counts, and its times only to compare calls.
+- **The frame is held up by one chain of work on the job threads**, the one that sends the drawing to OpenGL. In 89.6% of the samples
+  a job thread runs, mostly exactly one. In almost all of the rest (71 of 76 samples) that chain is stopped inside `glTexSubImage2D`.
+  The other stages have room: main thread 68%, OpenGL's threads 85%, GPU 58%.
+- **The largest single wait is now one `glTexSubImage2D` call per frame:** 9.7% of the time, 1.3 to 1.7 ms a frame. OpenGL does not copy
+  the pixels but waits for its own thread (`dispatch_sync`), and no other job runs meanwhile. Here the game makes the call; mac32 only passes it on.
+- **The old wait is gone:** `glMapBuffer` takes 0.003 ms a frame, and is called 2 times, not 6 (the display made the other 4).
+- **The switch between 32 and 64 bits** is 13.6% of the job threads' samples and 11.3% of the main thread's. On the job threads about a third of
+  it is the acquire and release of the OpenGL context (lock, set, clear, unlock: 10,034 calls a frame); most of the rest is small OpenGL calls.
+- On the main thread about a third of it is `__isnanf` and `__isfinitef`. The main thread waits 29% of the time, so moving them to guest code
+  should give little.
+- OpenGL's threads are at 85%, so the job chain cannot gain more than about 15% before they set the limit.
+- Data: `baseline/profile-street-2026-12-20.csv`.
+
 ### What to do next, in order
 
 1. **Start here: play with Faster drawing on** (`TrackSharedFragmentShaderConstState`). The launcher has the checkbox since
@@ -1686,8 +1703,9 @@ results into this repository or the fork without PipeKnight's agreement.
    - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
    - The vertex setting gave about 0.5% (section above). The `glProgramEnvParameter4fvARB` work is finished.
    - The longer session with `cfbe460` (50 minutes, 2026-12-20) was fine, except for the freeze once a minute (section above).
-   - **Next:** profile slot 03 again
-     with `tools/sample-guest.c`, to see what the main thread waits for now. Slot 03 must be kept.
+   - **Next:** try to remove the wait in `glTexSubImage2D` (section above): the engine copies the pixels to a pixel buffer, so that
+     OpenGL can go on without waiting. First find the size and format of that upload. Slot 03 must be kept.
+   - **After that:** fewer mode switches on the job threads: the context acquire and release, then groups of small OpenGL calls.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
      frame are left, of 15,892 in the earlier count.
    - The control engine is `d6c6470`. Runs are with the frame rate display off.

@@ -1,0 +1,25 @@
+kind,name,value,unit
+cpu,game code,38.3,percent of running samples
+cpu,OpenGL and Metal and GPU driver,24.7,percent of running samples
+cpu,engine: mode switch and guest fast paths,9.1,percent of running samples
+cpu,mac32 host code,2.0,percent of running samples
+thread,main thread running,68.0,percent of time
+thread,main thread waiting for a condition,28.9,percent of time
+thread,at least one job thread running,89.6,percent of time
+thread,job thread waiting in glTexSubImage2D,9.7,percent of time
+thread,at least one GL thread running,84.9,percent of time
+switch,mode switch in main thread samples,11.3,percent
+switch,mode switch in job thread samples,13.6,percent
+gpu,device utilization,58,percent
+calls,all host calls,46031,per frame
+calls,CGLSetCurrentContext,5016.9,per frame
+calls,CGLLockContext and CGLUnlockContext on the host,5017.0,per frame
+calls,__isnanf and __isfinitef,8204.8,per frame
+calls,glVertexAttribPointer,3792.7,per frame
+calls,glProgramLocalParameters4fvEXT,2919.9,per frame
+calls,glMapBuffer,2.0,per frame
+host time,glTexSubImage2D,1.272,ms per frame
+host time,glProgramLocalParameters4fvEXT,0.809,ms per frame
+host time,CGLSetCurrentContext,0.344,ms per frame
+host time,CGLLockContext and CGLUnlockContext on the host,0.646,ms per frame
+host time,glMapBuffer,0.003,ms per frame
