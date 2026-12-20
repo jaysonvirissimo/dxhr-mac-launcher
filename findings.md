@@ -1701,7 +1701,7 @@ results into this repository or the fork without PipeKnight's agreement.
 - **The change** (`src/gl_buffers.c`): the engine copies the pixels to a pixel buffer of its own and uploads from there, so OpenGL does not
   make the caller wait for its thread. It remembers the `glPixelStorei` values, because asking OpenGL for them waits too.
   `MAC32_GL_UPLOADS=0` passes the call on as before. It also does so without the multithreaded OpenGL engine, for formats it does not know,
-  above 16 MB, and when the program uses its own pixel buffer, its own buffer names or client storage.
+  above 16 MB, and when the program uses its own pixel buffer, its own buffer names or (until `3cf5fb5`) client storage.
 - The upload in the street is one of 256 x 128, BGRA, 8 bits a channel.
 - **Slot 03, standing still, frame rate display off**, 60 s each, same engine, in this order:
 
@@ -1717,6 +1717,15 @@ results into this repository or the fork without PipeKnight's agreement.
   eight faults put in on purpose. `make test` passes. In a separate program the pixels were the same as without the buffer in 21 formats.
 - Same picture in the screenshots, no new kinds of log lines except the change's own. Not tested: normal play, other levels.
 - Data: `baseline/frameintervals-gl-uploads-2026-12-20.csv`.
+- **It was not active in the first play session with it** (session 100733, 22 minutes, frame rate display on): the log has no line about
+  the pixel buffer. The session was clean, but it tests only the rest of the engine. One texture with client storage
+  (`GL_UNPACK_CLIENT_STORAGE_APPLE`) turned the buffered uploads off for the whole run. That this was the reason follows from
+  elimination: the timed runs had the display off, and in a run with it off the game never sets client storage.
+- **Corrected in mac32 `3cf5fb5`** (branch `fix/upload-client-storage`): that exception is gone. With client storage, an upload from a buffer gives the
+  same texture and the same program memory. The log now says why an upload is not buffered; the test suite checks that these are.
+- Two runs with `3cf5fb5`, slot 03, 60 s each: active in both. Display off 61.2 fps (1% low 54.6), as in the runs above; display on 49.5 (42.8).
+  There was no run with the display on and the uploads off on this engine.
+- Not buffered: the 1280 x 720 frames of the movies (format `GL_YCBCR_422_APPLE`).
 
 ### What to do next, in order
 
@@ -1725,7 +1734,7 @@ results into this repository or the fork without PipeKnight's agreement.
    - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
    - The vertex setting gave about 0.5% (section above). The `glProgramEnvParameter4fvARB` work is finished.
    - The longer session with `cfbe460` (50 minutes, 2026-12-20) was fine, except for the freeze once a minute (section above).
-   - **Next:** a normal play session on `3205155` (pinned, not released), before a release. Slot 03 must be kept.
+   - **Next:** pin `3cf5fb5`, then a normal play session on it before a release; look for the pixel buffer line in the log. Slot 03 must be kept.
    - **After that:** fewer mode switches on the job threads: the context acquire and release, then groups of small OpenGL calls.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
      frame are left, of 15,892 in the earlier count.
