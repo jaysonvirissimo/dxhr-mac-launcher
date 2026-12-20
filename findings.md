@@ -1555,9 +1555,9 @@ results into this repository or the fork without PipeKnight's agreement.
 
 ### What to do next, in order
 
-1. **Start here: offer `TrackSharedFragmentShaderConstState` in the launcher**, as a checkbox that is off by default
-   (`launcher/Preferences.swift` already edits the same key for the frame rate). It gave about 7% in Detroit.
-   - First play with it on and look for wrong colours, light or effects while moving and in other places.
+1. **Start here: play with Faster drawing on** (`TrackSharedFragmentShaderConstState`). The launcher has the checkbox since
+   2026-12-19, off by default and in no release yet. It gave about 7% in Detroit.
+   - Look for wrong colours, light or effects while moving and in other places.
    - The game file also names `TrackSharedVertexShaderConstState` and `TrackVertexShaderConstState`. Not tried: what they
      do is not known. Test each alone, against the fragment setting only.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per

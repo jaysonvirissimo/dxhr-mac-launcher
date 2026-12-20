@@ -2,7 +2,8 @@
 // The launcher sets three values in it so that the Carbon options dialog and the
 // specification alert do not show. Nothing else in the file is changed, except the
 // screen mode (see `Display`) and, at the player's choice, Feral's performance
-// overlay (see `performanceStats`).
+// overlay (see `performanceStats`) and its tracking of shader constants (see
+// `sharedConstants`).
 //
 // The game replaces a file that it cannot read with its defaults, so the edit
 // keeps the game's own layout line for line and does not write the file again
@@ -44,6 +45,10 @@ enum GamePreferences {
     /// where and how it is drawn; the launcher leaves them alone.
     static let direct3DConfig = ["HKEY_CURRENT_USER", "Software", "IndirectX", "Direct3D", "Config"]
     static let performanceStats = "ShowPerformanceStats"
+    /// In the same key. When it is 1, the game does not send the shared fragment
+    /// shader constants to OpenGL again while they have not changed. The game's
+    /// default is off. About 7% more frames per second in Detroit (findings.md).
+    static let sharedConstants = "TrackSharedFragmentShaderConstState"
 
     static let screenDepth = 32
     
@@ -106,32 +111,32 @@ enum GamePreferences {
     /// The file for a game that has never run: the root keys and the switches.
     static var minimal: String { minimal(display: nil) }
 
-    static func minimal(display: Display?, performanceStats: Bool = false) -> String {
+    static func minimal(display: Display?, performanceStats: Bool = false, sharedConstants: Bool = false) -> String {
         // The switches are known to fit this text.
-        (try? edit(empty, display: display, performanceStats: performanceStats).text) ?? ""
+        (try? edit(empty, display: display, performanceStats: performanceStats, sharedConstants: sharedConstants).text) ?? ""
     }
 
     /// The text with the switches set, or nil when they are set already.
-    static func patched(_ text: String, display: Display? = nil, performanceStats: Bool = false) throws -> String? {
-        let result = try edit(text, display: display, performanceStats: performanceStats)
+    static func patched(_ text: String, display: Display? = nil, performanceStats: Bool = false, sharedConstants: Bool = false) throws -> String? {
+        let result = try edit(text, display: display, performanceStats: performanceStats, sharedConstants: sharedConstants)
         return result.changed.isEmpty ? nil : result.text
     }
 
     /// The switches that are not yet set in the text.
-    static func pending(_ text: String, display: Display? = nil, performanceStats: Bool = false) throws -> [Switch] {
-        try edit(text, display: display, performanceStats: performanceStats).changed
+    static func pending(_ text: String, display: Display? = nil, performanceStats: Bool = false, sharedConstants: Bool = false) throws -> [Switch] {
+        try edit(text, display: display, performanceStats: performanceStats, sharedConstants: sharedConstants).changed
     }
 
     /// Sets the switches in the game's file. Gives the names of the values it
     /// changed. Before a change, the file is copied to `backupURL`. With a display,
     /// the screen mode is set too when it is not one of the display's. The
-    /// performance overlay is turned on or off as asked.
+    /// performance overlay and the tracking of constants are turned on or off as asked.
     @discardableResult
     static func apply(to file: URL = fileURL, backup: URL = backupURL, display: Display? = nil,
-                      performanceStats: Bool = false) throws -> [String] {
+                      performanceStats: Bool = false, sharedConstants: Bool = false) throws -> [String] {
         let manager = FileManager.default
         guard manager.fileExists(atPath: file.path) else {
-            let result = try edit(empty, display: display, performanceStats: performanceStats)
+            let result = try edit(empty, display: display, performanceStats: performanceStats, sharedConstants: sharedConstants)
             try manager.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data(result.text.utf8).write(to: file, options: .atomic)
             return result.changed.map(\.name)
@@ -139,7 +144,7 @@ enum GamePreferences {
         guard let text = String(data: try Data(contentsOf: file), encoding: .utf8) else {
             throw Failure.unreadable
         }
-        let result = try edit(text, display: display, performanceStats: performanceStats)
+        let result = try edit(text, display: display, performanceStats: performanceStats, sharedConstants: sharedConstants)
         guard !result.changed.isEmpty else { return [] }
         let permissions = try manager.attributesOfItem(atPath: file.path)[.posixPermissions]
         if manager.fileExists(atPath: backup.path) { try manager.removeItem(at: backup) }
@@ -299,7 +304,7 @@ enum GamePreferences {
     }
 
     private static func edit(_ text: String, display: Display? = nil,
-                             performanceStats: Bool = false) throws -> (text: String, changed: [Switch]) {
+                             performanceStats: Bool = false, sharedConstants: Bool = false) throws -> (text: String, changed: [Switch]) {
         let ending = text.contains("\r\n") ? "\r\n" : "\n"
         var lines = text.components(separatedBy: ending)
         // Each key must be closed, also when no value needs a change.
@@ -319,11 +324,14 @@ enum GamePreferences {
             items += display.switches
         }
         // On: the value is 1. Off: a value that is there becomes 0; none is added.
-        let overlay = Switch(key: direct3DConfig, name: GamePreferences.performanceStats, value: performanceStats ? 1 : 0)
-        if performanceStats {
-            items.append(overlay)
-        } else if let current = try integer(overlay.name, in: direct3DConfig, lines: lines), current != 0 {
-            items.append(overlay)
+        for (name, on) in [(GamePreferences.performanceStats, performanceStats),
+                           (GamePreferences.sharedConstants, sharedConstants)] {
+            let item = Switch(key: direct3DConfig, name: name, value: on ? 1 : 0)
+            if on {
+                items.append(item)
+            } else if let current = try integer(name, in: direct3DConfig, lines: lines), current != 0 {
+                items.append(item)
+            }
         }
         for item in items where try set(item, in: &lines) {
             changed.append(item)

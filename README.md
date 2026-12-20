@@ -41,6 +41,11 @@ If the launcher does not find the game, click **Choose Game…** and select its 
 **Show frame rate** turns on the game's own overlay, with frames per second in a corner of
 the screen, from the next **Play**.
 
+**Faster drawing (experimental)** turns on a setting of the game that skips drawing data it has
+already sent. A street in Detroit ran about 7% faster with it on the tested Mac. It is off by
+default and not yet tested in long play: if colors, light or effects look wrong, turn it off.
+Versions up to 0.2.0 do not have it.
+
 ## Known problems
 
 - The game can be slow in places. On the tested Mac at 1920x1080, with shadows, SSAO and
@@ -68,6 +73,7 @@ Before each start, the launcher sets a few values in the game's preferences:
 - If the screen mode in the file is not one that your display has, it sets the display's
   current mode.
 - It turns the frame rate overlay on or off.
+- It turns the game's `TrackSharedFragmentShaderConstState` setting on or off (**Faster drawing**).
 
 When it changes the file, it keeps the text from before next to it, as
 `Preferences Data.launcher-backup` in

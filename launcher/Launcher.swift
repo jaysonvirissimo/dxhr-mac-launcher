@@ -22,8 +22,11 @@ private let failureLogLines = 60
 private let newIssueURL = "https://github.com/jaysonvirissimo/dxhr-mac-launcher/issues/new?template=bug-report.md"
 /// The player's choice for Feral's performance overlay (frames per second).
 private let performanceStatsDefault = "showPerformanceStats"
+/// The player's choice for the game's tracking of shared fragment constants.
+private let sharedConstantsDefault = "trackSharedConstants"
 
 private var performanceStatsChosen: Bool { UserDefaults.standard.bool(forKey: performanceStatsDefault) }
+private var sharedConstantsChosen: Bool { UserDefaults.standard.bool(forKey: sharedConstantsDefault) }
 
 private enum LaunchError: LocalizedError {
     case wrongApp, missingSteam, startingSteam, missingRuntime, activeSession, logCreation
@@ -232,7 +235,8 @@ private final class Launcher: NSObject, NSApplicationDelegate, NSMenuItemValidat
         if let data = try? Data(contentsOf: preferences) {
             do {
                 guard let text = String(data: data, encoding: .utf8) else { throw GamePreferences.Failure.unreadable }
-                let pending = try GamePreferences.pending(text, display: .main, performanceStats: performanceStatsChosen).map { "\($0.name) = \($0.value)" }
+                let pending = try GamePreferences.pending(text, display: .main, performanceStats: performanceStatsChosen,
+                                                          sharedConstants: sharedConstantsChosen).map { "\($0.name) = \($0.value)" }
                 print("preferences: \(pending.isEmpty ? "the switches are set" : "Play will set " + pending.joined(separator: ", "))")
             } catch {
                 print("preferences: \(error.localizedDescription)")
@@ -242,12 +246,13 @@ private final class Launcher: NSObject, NSApplicationDelegate, NSMenuItemValidat
             print("preferences: no file (Play makes one)")
         }
         print("frame rate overlay: \(performanceStatsChosen ? "on" : "off")")
+        print("faster drawing: \(sharedConstantsChosen ? "on" : "off")")
         print(ready ? "ready: yes" : "ready: no")
         return ready ? 0 : 1
     }
 
     private let window = NSWindow(
-        contentRect: NSRect(x: 0, y: 0, width: 560, height: 210),
+        contentRect: NSRect(x: 0, y: 0, width: 560, height: 240),
         styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false
     )
     private let path = NSTextField(labelWithString: "")
@@ -256,6 +261,7 @@ private final class Launcher: NSObject, NSApplicationDelegate, NSMenuItemValidat
     private let choose = NSButton(title: "Choose Game…", target: nil, action: nil)
     private let logs = NSButton(title: "Show Logs", target: nil, action: nil)
     private let frameRate = NSButton(checkboxWithTitle: "Show frame rate", target: nil, action: nil)
+    private let fasterDrawing = NSButton(checkboxWithTitle: "Faster drawing (experimental)", target: nil, action: nil)
     private var game: URL?
     private var process: Process?
     private var lastLog: URL?
@@ -285,10 +291,17 @@ private final class Launcher: NSObject, NSApplicationDelegate, NSMenuItemValidat
         frameRate.action = #selector(toggleFrameRate)
         frameRate.state = performanceStatsChosen ? .on : .off
         frameRate.toolTip = "Shows the game's own overlay with frames per second and frame time. Takes effect at the next Play."
-        let actions = NSStackView(views: [logs, frameRate, NSView(), choose, play])
+        fasterDrawing.target = self
+        fasterDrawing.action = #selector(toggleFasterDrawing)
+        fasterDrawing.state = sharedConstantsChosen ? .on : .off
+        fasterDrawing.toolTip = "Uses a setting of the game that skips repeated drawing data. If colors, light or effects look wrong, turn it off. Takes effect at the next Play."
+        let options = NSStackView(views: [frameRate, fasterDrawing])
+        options.orientation = .horizontal
+        options.spacing = 20
+        let actions = NSStackView(views: [logs, NSView(), choose, play])
         actions.orientation = .horizontal
         actions.spacing = 8
-        let fields = NSStackView(views: [title, subtitle, path, status, actions])
+        let fields = NSStackView(views: [title, subtitle, path, status, options, actions])
         fields.orientation = .vertical
         fields.alignment = .leading
         fields.spacing = 12
@@ -388,6 +401,10 @@ private final class Launcher: NSObject, NSApplicationDelegate, NSMenuItemValidat
         UserDefaults.standard.set(frameRate.state == .on, forKey: performanceStatsDefault)
     }
 
+    @objc private func toggleFasterDrawing() {
+        UserDefaults.standard.set(fasterDrawing.state == .on, forKey: sharedConstantsDefault)
+    }
+
     @objc private func showLogs() {
         if lastLog.map({ FileManager.default.isReadableFile(atPath: $0.path) }) != true {
             lastLog = latestSessionLog()
@@ -445,7 +462,8 @@ private final class Launcher: NSObject, NSApplicationDelegate, NSMenuItemValidat
             let game = try verifiedGame(at: game)
             let child = try gameProcess(for: game)
             try requireSteam()
-            let changed = try GamePreferences.apply(display: .main, performanceStats: performanceStatsChosen)
+            let changed = try GamePreferences.apply(display: .main, performanceStats: performanceStatsChosen,
+                                                    sharedConstants: sharedConstantsChosen)
 
             let log = try newSessionLog()
             lastLog = log
@@ -455,6 +473,7 @@ private final class Launcher: NSObject, NSApplicationDelegate, NSMenuItemValidat
             var header = "[launcher] DXHR Launcher \(launcherVersion), mac32 \(runtimeCommit)\n[launcher] game: \(game.path)\n"
             if !changed.isEmpty { header += "[launcher] preferences set: \(changed.joined(separator: ", "))\n" }
             header += "[launcher] frame rate overlay: \(performanceStatsChosen ? "on" : "off")\n"
+            header += "[launcher] faster drawing: \(sharedConstantsChosen ? "on" : "off")\n"
             try output.write(contentsOf: Data(header.utf8))
 
             child.standardOutput = output
@@ -469,6 +488,7 @@ private final class Launcher: NSObject, NSApplicationDelegate, NSMenuItemValidat
             play.isEnabled = false
             choose.isEnabled = false
             frameRate.isEnabled = false
+            fasterDrawing.isEnabled = false
             status.stringValue = "The game is running."
         } catch {
             status.stringValue = launchFailure(error)
@@ -480,6 +500,7 @@ private final class Launcher: NSObject, NSApplicationDelegate, NSMenuItemValidat
         play.isEnabled = true
         choose.isEnabled = true
         frameRate.isEnabled = true
+        fasterDrawing.isEnabled = true
         guard signaled || code != 0 else {
             status.stringValue = readyText
             return

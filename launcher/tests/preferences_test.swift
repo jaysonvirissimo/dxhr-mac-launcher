@@ -266,6 +266,36 @@ func screen(_ w: Int, _ h: Int, _ r: Int, _ d: Int) -> String {
                 && value(statsName, at: config, in: GamePreferences.minimal) == nil
         }
 
+        // The tracking of shared fragment constants, in the same key.
+        let sharedName = GamePreferences.sharedConstants
+        let track = "                        <value name=\"TrackFragmentShaderConstState\" type=\"integer\">1</value>\n"
+        func shared(_ v: Int) -> String {
+            "                        <value name=\"TrackSharedFragmentShaderConstState\" type=\"integer\">\(v)</value>\n"
+        }
+        check("constants off and no value: no change") { try GamePreferences.patched(withConfig(track + mtgl)) == nil }
+        check("constants on: the value goes in at its place in the order, nothing else changes") {
+            try GamePreferences.pending(withConfig(track + mtgl), sharedConstants: true).map(\.name) == [sharedName]
+                && GamePreferences.patched(withConfig(track + mtgl), sharedConstants: true) == withConfig(track + shared(1) + mtgl)
+        }
+        check("constants on and set: no change") {
+            try GamePreferences.patched(withConfig(track + shared(1) + mtgl), sharedConstants: true) == nil
+        }
+        check("constants off and set: the value becomes 0") {
+            try GamePreferences.patched(withConfig(track + shared(1) + mtgl)) == withConfig(track + shared(0) + mtgl)
+        }
+        check("both options on: both values are set") {
+            try GamePreferences.patched(withConfig(track + mtgl), performanceStats: true, sharedConstants: true)
+                == withConfig(stats(1) + track + shared(1) + mtgl)
+        }
+        check("one option on, the other turned off") {
+            try GamePreferences.patched(withConfig(stats(1) + track + mtgl), sharedConstants: true)
+                == withConfig(stats(0) + track + shared(1) + mtgl)
+        }
+        check("the first-run file with constants on has it set") {
+            value(sharedName, at: config, in: GamePreferences.minimal(display: nil, sharedConstants: true)) == "1"
+                && value(sharedName, at: config, in: GamePreferences.minimal) == nil
+        }
+
         // The file on disk: backup, change, and no second change.
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("dxhr-launcher-test-\(UUID().uuidString)", isDirectory: true)
