@@ -1569,7 +1569,7 @@ results into this repository or the fork without PipeKnight's agreement.
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
   M7, a release for other users: 0.1.0, 0.2.0 and 0.3.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `25de864` (2026-12-20), not released yet. Release 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
+- `launcher/runtime.conf` pins mac32 `d6c6470` (2026-12-20), not released yet. Release 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
   0.1.0 has `eb66515`. All
   its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
@@ -1649,6 +1649,27 @@ results into this repository or the fork without PipeKnight's agreement.
 - The game also checks when the player comes back from another application; those stops of several seconds are the pause while away.
 - Data: `baseline/signature-checks-2026-12-20.csv` (the rows with long frames in the first five minutes of the play run are those pauses).
 
+**The game's frame rate display is expensive, and two faults in the buffer sizes are fixed (2026-12-20, mac32 `d6c6470`).**
+
+- **The faults** (`cfbe460` and `25de864`), both found by PipeKnight: a remembered size stayed when the storage was replaced through a
+  target that we do not follow, and a deleted buffer that was still bound somewhere was taken for the new buffer with its name. Neither
+  was seen in the game. Test `gl_buffer_identity` fails on `cfbe460` and passes on `d6c6470`, also with `check`.
+- **Detroit, slot 03, frame rate display off** (`ShowPerformanceStats` 0), 60 s each, same procedure as on 2026-12-19:
+
+  | `MAC32_GL_BUFFERS` | Average fps | 1% low | Median |
+  |---|---|---|---|
+  | 0 | 56.4 | 50.0 | 17.68 ms |
+  | 1 | 57.8 | 51.8 | 17.26 ms |
+  | 1 | 57.7 | 51.8 | 17.30 ms |
+  | 0 | 56.3 | 49.4 | 17.72 ms |
+
+- With the display off, remembering the buffer sizes gives about 2.4%, not 8%: most of the waits came from the display itself.
+- **With the display on, the same scene gave 48.4 fps** (2026-12-19, `cfbe460`, value 1), so turning it off gives about 19%. The two sets
+  are from different days and commits; there was no run with the display on between these four.
+- The runs of 2026-12-19 had the display on; for older runs it was not checked. Measure with it off from now on; the
+  frame log and the macOS log line (section above) do not need it.
+- Data: `baseline/frameintervals-display-off-2026-12-20.csv`.
+
 ### What to do next, in order
 
 1. **Start here: play with Faster drawing on** (`TrackSharedFragmentShaderConstState`). The launcher has the checkbox since
@@ -1660,7 +1681,7 @@ results into this repository or the fork without PipeKnight's agreement.
      with `tools/sample-guest.c`, to see what the main thread waits for now. Slot 03 must be kept.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
      frame are left, of 15,892 in the earlier count.
-   - The control engine is `25de864`.
+   - The control engine is `d6c6470`. Runs are with the frame rate display off.
 2. **Small, only if wanted:**
    - `__isnanf` and `__isfinitef` in guest code (7,420 calls per frame in Detroit, at most about 0.8 ms over all
      threads). Read pull request 7 first.
