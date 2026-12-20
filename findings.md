@@ -1578,7 +1578,7 @@ results into this repository or the fork without PipeKnight's agreement.
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
   M7, a release for other users: 0.1.0 to 0.4.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `3205155` (2026-12-20), not released yet. Release 0.4.0 has `d6c6470`; 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
+- `launcher/runtime.conf` pins mac32 `3cf5fb5` (2026-12-20), not released yet. Release 0.4.0 has `d6c6470`; 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
   0.1.0 has `eb66515`. All
   its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
@@ -1721,7 +1721,7 @@ results into this repository or the fork without PipeKnight's agreement.
   the pixel buffer. The session was clean, but it tests only the rest of the engine. One texture with client storage
   (`GL_UNPACK_CLIENT_STORAGE_APPLE`) turned the buffered uploads off for the whole run. That this was the reason follows from
   elimination: the timed runs had the display off, and in a run with it off the game never sets client storage.
-- **Corrected in mac32 `3cf5fb5`** (branch `fix/upload-client-storage`): that exception is gone. With client storage, an upload from a buffer gives the
+- **Corrected in mac32 `3cf5fb5`**: that exception is gone. With client storage, an upload from a buffer gives the
   same texture and the same program memory. The log now says why an upload is not buffered; the test suite checks that these are.
 - Two runs with `3cf5fb5`, slot 03, 60 s each: active in both. Display off 61.2 fps (1% low 54.6), as in the runs above; display on 49.5 (42.8).
   There was no run with the display on and the uploads off on this engine.
@@ -1734,11 +1734,11 @@ results into this repository or the fork without PipeKnight's agreement.
    - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
    - The vertex setting gave about 0.5% (section above). The `glProgramEnvParameter4fvARB` work is finished.
    - The longer session with `cfbe460` (50 minutes, 2026-12-20) was fine, except for the freeze once a minute (section above).
-   - **Next:** pin `3cf5fb5`, then a normal play session on it before a release; look for the pixel buffer line in the log. Slot 03 must be kept.
+   - **Next:** a normal play session on `3cf5fb5` (pinned, not released), before a release; look for the pixel buffer line in the log. Slot 03 must be kept.
    - **After that:** fewer mode switches on the job threads: the context acquire and release, then groups of small OpenGL calls.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
      frame are left, of 15,892 in the earlier count.
-   - The control engine is `3205155`. Runs are with the frame rate display off.
+   - The control engine is `3cf5fb5`. Runs are with the frame rate display off.
 2. **Small, only if wanted:**
    - `__isnanf` and `__isfinitef` in guest code (7,420 calls per frame in Detroit, at most about 0.8 ms over all
      threads). Read pull request 7 first.
