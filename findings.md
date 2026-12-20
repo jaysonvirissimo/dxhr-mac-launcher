@@ -1696,6 +1696,28 @@ results into this repository or the fork without PipeKnight's agreement.
 - OpenGL's threads are at 85%, so the job chain cannot gain more than about 15% before they set the limit.
 - Data: `baseline/profile-street-2026-12-20.csv`.
 
+**The wait in `glTexSubImage2D` is gone: about 6.6% more in Detroit (2026-12-20, mac32 `3205155`, branch `perf/texture-uploads`).**
+
+- **The change** (`src/gl_buffers.c`): the engine copies the pixels to a pixel buffer of its own and uploads from there, so OpenGL does not
+  make the caller wait for its thread. It remembers the `glPixelStorei` values, because asking OpenGL for them waits too.
+  `MAC32_GL_UPLOADS=0` passes the call on as before. It also does so without the multithreaded OpenGL engine, for formats it does not know,
+  above 16 MB, and when the program uses its own pixel buffer, its own buffer names or client storage.
+- The upload in the street is one of 256 x 128, BGRA, 8 bits a channel.
+- **Slot 03, standing still, frame rate display off**, 60 s each, same engine, in this order:
+
+  | `MAC32_GL_UPLOADS` | Average fps | 1% low | Median |
+  |---|---|---|---|
+  | 0 | 57.8 | 51.9 | 17.28 ms |
+  | 1 | 61.6 | 54.9 | 16.19 ms |
+  | 1 | 61.6 | 54.8 | 16.18 ms |
+  | 0 | 57.9 | 51.6 | 17.24 ms |
+
+  The frame is 1.1 ms shorter, of the 1.3 to 1.7 ms that the wait took.
+- **Tests:** `gl_texture_upload` (layouts, formats, refused values, other contexts, memory next to pages that cannot be read); it finds
+  eight faults put in on purpose. `make test` passes. In a separate program the pixels were the same as without the buffer in 21 formats.
+- Same picture in the screenshots, no new kinds of log lines except the change's own. Not tested: normal play, other levels.
+- Data: `baseline/frameintervals-gl-uploads-2026-12-20.csv`.
+
 ### What to do next, in order
 
 1. **Start here: play with Faster drawing on** (`TrackSharedFragmentShaderConstState`). The launcher has the checkbox since
@@ -1703,8 +1725,7 @@ results into this repository or the fork without PipeKnight's agreement.
    - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
    - The vertex setting gave about 0.5% (section above). The `glProgramEnvParameter4fvARB` work is finished.
    - The longer session with `cfbe460` (50 minutes, 2026-12-20) was fine, except for the freeze once a minute (section above).
-   - **Next:** try to remove the wait in `glTexSubImage2D` (section above): the engine copies the pixels to a pixel buffer, so that
-     OpenGL can go on without waiting. First find the size and format of that upload. Slot 03 must be kept.
+   - **Next:** play with `3205155`, then pin it. Slot 03 must be kept.
    - **After that:** fewer mode switches on the job threads: the context acquire and release, then groups of small OpenGL calls.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
      frame are left, of 15,892 in the earlier count.
