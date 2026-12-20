@@ -1511,8 +1511,10 @@ it and offers it as an option (public: pull request 6 of `mac32-game-launcher`).
 - **Picture**: no difference seen in screenshots of the same view. Not checked: movement, other places, fights.
 - The preferences were put back after these runs.
 - **First play from the launcher with Faster drawing on** (2026-12-19, session 193310, under 2 minutes, mac32 `1e67a89`):
-  the player saw nothing wrong. The log has no kind of fault line that the two sessions before it lack. This is a short
-  check, not yet the play session that a release needs: other places and fights are still open.
+  the player saw nothing wrong. The log has no kind of fault line that the two sessions before it lack.
+- **Second play, same engine and option** (session 201303, about 8 minutes): the player went further and reports no
+  issues. The log has no new kind of line, and the game wrote three saves. Which places and whether there was a fight
+  were not noted.
 
 ## How to pick this up (written 2026-12-11, updated 2026-12-19)
 
@@ -1560,7 +1562,7 @@ results into this repository or the fork without PipeKnight's agreement.
 
 1. **Start here: play with Faster drawing on** (`TrackSharedFragmentShaderConstState`). The launcher has the checkbox since
    2026-12-19, off by default and in no release yet. It gave about 7% in Detroit.
-   - A first short session was fine. Play longer, and look for wrong colours, light or effects while moving and in other places.
+   - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
    - The game file also names `TrackSharedVertexShaderConstState` and `TrackVertexShaderConstState`. Not tried: what they
      do is not known. Test each alone, against the fragment setting only.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
