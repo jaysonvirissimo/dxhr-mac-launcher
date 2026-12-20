@@ -865,7 +865,7 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
   loading were done in session 162819 with the same engine.
 - Published as the pre-release `v0.2.0` on 2026-12-18. Still not tested on another Mac.
 
-**Version 0.3.0 (prepared 2026-12-19, not published yet).**
+**Version 0.3.0 (2026-12-19).**
 
 - It pins mac32 `1e67a89`, which corrects the lock fault of 0.2.0 (section "Fewer host calls"), and adds the
   **Faster drawing (experimental)** checkbox, off by default.
@@ -874,6 +874,9 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - The zip, built from `f0ac69f`: the self-test and all 82 test programs pass with the engine unpacked from it, and that engine is
   the same, byte for byte, as the one played.
 - The fps of the Detroit runs of 2026-12-19 are from another save than those of 0.2.0: do not compare them.
+- Published as the pre-release `v0.3.0` on 2026-12-19. The public zip has the checksum of the local one. The trial of a draft
+  download was left out: it passed for 0.1.0 and 0.2.0, and the packaging is the same. Do it again when the packaging,
+  the signature or the minimum macOS changes. Still not tested on another Mac.
 
 ## Checkpoints
 
@@ -1546,9 +1549,9 @@ results into this repository or the fork without PipeKnight's agreement.
   clean exits for in-game Quit and Command-Q; Command-Q then cancel goes on. M6
   waits: group 1, the test harness, is open upstream as pull request 2 (2026-12-15), and
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
-  M7, a release for other users: 0.1.0 and 0.2.0 are published as pre-releases (section M7
+  M7, a release for other users: 0.1.0, 0.2.0 and 0.3.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `1e67a89` (2026-12-19). 0.3.0 has it, prepared and not published yet; 0.2.0 has `391c703` and
+- `launcher/runtime.conf` pins mac32 `1e67a89` (2026-12-19). Release 0.3.0 has it; 0.2.0 has `391c703` and
   0.1.0 has `eb66515`. All
   its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
