@@ -8,8 +8,8 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
 - It contains no game files. You need your own copy of the game on Steam.
 - Steam checks that you own the game, as usual.
 - It is an early version. The game has been played through the first mission, with saving
-  and loading. Version 0.2.0 was played for about 20 minutes, in Detroit. Later parts of the
-  game have not been tested.
+  and loading. Version 0.2.0 was played for about 20 minutes, in Detroit, and the runtime of
+  0.3.0 for about 10 minutes. Later parts of the game have not been tested.
 
 ## What you need
 
@@ -21,7 +21,7 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
 
 ## Install and play
 
-1. **[Download DXHR Launcher 0.2.0](https://github.com/jaysonvirissimo/dxhr-mac-launcher/releases/download/v0.2.0/DXHR-Launcher-0.2.0-mac32-391c703.zip)**
+1. **[Download DXHR Launcher 0.3.0](https://github.com/jaysonvirissimo/dxhr-mac-launcher/releases/download/v0.3.0/DXHR-Launcher-0.3.0-mac32-1e67a89.zip)**
    and open the zip. Move **DXHR Launcher** to your Applications folder.
 2. Open **DXHR Launcher**. macOS blocks it the first time, because the launcher is not
    registered with Apple. Click **Done**.
@@ -32,7 +32,7 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
 5. macOS can ask whether DXHR Launcher may find devices on your local network. The question
    most likely comes from the Steam library in the game. The game is tested with **Allow**.
 
-**Updating from 0.1.0:** quit the game, download the new version, and replace the old
+**Updating from an earlier version:** quit the game, download the new version, and replace the old
 **DXHR Launcher** in your Applications folder. Then do steps 2 and 3 again. Your saved games
 and settings stay.
 
@@ -43,8 +43,7 @@ the screen, from the next **Play**.
 
 **Faster drawing (experimental)** turns on a setting of the game that skips drawing data it has
 already sent. A street in Detroit ran about 7% faster with it on the tested Mac. It is off by
-default and not yet tested in long play: if colors, light or effects look wrong, turn it off.
-Versions up to 0.2.0 do not have it.
+default and was played for only about 10 minutes: if colors, light or effects look wrong, turn it off.
 
 ## Known problems
 

@@ -865,6 +865,14 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
   loading were done in session 162819 with the same engine.
 - Published as the pre-release `v0.2.0` on 2026-12-18. Still not tested on another Mac.
 
+**Version 0.3.0 (prepared 2026-12-19, not published yet).**
+
+- It pins mac32 `1e67a89`, which corrects the lock fault of 0.2.0 (section "Fewer host calls"), and adds the
+  **Faster drawing (experimental)** checkbox, off by default.
+- Played before it: sessions 193310 and 201303, about 10 minutes together, with the same engine and the option on, in a
+  build that still called itself 0.2.0. No play with the option off on this engine, except the measurement runs.
+- The fps of the Detroit runs of 2026-12-19 are from another save than those of 0.2.0: do not compare them.
+
 ## Checkpoints
 
 Record one row for each fork commit that changes behavior.
@@ -1488,7 +1496,7 @@ PipeKnight's code is in it.
   frame rate is higher than on 2026-12-18 because this is another save (slot 01, 2026-12-18 16:47:52), in a
   lighter place: do not compare the two days. Files: `baseline/frametimes-2026-12-19.csv` and
   `baseline/frameintervals-2026-12-19.csv`. The window starts 20 s after the last frame over 100 ms of the loading.
-- Not done: a play session on this engine, and a release. Launcher 0.2.0 still has `391c703`.
+- Launcher 0.2.0 still has `391c703`. 0.3.0 has the correction (section M7).
 
 #### The setting `TrackSharedFragmentShaderConstState` (2026-12-19, mac32 `1e67a89`)
 
@@ -1538,7 +1546,7 @@ results into this repository or the fork without PipeKnight's agreement.
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
   M7, a release for other users: 0.1.0 and 0.2.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `1e67a89` (2026-12-19). No release has it yet: 0.2.0 has `391c703` and
+- `launcher/runtime.conf` pins mac32 `1e67a89` (2026-12-19). 0.3.0 has it, prepared and not published yet; 0.2.0 has `391c703` and
   0.1.0 has `eb66515`. All
   its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
@@ -1561,7 +1569,7 @@ results into this repository or the fork without PipeKnight's agreement.
 ### What to do next, in order
 
 1. **Start here: play with Faster drawing on** (`TrackSharedFragmentShaderConstState`). The launcher has the checkbox since
-   2026-12-19, off by default and in no release yet. It gave about 7% in Detroit.
+   2026-12-19, off by default; 0.3.0 has it. It gave about 7% in Detroit.
    - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
    - The game file also names `TrackSharedVertexShaderConstState` and `TrackVertexShaderConstState`. Not tried: what they
      do is not known. Test each alone, against the fragment setting only.
