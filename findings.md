@@ -1578,7 +1578,7 @@ results into this repository or the fork without PipeKnight's agreement.
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
   M7, a release for other users: 0.1.0 to 0.4.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `d6c6470` (2026-12-20). Release 0.4.0 has it; 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
+- `launcher/runtime.conf` pins mac32 `3205155` (2026-12-20), not released yet. Release 0.4.0 has `d6c6470`; 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
   0.1.0 has `eb66515`. All
   its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
@@ -1696,7 +1696,7 @@ results into this repository or the fork without PipeKnight's agreement.
 - OpenGL's threads are at 85%, so the job chain cannot gain more than about 15% before they set the limit.
 - Data: `baseline/profile-street-2026-12-20.csv`.
 
-**The wait in `glTexSubImage2D` is gone: about 6.6% more in Detroit (2026-12-20, mac32 `3205155`, branch `perf/texture-uploads`).**
+**The wait in `glTexSubImage2D` is gone: about 6.6% more in Detroit (2026-12-20, mac32 `3205155`).**
 
 - **The change** (`src/gl_buffers.c`): the engine copies the pixels to a pixel buffer of its own and uploads from there, so OpenGL does not
   make the caller wait for its thread. It remembers the `glPixelStorei` values, because asking OpenGL for them waits too.
@@ -1725,11 +1725,11 @@ results into this repository or the fork without PipeKnight's agreement.
    - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
    - The vertex setting gave about 0.5% (section above). The `glProgramEnvParameter4fvARB` work is finished.
    - The longer session with `cfbe460` (50 minutes, 2026-12-20) was fine, except for the freeze once a minute (section above).
-   - **Next:** play with `3205155`, then pin it. Slot 03 must be kept.
+   - **Next:** a normal play session on `3205155` (pinned, not released), before a release. Slot 03 must be kept.
    - **After that:** fewer mode switches on the job threads: the context acquire and release, then groups of small OpenGL calls.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
      frame are left, of 15,892 in the earlier count.
-   - The control engine is `d6c6470`. Runs are with the frame rate display off.
+   - The control engine is `3205155`. Runs are with the frame rate display off.
 2. **Small, only if wanted:**
    - `__isnanf` and `__isfinitef` in guest code (7,420 calls per frame in Detroit, at most about 0.8 ms over all
      threads). Read pull request 7 first.
