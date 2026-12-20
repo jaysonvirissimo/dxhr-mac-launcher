@@ -1,0 +1,5 @@
+run,frames,minutes,median_ms,fps_mean,fps_1pct_low,p95_ms,p99_ms,over16_7,over33_3,over50_per_min,over100,worst_ms,compiles,links,slow_with_compile,host_share,host_calls_per_frame
+Detroit A1 disturbed (391c703),3296,1.0,18.1,54.9,37.5,18.7,22.2,3296,3,1.0,0,61.4,0,0,0/1,0.0,0
+Detroit B1 (1e67a89),3330,1.0,18.0,55.5,48.5,18.5,19.2,3329,1,0.0,0,48.5,0,0,-,0.0,0
+Detroit B2 (1e67a89),3309,1.0,18.1,55.1,46.6,18.7,20.1,3308,1,0.0,0,45.9,0,0,-,0.0,0
+Detroit A2 (391c703),3323,1.0,18.1,55.4,49.4,18.6,19.3,3319,0,0.0,0,33.2,0,0,-,0.0,0

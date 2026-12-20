@@ -1,0 +1,43 @@
+call,engine,ns_per_call,min,max,session
+loop,391c703 (control),2.2,2.2,2.3,two engines alternated 4 times
+loop,1e67a89 (corrected locks),2.2,2.2,2.2,two engines alternated 4 times
+pthread_self,391c703 (control),3.9,3.8,3.9,two engines alternated 4 times
+pthread_self,1e67a89 (corrected locks),3.9,3.8,3.9,two engines alternated 4 times
+pthread_getspecific,391c703 (control),4.4,4.4,4.4,two engines alternated 4 times
+pthread_getspecific,1e67a89 (corrected locks),4.4,4.3,4.4,two engines alternated 4 times
+pthread_setspecific,391c703 (control),4.1,4.1,4.1,two engines alternated 4 times
+pthread_setspecific,1e67a89 (corrected locks),4.1,4.1,4.1,two engines alternated 4 times
+memcmp 16,391c703 (control),5.1,5.1,5.2,two engines alternated 4 times
+memcmp 16,1e67a89 (corrected locks),5.1,5.1,5.1,two engines alternated 4 times
+memcmp 64,391c703 (control),8.1,8.0,8.1,two engines alternated 4 times
+memcmp 64,1e67a89 (corrected locks),8.1,8.1,8.1,two engines alternated 4 times
+memcmp 256,391c703 (control),22.6,22.6,22.7,two engines alternated 4 times
+memcmp 256,1e67a89 (corrected locks),22.6,22.6,22.8,two engines alternated 4 times
+memcmp 1024,391c703 (control),75.8,75.7,76.4,two engines alternated 4 times
+memcmp 1024,1e67a89 (corrected locks),76.1,75.8,76.3,two engines alternated 4 times
+memcpy 16,391c703 (control),5.7,5.7,5.7,two engines alternated 4 times
+memcpy 16,1e67a89 (corrected locks),5.7,5.7,5.7,two engines alternated 4 times
+memcpy 256,391c703 (control),7.9,7.9,7.9,two engines alternated 4 times
+memcpy 256,1e67a89 (corrected locks),7.9,7.9,7.9,two engines alternated 4 times
+memcpy 512,391c703 (control),10.4,10.3,10.4,two engines alternated 4 times
+memcpy 512,1e67a89 (corrected locks),10.3,10.3,10.4,two engines alternated 4 times
+memcpy 1024,391c703 (control),16.2,16.1,16.3,two engines alternated 4 times
+memcpy 1024,1e67a89 (corrected locks),16.2,16.1,16.2,two engines alternated 4 times
+memcpy 4096,391c703 (control),53.4,53.4,53.9,two engines alternated 4 times
+memcpy 4096,1e67a89 (corrected locks),53.6,53.4,53.7,two engines alternated 4 times
+memcpy 65536,391c703 (control),965.6,945.1,979.6,two engines alternated 4 times
+memcpy 65536,1e67a89 (corrected locks),943.2,937.5,959.3,two engines alternated 4 times
+bzero 64,391c703 (control),5.5,5.5,5.6,two engines alternated 4 times
+bzero 64,1e67a89 (corrected locks),5.5,5.5,5.5,two engines alternated 4 times
+bzero 1024,391c703 (control),16.2,16.0,16.2,two engines alternated 4 times
+bzero 1024,1e67a89 (corrected locks),16.0,16.0,16.0,two engines alternated 4 times
+CGLGetCurrentContext,391c703 (control),160.9,159.3,161.5,two engines alternated 4 times
+CGLGetCurrentContext,1e67a89 (corrected locks),160.5,159.4,161.1,two engines alternated 4 times
+CGLLockContext+Unlock pair,391c703 (control),378.9,378.2,380.9,two engines alternated 4 times
+CGLLockContext+Unlock pair,1e67a89 (corrected locks),377.8,376.4,379.3,two engines alternated 4 times
+CGLLock+Unlock nested,391c703 (control),11.6,11.5,11.6,two engines alternated 4 times
+CGLLock+Unlock nested,1e67a89 (corrected locks),11.5,11.5,11.5,two engines alternated 4 times
+CGLSetCurrentContext,391c703 (control),159.1,158.5,161.6,two engines alternated 4 times
+CGLSetCurrentContext,1e67a89 (corrected locks),159.5,158.9,159.8,two engines alternated 4 times
+glProgramEnvParameter4fvARB,391c703 (control),127.4,127.0,131.0,two engines alternated 4 times
+glProgramEnvParameter4fvARB,1e67a89 (corrected locks),127.4,127.2,128.7,two engines alternated 4 times

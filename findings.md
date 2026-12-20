@@ -1450,13 +1450,45 @@ gives only our own checks and decisions. A local note has the details (see "How 
 - **No sign that the game does this.** Its program file has `CGLLockContext` and `CGLUnlockContext` only as imports,
   which are counted, and no `unlock` method name. The runs and play sessions showed no symptom. This is from reading the
   file, not a trace. But the fault is in generic code, so it must be corrected before stage 3 goes to upstream mac32.
-- Not checked on our fork: a context destroyed while locked, whose address a new context gets.
+- A context destroyed while locked, whose address a new context gets, was checked later that day: next paragraph.
 - **No regular stutter in our data.** In the 10 one-minute captures of
   `baseline/frameintervals-2026-12-18.csv`, frames at least 10 ms over the median are rare and not periodic: at most 3 in
   a capture, except the disturbed Detroit B2 (14, nearly all in its last 4 s).
 - **Public result:** PipeKnight's launcher will offer corrected nested locks for this game in Preview 35, off by default
   ([pull request 5](https://github.com/PipeKnight/mac32-game-launcher/pull/5), open on 2026-12-19). On the M4, opening office:
   117.0 to 125.3 fps.
+
+**Stage 3 corrected (2026-12-19, fork `1e67a89`, branch `perf/host-calls`).** Our own change of about 50 lines; none of
+PipeKnight's code is in it.
+
+- **The second fault is real.** A thread locks a context twice and destroys it, and a new context gets the same address:
+  the old count then matched the new context, and the thread's lock did not keep other threads out. On `391c703` this
+  happened with contexts made by CGL, `NSOpenGLContext` and `NSOpenGLView`.
+- **Unlocks that the guest does not count.** Before `CGLUnlockContext` from `dlsym`, `-[NSOpenGLContext unlock]` or
+  `CGLDestroyContext`, the host gets the full depth: the missing locks are taken there, and the guest's count ends
+  (`cgl_lock_to_host` in `src/pthread.c`). The AppKit method is replaced on the class, so `performSelector:` is covered.
+- **Reused addresses.** A new context always gets a new handle (`hobj_renew` in `src/objc.m`), so an old count on any
+  thread cannot match. This needs no list of threads.
+- Limits: a thread that let a locked context be destroyed through AppKit sends all its later locks to the host (correct,
+  but slow). Contexts that other system frameworks create are not covered.
+- **Tests.** `cgl_mixed_unlock` and `cgl_context_reuse` are new. Both fail on `391c703`, and both pass there with
+  `MAC32_HOST_LOCKS=1`. With the correction the self-test and all 82 programs pass, also with `MAC32_HOSTCALLS=1` and
+  with `MAC32_HOST_LOCKS=1`; the three lock tests passed 20 times each. A trace showed that 55 of the 72 contexts of the
+  reuse test had an address seen before.
+- **Per call**, two engines alternated 4 times (`baseline/hostcalls-2026-12-19.csv`), median: an outer pair 378.9 ns
+  before and 377.8 after, a nested pair 11.6 and 11.5. The guest code is the same.
+- **In the game**, Detroit, A B B A, the settings of 2026-12-18, A is `391c703` and B is `1e67a89`. Average fps / 1% low:
+
+  | A1 (disturbed) | B1 | B2 | A2 |
+  |---|---|---|---|
+  | 54.9 / 37.5 | 55.5 / 48.5 | 55.1 / 46.6 | 55.4 / 49.4 |
+
+  **No loss that these runs can show.** The average is 55.3 for B, and 55.4 for the undisturbed A2. Two runs of one engine
+  differed by 0.4 fps here, so a smaller change would not be seen. Podcasts took a processor for about 5 s in A1. The
+  frame rate is higher than on 2026-12-18 because this is another save (slot 01, 2026-12-18 16:47:52), in a
+  lighter place: do not compare the two days. Files: `baseline/frametimes-2026-12-19.csv` and
+  `baseline/frameintervals-2026-12-19.csv`. The window starts 20 s after the last frame over 100 ms of the loading.
+- Not done: a play session on this engine, and a release. Launcher 0.2.0 still has `391c703`.
 
 ## How to pick this up (written 2026-12-11, updated 2026-12-19)
 
@@ -1467,7 +1499,7 @@ same calls and several results a day are normal:
     gh pr list -R PipeKnight/mac32-game-launcher --state all
 
 The first repository is private (we have access). What we took from it on 2026-12-19 is in
-`private-notes/mac-game-compatibility.md`, on this Mac only and ignored by git. Read it before step 1. Do not copy its
+`private-notes/mac-game-compatibility.md`, on this Mac only and ignored by git. Read it first. Do not copy its
 results into this repository or the fork without PipeKnight's agreement.
 
 ### State
@@ -1480,14 +1512,14 @@ results into this repository or the fork without PipeKnight's agreement.
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
   M7, a release for other users: 0.1.0 and 0.2.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- The launcher pins mac32 `391c703` (fork `master`, pushed on 2026-12-18) from version 0.2.0 on;
+- `launcher/runtime.conf` pins mac32 `1e67a89` (2026-12-19). No release has it yet: 0.2.0 has `391c703` and
   0.1.0 has `eb66515`. All
   its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
   run), `8d8f136` (no arrow in windowed play after an app switch, problem 6) and
   `eb66515` (CGFloat arguments; the frame rate overlay draws). Then came stages 1 to 3 of "Fewer host
-  calls" and the thread key fix. The self-test and 80 test programs pass. Stage 3 has a known fault with no
-  symptom in the game ("What to do next", step 1); `MAC32_HOST_LOCKS=1` avoids it. The fork also has the branch
+  calls" and the thread key fix. The self-test and 82 test programs pass. Stage 3 in 0.2.0 has a fault with no
+  symptom in the game, corrected in `1e67a89`; `MAC32_HOST_LOCKS=1` avoids it. The fork also has the branch
   `test-harness` (group 1, pushed, pull request 2).
 - The launcher has a **Show frame rate** checkbox (2026-12-14). It is on in the
   player's launcher.
@@ -1502,26 +1534,15 @@ results into this repository or the fork without PipeKnight's agreement.
 
 ### What to do next, in order
 
-1. **Start here: correct stage 3, the nested context locks.** It is first because the fault is in a released
-   engine, and because the correction changes the cost of a lock: all later measurements need the corrected engine
-   as their control.
-   - Read pull request 10 of `mac-game-compatibility` and see whether it is merged and Preview 35 is released. It
-     has a correction made from our `391c703`. Do not design a second one before reading it. Ask PipeKnight before its code goes
-     into the public fork, unless the Preview 35 source archive (GPL) already has it.
-   - In the fork, write the test first: two locks, one release through `-[NSOpenGLContext unlock]` or `dlsym`, and a
-     second thread that must wait. It must fail on `391c703`. Add a test for a new context at the address of one that
-     was destroyed while locked.
-   - Done when `make test` passes (also with `MAC32_HOSTCALLS=1` and `MAC32_HOST_LOCKS=1`), `tools/callcost.c`
-     shows the nested and outer pair costs, and Detroit, A B B A against `391c703`, is no slower.
-   - If the correction costs the gain, keep `391c703` for this game only and leave stage 3 out of the upstream work.
-2. **The next speed gain to try: `glProgramEnvParameter4fvARB`** (stage 4 of the design document). It is the largest
+1. **Start here, the next speed gain to try: `glProgramEnvParameter4fvARB`** (stage 4 of the design document). It is the largest
    count left: 15,892 of 56,848 host calls per frame in Detroit, about 2 ms over all threads.
    - Idea, not tried: copy each call's arguments to a list in guest code, and run the list in order at the thread's next
      host call. This saves mode switches, not OpenGL calls, so each call keeps its own error and its own values.
    - Do not merge the calls into one `glProgramEnvParameters4fvEXT`: one bad index then changes the result for all of
      them. Read pull requests 9 and 11 before the design.
    - First count, in Detroit on this M1, how many of these calls come directly after each other. Stop if few do.
-3. **Small, only if wanted:**
+   - The control engine is `1e67a89`.
+2. **Small, only if wanted:**
    - `__isnanf` and `__isfinitef` in guest code (7,420 calls per frame in Detroit, at most about 0.8 ms over all
      threads). Read pull request 7 first.
    - `sinf` and `cosf` stay on the host: the result must be the same to the last bit. Pull request 9 has the comparison.
@@ -1531,10 +1552,10 @@ results into this repository or the fork without PipeKnight's agreement.
    - The opening office with a control run. PipeKnight asked for it, to compare the M1 with the M4.
 
    A dxhrfix-like stutter fix is not a live option (section "Shader cache, stutter and CPU profile").
-4. M7: wait for a report from another Mac. Problems 4 and 7, only if they come back.
-5. M6, when the maintainer answers pull request 2: the groups of `upstream-plan.md`, in
+3. M7: wait for a report from another Mac. Problems 4 and 7, only if they come back.
+4. M6, when the maintainer answers pull request 2: the groups of `upstream-plan.md`, in
    order. For the cursor change, see the limits under problem 6 first.
-6. Later: move our work into PipeKnight's general launcher (design document, section 14).
+5. Later: move our work into PipeKnight's general launcher (design document, section 14).
 
 ### Build and run
 
@@ -1581,7 +1602,6 @@ Ask the player before a run, and quit the game after it.
    Keys do not reach the game. To quit, send the quit Apple event to `com.khesin.mac32`, then
    click **ACCEPT**.
 
-### How the two input faults were found
 ### How the two input faults were found
 
 The same method should work for the open problems.
