@@ -1605,13 +1605,26 @@ results into this repository or the fork without PipeKnight's agreement.
   buffer (`glGetBufferParameteriv`). With `UseMTGL` 1, GL answers only after its own thread has worked through its queue. The main
   thread spends about 25% of its time there. In a counting run, 6 calls per frame took 5.4 ms of a 24.5 ms frame.
   `glMapBuffer` itself does not wait. A program on an old Mac did not make this query.
-- **Change, not yet measured in the game:** fork branch `perf/gl-buffer-state`, `cfbe460` (local). The engine remembers the size,
+- **The change:** fork branch `perf/gl-buffer-state`, `cfbe460` (local). The engine remembers the size,
   the flush mode and the bound buffer (`src/gl_buffers.c`), and asks GL only when it is not certain.
   `MAC32_GL_BUFFERS=0` asks as before; `check` compares each answer with GL's and stops at a difference.
   Test `gl_buffer_state` passes on the old and the new engine; with `check` it finds all seven faults that were put in on
   purpose. All 84 test programs pass in the three modes.
-- **The gain is not known.** The wait can move to another call. At most it is about 5 ms a frame.
-- Data: `baseline/profile-street-2026-12-19.csv`. `baseline/frameintervals-shared-fragment-2026-12-19.csv` has the single frame
+- **Result in Detroit, about 8% more** (slot 03, `cfbe460`, 60 s each, the four runs at the same time after the start):
+
+  | `MAC32_GL_BUFFERS` | Average fps | 1% low | Median |
+  |---|---|---|---|
+  | 0 | 44.9 | 40.8 | 22.31 ms |
+  | 1 | 48.4 | 45.0 | 20.76 ms |
+  | 1 | 48.4 | 45.1 | 20.75 ms |
+  | 0 | 44.8 | 40.7 | 22.34 ms |
+
+  Runs with the same value agree within 0.1 fps. The frame is 1.6 ms shorter, of the 5.4 ms that the calls took: something else
+  then holds the frame up; what it is was not measured.
+- **Check run:** with `check`, the start, the loading, the street and two turns of the camera (12,679 frames) gave no difference from
+  GL's own answers. Same picture in the screenshots, no new kinds of log lines. Not tested: normal play, other levels.
+- Data: `baseline/profile-street-2026-12-19.csv`. `baseline/frameintervals-gl-buffers-2026-12-19.csv` has the frame times of these
+  four runs. `baseline/frameintervals-shared-fragment-2026-12-19.csv` has the single frame
   times of the four fragment setting runs.
 
 ### What to do next, in order
@@ -1620,8 +1633,8 @@ results into this repository or the fork without PipeKnight's agreement.
    2026-12-19, off by default; 0.3.0 has it. It gave about 7% in Detroit.
    - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
    - The vertex setting gave about 0.5% (section above). The `glProgramEnvParameter4fvARB` work is finished.
-   - **Next: measure `perf/gl-buffer-state` in Detroit**, slot 03, `MAC32_GL_BUFFERS` 0 1 1 0, then one run with `check`.
-     If it gains, merge it into the fork and pin it. Slot 03 must be kept.
+   - **Next: merge `perf/gl-buffer-state` into the fork, pin it, and play with it** (a longer session). Then profile slot 03 again
+     with `tools/sample-guest.c`, to see what the main thread waits for now. Slot 03 must be kept.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
      frame are left, of 15,892 in the earlier count.
    - The control engine is `1e67a89`.
