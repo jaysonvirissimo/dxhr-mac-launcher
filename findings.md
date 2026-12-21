@@ -1732,6 +1732,20 @@ results into this repository or the fork without PipeKnight's agreement.
   of the change). 2.9 frames over 0.1 s a minute, as before. The "occasional slowdowns" are bursts of 20 frames of 150 to 530 ms over
   about 11 s; there were two here (13:07, 13:11) and two in session 100733 (10:18, 10:23), so they come from something else. Not yet explained.
 
+### The slowdown bursts: work of the main game thread (2026-12-20)
+
+- **Not one-off work.** The two long bursts of session 125603 have the same frame times one by one (338, 336, 229, 534, 170 ms and 335, 336, 229,
+  531, 172 ms), four minutes apart. So no shader compiling or first translation; the compiler and Rosetta's daemon also used almost no time.
+- Session 220013 (0.5.0, display off): `sample`, 2 s at 5 ms, started by the slow frames themselves; six bursts. The player left the
+  subway at 22:06:54: about 4 s, frames of 0.14 to 0.85 s. Disk reads differ (up to 24 MB/s, one burst without any), so the disk is not the main cause.
+- In the three bursts looked at by thread, the game's `WinMain` thread runs in 79 to 90% of the samples. The job threads mostly wait.
+- Share of that thread in our runtime, over the six bursts: `qsort` 1 to 25% (8% at the subway exit), host calls 8 to 22%, `glMapBuffer` 6 to 10%.
+  Rosetta hides the game's own functions here, so the rest is not split up.
+- `qsort` was a shell sort on the host, with two mode switches for each comparison. **mac32 branch `perf/guest-qsort` (local)** does it in
+  32-bit code: 10,000 elements of 16 bytes in 1.3 ms instead of 35 ms, equal elements in the same order as the system's `qsort`. **Not yet run in the game.**
+- Next: from slot 04 (near the subway exit), time the exit with `MAC32_HOST_SORT=1` and without, and count the host calls of `WinMain` in the burst.
+  Slots 03 and 04 must be kept.
+
 ### What to do next, in order
 
 1. **Start here: play with Faster drawing on** (`TrackSharedFragmentShaderConstState`). The launcher has the checkbox since
