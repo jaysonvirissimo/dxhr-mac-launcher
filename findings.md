@@ -1749,8 +1749,21 @@ results into this repository or the fork without PipeKnight's agreement.
   0.7 to 2 s, longest frames 0.23 to 0.36 s): `CFStringGetLength` 1.6 to 2.1 million times a second (about 7,000 in the 5 s before), and
   `CFStringCompareWithOptions` 0.4 to 0.5 million. The game's comparison function at `0xb1d120` asks for four lengths, then compares; probably a
   search for file names. At 158 and 240 ns a call that is about 45% of the thread's time.
-- **mac32 branch `perf/string-lengths` (local, `89de5a0`)**: 32-bit code reads the length from the string's handle, 3 ns. **Not yet timed in the game.**
-- Next: time the slow stretches old and new in one session. After that, `CFStringCompareWithOptions`. Slots 03 and 04 must be kept.
+- **mac32 branch `perf/string-lengths` (local, `89de5a0`)**: 32-bit code reads the length from the string's handle, 3 ns.
+- **In the game** (session at 22:36, in and out of the subway; a test engine changed between old and new after each slow stretch). The number
+  of comparisons identifies the same work, so three stretches can be paired. Time lost is what frames over 50 ms took beyond 16.7 ms each:
+
+  | Comparisons | Time lost, old | new | Longest frame, old | new |
+  |---|---|---|---|---|
+  | 0.91 million | 0.50 s | 0.15 s | 83 ms | 58 ms |
+  | 0.92 million | 0.85 s | 0.38 s | 308 ms | 163 ms |
+  | 1.56 million | 1.82 s | 0.66 s | 232 ms | 170 ms |
+
+  Together 62% less time lost. One pair each, so the size is rough. With the new version about 2% of the requests still go to the host.
+  No new log kinds, no crash report. Loading the save also makes about 6 million comparisons; its time was not compared.
+- Data: `baseline/subway-string-lengths-2026-12-20.csv`.
+- Next: a normal play session with both changes, then `CFStringCompareWithOptions` (0.3 to 0.5 million calls a second remain).
+  Slots 03 and 04 must be kept.
 
 ### What to do next, in order
 
