@@ -67,3 +67,9 @@ until the maintainer answers there: do not prepare them before we know that they
   `tests/objc_font_metrics.c`. It changes every guest-to-host message with a `d`
   argument, so it is worth a note in the pull request for the other programs upstream
   runs.
+- Added 2026-12-20: 13 later commits, all performance work, are in no group yet. Fork order: `0fa85a3` `2e30c1a` `0d75a23`
+  `d3f2083` `391c703` `1e67a89` `cfbe460` `25de864` `d6c6470` `3205155` `3cf5fb5` `0a38bb2` `89de5a0`. All are generic, and each
+  behaviour has a test. Send corrections together with what they correct (`1e67a89` with `391c703`, `d6c6470` with `cfbe460`,
+  `3cf5fb5` with `3205155`). They would be groups 15 and later: host calls and thread keys, OpenGL waits, signature checks,
+  sorting and strings. `0a38bb2` helps every program that sorts,
+  but needs `0d75a23`, which binds the 32-bit versions.

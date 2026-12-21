@@ -8,7 +8,7 @@
 | Target machine | Mac Mini M1, macOS 26.7.3 (25G342), Rosetta 2 installed |
 | Target game | Deus Ex: Human Revolution – Director's Cut, Steam app 238010, build 235963 |
 | Repositories | Refer to section 6.1 |
-| Last updated | 2026-12-18 |
+| Last updated | 2026-12-20 |
 
 ## 1. Overview
 
@@ -222,7 +222,7 @@ No monitoring or alerting is necessary. The software runs on one machine.
 
 ## 13. Optional work: performance
 
-Started 2026-12-17. Players get the results with launcher 0.2.0: Detroit standing still went from about 33 to 45 fps at 1920x1080, with shadows, SSAO and anti-aliasing off. Stage 3 was corrected on 2026-12-19 (not in a release yet). **The next step is stage 4 (item 2).** The steps and how to measure are in `findings.md`, "How to pick this up": start there.
+Started 2026-12-17. Players get the results with each launcher release. All frame rates here are from Detroit, standing still, at 1920x1080, with shadows, SSAO and anti-aliasing off. 0.2.0 went from about 33 to 45 fps. A busier street, with **Faster drawing** on and the frame rate display off, went from 56.4 (before the buffer sizes) to about 61 fps in 0.5.0. Item 2.8 is not in a release yet. **The next step is a play session with it, then the string comparisons.** The steps and how to measure are in `findings.md`, "How to pick this up": start there.
 
 Avoiding Rosetta or drawing with Metal directly is not in this list: refer to section 12 for the reasons.
 
@@ -237,8 +237,8 @@ State at the start, on 2026-12-17 ("Shader cache, stutter and CPU profile" in `f
    5. *Buffer sizes.* Done 2026-12-19 (fork `cfbe460`). mac32 asked GL for the size of a buffer at each `glMapBuffer`, and the main thread waited for GL's own thread. The engine now remembers it, and asks only when it is not certain. A busy street in Detroit went from 44.8 to 48.4 fps with the game's frame rate display on, and from 56.4 to 57.8 with it off. `MAC32_GL_BUFFERS=0` asks as before. Two faults in it are corrected in `d6c6470`.
    6. *Signature checks.* Done 2026-12-20 (fork `25de864`). The game checks its own code signature every minute on its main thread, which froze it for about 0.3 s. A check that passed is used again while the game's files are unchanged, and the real check runs on another thread. `MAC32_CODE_CHECKS=0` does each check in full.
    7. *Texture uploads.* Done 2026-12-20 (fork `3205155`, corrected in `3cf5fb5`). `glTexSubImage2D` from the program's memory made the caller wait for GL's own thread. The engine copies the pixels to its own pixel buffer first. Detroit went from 57.8 to 61.6 fps with the frame rate display off. `MAC32_GL_UPLOADS=0` passes the call on as before.
-   8. *Slow entry to new areas.* Done 2026-12-20 (fork `0a38bb2`, `89de5a0`). The game's main thread searches tables of strings there. `qsort` runs in 32-bit code, and so does `CFStringGetLength` for strings that the program made: the host keeps the length in the string's handle and drops it when a call could have changed the string. About 60% less time lost in slow frames at the subway exit.
-   9. *Stage 4, the GL parameter calls.* `glProgramEnvParameter4fvARB` is now the largest count (15,892 of 56,848 host calls per frame). Send several calls to the host in one mode switch, each still its own OpenGL call with its own copied values. Merging them into one OpenGL call is rejected. Not started, and on hold: the game's own setting `TrackSharedFragmentShaderConstState` removes the fragment part, which leaves 952 of these calls per frame, and gives about 7% in Detroit (2026-12-19). The math functions are no longer before it: `sinf` and `cosf` stay on the host, and `__isnanf` and `__isfinitef` are a small optional step.
+   8. *Slow entry to new areas.* Done 2026-12-20 (fork `0a38bb2`, `89de5a0`). The game's main thread searches tables of strings there. `qsort` runs in 32-bit code, and so does `CFStringGetLength` for strings that the program made: the host keeps the length in the string's handle and drops it when a call could have changed the string. In three pairs of the same work at the subway exit, 62% less time was lost in slow frames. `MAC32_HOST_SORT=1` and `MAC32_HOST_STRINGS=1` turn the two off. Not checked in normal play yet. Next: `CFStringCompareWithOptions`.
+   9. *Stage 4, the GL parameter calls.* `glProgramEnvParameter4fvARB` was the largest count (15,892 of 56,848 host calls per frame). Send several calls to the host in one mode switch, each still its own OpenGL call with its own copied values. Merging them into one OpenGL call is rejected. Not started, and on hold: the game's own setting `TrackSharedFragmentShaderConstState` removes the fragment part, which leaves 952 of these calls per frame, and gives about 7% in Detroit (2026-12-19). The math functions are no longer before it: `sinf` and `cosf` stay on the host, and `__isnanf` and `__isfinitef` are a small optional step.
 
    Measure each stage with `tools/callcost.c`, then in the game: control and candidate engines alternated after a warm-up, with the light frame log, then one full frame log run for the call counts. Stages 1 and 2 and the string functions are generic and can go upstream as a later group after M6; stage 3 only with its correction; the thread storage needs the maintainer's view.
 3. **Apple's OpenGL options.** The game's preferences have `UseMTGL` = 1 (the multithreaded OpenGL engine). Leave it at 1. PipeKnight tested it on an M4 (`mac-game-compatibility`, pull requests 8 and 9; private). A comparison on our M1 is optional and no longer the next step.

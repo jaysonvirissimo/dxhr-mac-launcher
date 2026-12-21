@@ -887,6 +887,13 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - The zip, built from `ef4385c`: all 89 test results pass with the engine unpacked from it. Published as the pre-release `v0.4.0` on
   2026-12-20; the public zip has the checksum of the local one. Still not tested on another Mac.
 
+**Version 0.5.0 (2026-12-20).**
+
+- It pins mac32 `3cf5fb5`: texture uploads that do not wait for GL (section "The wait in `glTexSubImage2D` is gone").
+- Played before it: 33 minutes with the same engine (session 125603), with Faster drawing on and the frame rate display off.
+- The zip, built from `a365bc7`: `launcher/release.sh` checked the files and the signature in it. The 92 test results are from the fork's
+  own build of `3cf5fb5`, not from the engine in the zip. Published as the pre-release `v0.5.0` on 2026-12-20. Still not tested on another Mac.
+
 ## Checkpoints
 
 Record one row for each fork commit that changes behavior.
@@ -1556,7 +1563,7 @@ Downtown Apartments: much lighter than the street, so do not compare the two. Av
   one frame of about 155 ms, 26 s after the loading, moved the window into the quit prompt.
 - Decision: not offered in the launcher. `TrackVertexShaderConstState` was not tried.
 
-## How to pick this up (written 2026-12-11, updated 2026-12-19)
+## How to pick this up (written 2026-12-11, updated 2026-12-20)
 
 **Performance work starts at step 1 of "What to do next".** First look for news, because PipeKnight works on the
 same calls and several results a day are normal:
@@ -1576,19 +1583,22 @@ results into this repository or the fork without PipeKnight's agreement.
   clean exits for in-game Quit and Command-Q; Command-Q then cancel goes on. M6
   waits: group 1, the test harness, is open upstream as pull request 2 (2026-12-15), and
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
-  M7, a release for other users: 0.1.0 to 0.4.0 are published as pre-releases (section M7
+  M7, a release for other users: 0.1.0 to 0.5.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `89de5a0` (2026-12-20), not released yet. Release 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`; 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
-  0.1.0 has `eb66515`. All
-  its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
+- `launcher/runtime.conf` pins mac32 `89de5a0` (2026-12-20), not released yet and not yet used for normal play. The app in
+  `build/` has it, but still calls itself 0.5.0, like the release. Release 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
+  0.3.0 has `1e67a89`; 0.2.0 has `391c703` and 0.1.0 has `eb66515`. The earlier
+  corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
   run), `8d8f136` (no arrow in windowed play after an app switch, problem 6) and
   `eb66515` (CGFloat arguments; the frame rate overlay draws). Then came stages 1 to 3 of "Fewer host
-  calls" and the thread key fix. The self-test and 82 test programs pass. Stage 3 in 0.2.0 has a fault with no
+  calls" and the thread key fix, and the work of 2026-12-19 and 2026-12-20 (sections below). `make test` passes, with 94 results. Stage 3 in 0.2.0 has a fault with no
   symptom in the game, corrected in `1e67a89`; `MAC32_HOST_LOCKS=1` avoids it. The fork also has the branch
   `test-harness` (group 1, pushed, pull request 2).
-- The launcher has a **Show frame rate** checkbox (2026-12-14). It is on in the
-  player's launcher.
+- The launcher has a **Show frame rate** checkbox (2026-12-14). It is off in the player's launcher since 2026-12-20, because the
+  display costs about 12 fps in the street. **Faster drawing** is on.
+- Saves used for measuring, not to be overwritten: slot 03 (busy Detroit street, standing still) and slot 04 (in the subway, near
+  the exit). Backups are next to the one named below: `dxhr-backup-2026-12-20-subway` has both.
 - Open problems: 4 (one hang during the intro movies) and 7 (one crash at start),
   each seen once. Performance is measured above.
 - Preferences in use (2026-12-18): 1920x1080 fullscreen, VSync off, `AntiAliasingMode` 0, `SSAO` 0,
@@ -1730,7 +1740,7 @@ results into this repository or the fork without PipeKnight's agreement.
   line. No crash reports, no new log kinds, no graphical faults seen. 10 s blocks after loading: median 86 fps, 10th percentile 63
   (session 100733, display on: 69 and 50; the display alone costs about 12 fps in the street, and the places differ, so this is not a measure
   of the change). 2.9 frames over 0.1 s a minute, as before. The "occasional slowdowns" are bursts of 20 frames of 150 to 530 ms over
-  about 11 s; there were two here (13:07, 13:11) and two in session 100733 (10:18, 10:23), so they come from something else. Not yet explained.
+  about 11 s; there were two here (13:07, 13:11) and two in session 100733 (10:18, 10:23), so they come from something else (next section).
 
 ### The slowdown bursts: work of the main game thread (2026-12-20)
 
@@ -1742,7 +1752,7 @@ results into this repository or the fork without PipeKnight's agreement.
 - Share of that thread in our runtime, over the six bursts: `qsort` 1 to 25% (8% at the subway exit), host calls 8 to 22%, `glMapBuffer` 6 to 10%.
   Rosetta hides the game's own functions here, so the rest is not split up.
 - `qsort` was a shell sort on the host, with two mode switches for each comparison. **mac32 `0a38bb2`** does it in
-  32-bit code: 10,000 elements of 16 bytes in 1.3 ms instead of 35 ms, equal elements in the same order as the system's `qsort`. **Not yet run in the game.**
+  32-bit code: 10,000 elements of 16 bytes in 1.3 ms instead of 35 ms, equal elements in the same order as the system's `qsort`. In use in the sessions of 22:17, 22:23 and 22:36, without a new kind of log message.
 - **Sorting is not the cause at the subway exit.** Timed in the game (session at 22:17): 2 ms of `qsort` in an exit with frames of 0.2 s (new sort),
   14 ms in another (old sort). The 8% above came from `sample`, which gave too much. Not timed in one of the 11 s bursts.
 - **The cause there: questions about strings.** A run that counts the host calls (22:23, five slow stretches in and out of the subway,
@@ -1762,22 +1772,29 @@ results into this repository or the fork without PipeKnight's agreement.
   Together 62% less time lost. One pair each, so the size is rough. With the new version about 2% of the requests still go to the host.
   No new log kinds, no crash report. Loading the save also makes about 6 million comparisons; its time was not compared.
 - Data: `baseline/subway-string-lengths-2026-12-20.csv`.
-- Next: a normal play session with both changes, then `CFStringCompareWithOptions` (0.3 to 0.5 million calls a second remain).
-  Slots 03 and 04 must be kept.
+- **Open:** the 11 s bursts have not been seen with a counting or a new engine, so it is not known that they have the same cause. Longest
+  frames of about 0.17 s are left at the subway exit. `CFStringCompareWithOptions` is the largest known part (0.3 to 0.5 million calls a
+  second, about 250 ns each). An answer in 32-bit code must be the same as the system's for case and accents, so at most plain ASCII.
+- **Method, for slow stretches that a player must walk through:** do not compare separate runs, because no two walks are the same. The test
+  engine changes between old and new by itself (A B B A, first one at random) 3 s after each slow stretch, and logs a count of the
+  work done, which pairs the same stretches. `sample` is only good for finding the thread: its shares were wrong here.
 
 ### What to do next, in order
 
-1. **Start here: play with Faster drawing on** (`TrackSharedFragmentShaderConstState`). The launcher has the checkbox since
-   2026-12-19, off by default; 0.3.0 has it. It gave about 7% in Detroit.
-   - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
-   - The vertex setting gave about 0.5% (section above). The `glProgramEnvParameter4fvARB` work is finished.
-   - The longer session with `cfbe460` (50 minutes, 2026-12-20) was fine, except for the freeze once a minute (section above).
-   - **Next:** a normal play session on `89de5a0` (sort and string lengths; pinned, not released), then `CFStringCompareWithOptions`
-     (section "The slowdown bursts"). The 11 s bursts have not been timed with it. Slots 03 and 04 must be kept.
-   - **After that:** fewer mode switches on the job threads: the context acquire and release, then groups of small OpenGL calls.
-   - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
-     frame are left, of 15,892 in the earlier count.
-   - The control engine is `89de5a0`. Runs are with the frame rate display off.
+1. **Start here: a normal play session on `89de5a0`** (the app in `build/`), 20 minutes or more, in several areas. In the log and in play, look for:
+   - missing or cut text, odd names, another order in lists, missing textures or sounds: signs of a fault in the new `qsort` or string lengths;
+   - bursts of about 11 s: do they still happen, when, and where?
+   - new kinds of log messages and crash reports, as after each session.
+
+   Then, in this order:
+   - `CFStringCompareWithOptions` in 32-bit code for plain ASCII strings (section "The slowdown bursts").
+   - A release, 0.6.0, when a play session with the final engine is clean.
+   - Fewer mode switches on the job threads, for the steady frame rate: the context acquire and release, then groups of small
+     OpenGL calls. Expect 5 to 15% at most: these threads and Rosetta set the limit, and the GPU is at 58%.
+
+   Finished: `TrackSharedFragmentShaderConstState` (Faster drawing, about 7%; more than two hours of play without a fault), the vertex
+   setting (about 0.5%, not used). Sending `glProgramEnvParameter4fvARB` in groups is not worth it with Faster drawing on: 952 calls per
+   frame are left, of 15,892. The control engine is `89de5a0`. Runs are with the frame rate display off.
 2. **Small, only if wanted:**
    - `__isnanf` and `__isfinitef` in guest code (7,420 calls per frame in Detroit, at most about 0.8 ms over all
      threads). Read pull request 7 first.
