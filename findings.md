@@ -1743,8 +1743,14 @@ results into this repository or the fork without PipeKnight's agreement.
   Rosetta hides the game's own functions here, so the rest is not split up.
 - `qsort` was a shell sort on the host, with two mode switches for each comparison. **mac32 branch `perf/guest-qsort` (local)** does it in
   32-bit code: 10,000 elements of 16 bytes in 1.3 ms instead of 35 ms, equal elements in the same order as the system's `qsort`. **Not yet run in the game.**
-- Next: from slot 04 (near the subway exit), time the exit with `MAC32_HOST_SORT=1` and without, and count the host calls of `WinMain` in the burst.
-  Slots 03 and 04 must be kept.
+- **Sorting is not the cause at the subway exit.** Timed in the game (session at 22:17): 2 ms of `qsort` in an exit with frames of 0.2 s (new sort),
+  14 ms in another (old sort). The 8% above came from `sample`, which gave too much. Not timed in one of the 11 s bursts.
+- **The cause there: questions about strings.** A run that counts the host calls (22:23, five slow stretches in and out of the subway,
+  0.7 to 2 s, longest frames 0.23 to 0.36 s): `CFStringGetLength` 1.6 to 2.1 million times a second (about 7,000 in the 5 s before), and
+  `CFStringCompareWithOptions` 0.4 to 0.5 million. The game's comparison function at `0xb1d120` asks for four lengths, then compares; probably a
+  search for file names. At 158 and 240 ns a call that is about 45% of the thread's time.
+- **mac32 branch `perf/string-lengths` (local, `89de5a0`)**: 32-bit code reads the length from the string's handle, 3 ns. **Not yet timed in the game.**
+- Next: time the slow stretches old and new in one session. After that, `CFStringCompareWithOptions`. Slots 03 and 04 must be kept.
 
 ### What to do next, in order
 
