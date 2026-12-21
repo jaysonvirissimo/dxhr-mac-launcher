@@ -1578,7 +1578,7 @@ results into this repository or the fork without PipeKnight's agreement.
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
   M7, a release for other users: 0.1.0 to 0.4.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `3cf5fb5` (2026-12-20), released as 0.5.0. Release 0.4.0 has `d6c6470`; 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
+- `launcher/runtime.conf` pins mac32 `89de5a0` (2026-12-20), not released yet. Release 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`; 0.3.0 has `1e67a89`; 0.2.0 has `391c703` and
   0.1.0 has `eb66515`. All
   its corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
@@ -1741,7 +1741,7 @@ results into this repository or the fork without PipeKnight's agreement.
 - In the three bursts looked at by thread, the game's `WinMain` thread runs in 79 to 90% of the samples. The job threads mostly wait.
 - Share of that thread in our runtime, over the six bursts: `qsort` 1 to 25% (8% at the subway exit), host calls 8 to 22%, `glMapBuffer` 6 to 10%.
   Rosetta hides the game's own functions here, so the rest is not split up.
-- `qsort` was a shell sort on the host, with two mode switches for each comparison. **mac32 branch `perf/guest-qsort` (local)** does it in
+- `qsort` was a shell sort on the host, with two mode switches for each comparison. **mac32 `0a38bb2`** does it in
   32-bit code: 10,000 elements of 16 bytes in 1.3 ms instead of 35 ms, equal elements in the same order as the system's `qsort`. **Not yet run in the game.**
 - **Sorting is not the cause at the subway exit.** Timed in the game (session at 22:17): 2 ms of `qsort` in an exit with frames of 0.2 s (new sort),
   14 ms in another (old sort). The 8% above came from `sample`, which gave too much. Not timed in one of the 11 s bursts.
@@ -1749,7 +1749,7 @@ results into this repository or the fork without PipeKnight's agreement.
   0.7 to 2 s, longest frames 0.23 to 0.36 s): `CFStringGetLength` 1.6 to 2.1 million times a second (about 7,000 in the 5 s before), and
   `CFStringCompareWithOptions` 0.4 to 0.5 million. The game's comparison function at `0xb1d120` asks for four lengths, then compares; probably a
   search for file names. At 158 and 240 ns a call that is about 45% of the thread's time.
-- **mac32 branch `perf/string-lengths` (local, `89de5a0`)**: 32-bit code reads the length from the string's handle, 3 ns.
+- **mac32 `89de5a0`**: 32-bit code reads the length from the string's handle, 3 ns.
 - **In the game** (session at 22:36, in and out of the subway; a test engine changed between old and new after each slow stretch). The number
   of comparisons identifies the same work, so three stretches can be paired. Time lost is what frames over 50 ms took beyond 16.7 ms each:
 
@@ -1772,12 +1772,12 @@ results into this repository or the fork without PipeKnight's agreement.
    - Two sessions, about 10 minutes together, were fine. In further play, look for wrong colours, light or effects while moving and in other places.
    - The vertex setting gave about 0.5% (section above). The `glProgramEnvParameter4fvARB` work is finished.
    - The longer session with `cfbe460` (50 minutes, 2026-12-20) was fine, except for the freeze once a minute (section above).
-   - **Next:** find the cause of the 11 s slowdown bursts. The player remembers one when coming out of the subway into the open city.
-     Slot 03 must be kept.
+   - **Next:** a normal play session on `89de5a0` (sort and string lengths; pinned, not released), then `CFStringCompareWithOptions`
+     (section "The slowdown bursts"). The 11 s bursts have not been timed with it. Slots 03 and 04 must be kept.
    - **After that:** fewer mode switches on the job threads: the context acquire and release, then groups of small OpenGL calls.
    - Sending `glProgramEnvParameter4fvARB` in groups (the earlier plan) is not worth it with the setting on: 952 calls per
      frame are left, of 15,892 in the earlier count.
-   - The control engine is `3cf5fb5`. Runs are with the frame rate display off.
+   - The control engine is `89de5a0`. Runs are with the frame rate display off.
 2. **Small, only if wanted:**
    - `__isnanf` and `__isfinitef` in guest code (7,420 calls per frame in Detroit, at most about 0.8 ms over all
      threads). Read pull request 7 first.
