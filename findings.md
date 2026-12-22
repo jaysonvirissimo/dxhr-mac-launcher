@@ -1563,7 +1563,7 @@ Downtown Apartments: much lighter than the street, so do not compare the two. Av
   one frame of about 155 ms, 26 s after the loading, moved the window into the quit prompt.
 - Decision: not offered in the launcher. `TrackVertexShaderConstState` was not tried.
 
-## How to pick this up (written 2026-12-11, updated 2026-12-20)
+## How to pick this up (written 2026-12-11, updated 2026-12-22)
 
 **Performance work starts at step 1 of "What to do next".** First look for news, because PipeKnight works on the
 same calls and several results a day are normal:
@@ -1585,7 +1585,7 @@ results into this repository or the fork without PipeKnight's agreement.
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
   M7, a release for other users: 0.1.0 to 0.5.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `89de5a0` (2026-12-20), not released yet. One normal play session with it was clean (2026-12-21). The app in
+- `launcher/runtime.conf` pins mac32 `79bb82b` (2026-12-22), not released yet. A walk test was clean, but there was no normal play session with it yet. `89de5a0`, before it, had a clean one (2026-12-21). The app in
   `build/` has it, but still calls itself 0.5.0, like the release. Release 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
   0.3.0 has `1e67a89`; 0.2.0 has `391c703` and 0.1.0 has `eb66515`. The earlier
   corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
@@ -1787,30 +1787,45 @@ results into this repository or the fork without PipeKnight's agreement.
 
   The routes differ, so this supports the paired result above but does not measure the change. Left out: 22:57:30 to 22:57:52, about 7 fps,
   worst frame 812 ms. The player was in the VTOL scene that goes to the FEMA camp, so this is most likely the load of that area.
-- **Open:** no burst of 11 s was seen in that session, but it is not known that those have the same cause. Longest
-  frames of about 0.17 s are left at the subway exit. `CFStringCompareWithOptions` is the largest known part (0.3 to 0.5 million calls a
-  second, about 250 ns each). An answer in 32-bit code must be the same as the system's for case and accents, so at most plain ASCII.
+- **mac32 `79bb82b`** (2026-12-22): `CFStringCompareWithOptions` in 32-bit code, for ASCII strings of at most 1,024 characters and the options 0
+  and 1 (ignore case), the only ones that the function at `0xb1d120` uses. The host keeps a copy of the characters with the length when it first
+  compares a string, and drops it with the length. 13 ns, or 33 ns with case ignored, instead of about 250. The test compares it with the
+  system's answers: every pair of ASCII characters, random strings and ranges, edits, addresses used again, threads. `MAC32_HOST_STRINGS=1` turns
+  it off, together with the lengths.
+- **In the game** (2026-12-22, 12:39, in and out of the subway; the engine changed between old and new comparisons, lengths in 32-bit code in both).
+  One slow stretch ran in both states with the same work, 1.35 million comparisons:
+
+  | | Old, 3 times | New, once |
+  |---|---|---|
+  | Time lost | 0.70, 0.71, 0.71 s | 0.53 s |
+  | Longest frame | 137 to 149 ms | 117 ms |
+  | Length of the stretch | 2.1 to 2.2 s | 1.7 s |
+
+  About 25% less time lost, from one run of the new version. The other stretches with slow frames ran in one state only, because the changes fell
+  in step with the route, so they say nothing. 1 to 3% of the comparisons still go to the host. The player saw no fault; no new log kinds, no
+  crash report. Data: `baseline/subway-string-comparisons-2026-12-22.csv`.
+- **Open:** the 11 s bursts were not seen on 2026-12-21, but it is not known that they have the same cause. Frames of up to about 120 ms are left at
+  the subway exit. String calls are now less than about 10% of the time there (an estimate from the counts and the cost of a call), so more
+  work on strings is not worth it. The rest is probably the game's own code.
 - **Method, for slow stretches that a player must walk through:** do not compare separate runs, because no two walks are the same. The test
   engine changes between old and new by itself (A B B A, first one at random) 3 s after each slow stretch, and logs a count of the
   work done, which pairs the same stretches. `sample` is only good for finding the thread: its shares were wrong here.
 
 ### What to do next, in order
 
-1. **Start here: `CFStringCompareWithOptions`** (first item of the order below). The play session on `89de5a0` is done and clean (2026-12-21,
-   section "The slowdown bursts"). In the next play session, look for:
-   - missing or cut text, odd names, another order in lists, missing textures or sounds: signs of a fault in the new `qsort` or string lengths;
+1. **Start here: a normal play session on `79bb82b`** (the app in `build/`), 20 minutes or more, in several areas. Look for:
+   - missing or cut text, odd names, another order in lists, missing textures or sounds: signs of a fault in the new `qsort`, string lengths or comparisons;
    - bursts of about 11 s: do they still happen, when, and where?
    - new kinds of log messages and crash reports, as after each session.
 
    The order:
-   - `CFStringCompareWithOptions` in 32-bit code for plain ASCII strings (section "The slowdown bursts").
-   - A release, 0.6.0, when a play session with the final engine is clean.
+   - A release, 0.6.0, when that session is clean.
    - Fewer mode switches on the job threads, for the steady frame rate: the context acquire and release, then groups of small
      OpenGL calls. Expect 5 to 15% at most: these threads and Rosetta set the limit, and the GPU is at 58%.
 
    Finished: `TrackSharedFragmentShaderConstState` (Faster drawing, about 7%; more than two hours of play without a fault), the vertex
    setting (about 0.5%, not used). Sending `glProgramEnvParameter4fvARB` in groups is not worth it with Faster drawing on: 952 calls per
-   frame are left, of 15,892. The control engine is `89de5a0`. Runs are with the frame rate display off.
+   frame are left, of 15,892. The control engine is `79bb82b`. Runs are with the frame rate display off.
 2. **Small, only if wanted:**
    - `__isnanf` and `__isfinitef` in guest code (7,420 calls per frame in Detroit, at most about 0.8 ms over all
      threads). Read pull request 7 first.
