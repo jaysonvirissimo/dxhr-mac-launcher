@@ -1585,7 +1585,7 @@ results into this repository or the fork without PipeKnight's agreement.
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
   M7, a release for other users: 0.1.0 to 0.5.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `89de5a0` (2026-12-20), not released yet and not yet used for normal play. The app in
+- `launcher/runtime.conf` pins mac32 `89de5a0` (2026-12-20), not released yet. One normal play session with it was clean (2026-12-21). The app in
   `build/` has it, but still calls itself 0.5.0, like the release. Release 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
   0.3.0 has `1e67a89`; 0.2.0 has `391c703` and 0.1.0 has `eb66515`. The earlier
   corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
@@ -1772,7 +1772,22 @@ results into this repository or the fork without PipeKnight's agreement.
   Together 62% less time lost. One pair each, so the size is rough. With the new version about 2% of the requests still go to the host.
   No new log kinds, no crash report. Loading the save also makes about 6 million comparisons; its time was not compared.
 - Data: `baseline/subway-string-lengths-2026-12-20.csv`.
-- **Open:** the 11 s bursts have not been seen with a counting or a new engine, so it is not known that they have the same cause. Longest
+- **First normal play session with `89de5a0`** (session 222819, 2026-12-21, 44 minutes with menus, Faster drawing on, frame rate display off): no
+  crash report, no new kind of error message, and the player saw no fault and less stutter. Compared with session 125603 (`3cf5fb5`); time lost
+  is what frames over 50 ms took beyond 16.7 ms each:
+
+  | | 125603 | 222819, without the FEMA load |
+  |---|---|---|
+  | Play counted | 31.7 min | 18.0 min |
+  | Median of 10 s blocks | 86 fps | 88 fps |
+  | Frames over 100 ms, a minute | 3.0 | 1.4 |
+  | Frames over 200 ms, a minute | 1.07 | 0.06 |
+  | Time lost, a minute | 1.0 s | 0.4 s |
+  | Bursts (4 or more frames over 140 ms) | 5 | 1 (about 3 s, worst frame 253 ms) |
+
+  The routes differ, so this supports the paired result above but does not measure the change. Left out: 22:57:30 to 22:57:52, about 7 fps,
+  worst frame 812 ms. The player was in the VTOL scene that goes to the FEMA camp, so this is most likely the load of that area.
+- **Open:** no burst of 11 s was seen in that session, but it is not known that those have the same cause. Longest
   frames of about 0.17 s are left at the subway exit. `CFStringCompareWithOptions` is the largest known part (0.3 to 0.5 million calls a
   second, about 250 ns each). An answer in 32-bit code must be the same as the system's for case and accents, so at most plain ASCII.
 - **Method, for slow stretches that a player must walk through:** do not compare separate runs, because no two walks are the same. The test
@@ -1781,12 +1796,13 @@ results into this repository or the fork without PipeKnight's agreement.
 
 ### What to do next, in order
 
-1. **Start here: a normal play session on `89de5a0`** (the app in `build/`), 20 minutes or more, in several areas. In the log and in play, look for:
+1. **Start here: `CFStringCompareWithOptions`** (first item of the order below). The play session on `89de5a0` is done and clean (2026-12-21,
+   section "The slowdown bursts"). In the next play session, look for:
    - missing or cut text, odd names, another order in lists, missing textures or sounds: signs of a fault in the new `qsort` or string lengths;
    - bursts of about 11 s: do they still happen, when, and where?
    - new kinds of log messages and crash reports, as after each session.
 
-   Then, in this order:
+   The order:
    - `CFStringCompareWithOptions` in 32-bit code for plain ASCII strings (section "The slowdown bursts").
    - A release, 0.6.0, when a play session with the final engine is clean.
    - Fewer mode switches on the job threads, for the steady frame rate: the context acquire and release, then groups of small
