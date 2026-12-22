@@ -638,6 +638,22 @@ Problems found in M4. 1, 2, 3, 5, 6, 8 and 9 are solved; 4 and 7 are open:
    likely the Steam library in the game looks for other Steam computers. The player
    chose Allow. Whether Don't Allow changes anything is not tested. The README for
    other users (M7) must explain this question.
+10. **A notification takes the mouse for a while** (reported by the player on 2026-12-22, launcher on `79bb82b`; the player is
+   fairly sure that it is older than that build). When a Slack notification comes during play, the mouse does not control the
+   game for a short time. Not reproduced under observation, and the cause is not known.
+   - Session 154348, fullscreen, from the macOS log (times and process names only): Slack notifications at 15:58:41, 15:59:00, 16:01:16,
+     16:01:22 and 16:01:40. The player did not note which of them took the mouse.
+   - From 15:58:30 on, the window server made no other application the front one until 15:59:14, when it was the launcher, and mac32
+     again a second later. So at the first two notifications the game stayed the front application: the notification did not simply take
+     the focus, as Command-Tab does. The `cursor: active again` lines have no time, so they do not help here.
+   - Not tested ideas: the banner is a window of another process above the game, so the window server may give it the pointer events
+     while the pointer, which the game holds still for mouse-look (`CGAssociateMouseAndMouseCursorPosition`), stands below it; or the
+     pointer is associated again and the game does not notice.
+   - To find out: a test notification during play (`osascript -e 'display notification "test"'`), once with the pointer held and once in a
+     menu, with a log of the mouse events and of each associate and warp call, all with times. Then the same with the pointer held far from the corner
+     where banners appear. Also ask: does the view stop, or does the system pointer show? Does it end when the banner goes?
+   - Until then: a Focus (Do Not Disturb) while playing. That it helps is expected, not tested.
+
 
 Preferences at the end of the session (2026-12-11): `Fullscreen` = 1, `FullScreen` = 1,
 `ScreenW`/`ScreenH` and `FullscreenWidth`/`FullscreenHeight` = 1920x1080. A fullscreen
@@ -893,6 +909,11 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - Played before it: 33 minutes with the same engine (session 125603), with Faster drawing on and the frame rate display off.
 - The zip, built from `a365bc7`: `launcher/release.sh` checked the files and the signature in it. The 92 test results are from the fork's
   own build of `3cf5fb5`, not from the engine in the zip. Published as the pre-release `v0.5.0` on 2026-12-20. Still not tested on another Mac.
+
+**Version 0.6.0 (prepared 2026-12-22, not published yet).**
+
+- It pins mac32 `79bb82b`: sorting, string lengths and string comparisons in 32-bit code (section "The slowdown bursts").
+- Played before it: 44 minutes with `89de5a0` (session 222819), then an 11 minute walk test and 18 minutes (session 154348) with `79bb82b`.
 
 ## Checkpoints
 
@@ -1585,8 +1606,8 @@ results into this repository or the fork without PipeKnight's agreement.
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
   M7, a release for other users: 0.1.0 to 0.5.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `79bb82b` (2026-12-22), not released yet. A walk test was clean, but there was no normal play session with it yet. `89de5a0`, before it, had a clean one (2026-12-21). The app in
-  `build/` has it, but still calls itself 0.5.0, like the release. Release 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
+- `launcher/runtime.conf` pins mac32 `79bb82b` (2026-12-22), for 0.6.0, not published yet. One normal play session with it had no faults (2026-12-22). The app in
+  `build/` has it and calls itself 0.6.0. Release 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
   0.3.0 has `1e67a89`; 0.2.0 has `391c703` and 0.1.0 has `eb66515`. The earlier
   corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
@@ -1600,7 +1621,7 @@ results into this repository or the fork without PipeKnight's agreement.
 - Saves used for measuring, not to be overwritten: slot 03 (busy Detroit street, standing still) and slot 04 (in the subway, near
   the exit). Backups are next to the one named below: `dxhr-backup-2026-12-20-subway` has both.
 - Open problems: 4 (one hang during the intro movies) and 7 (one crash at start),
-  each seen once. Performance is measured above.
+  each seen once, and 10 (a notification takes the mouse for a while). Performance is measured above.
 - Preferences in use (2026-12-18): 1920x1080 fullscreen, VSync off, `AntiAliasingMode` 0, `SSAO` 0,
   `ShadowMode` 0, `UseMTGL` 1. Older copies are next to the file (`Preferences Data.real`,
   `Preferences Data.before-*`). A backup of the saves and preferences from before the runs of
@@ -1804,7 +1825,13 @@ results into this repository or the fork without PipeKnight's agreement.
   About 25% less time lost, from one run of the new version. The other stretches with slow frames ran in one state only, because the changes fell
   in step with the route, so they say nothing. 1 to 3% of the comparisons still go to the host. The player saw no fault; no new log kinds, no
   crash report. Data: `baseline/subway-string-comparisons-2026-12-22.csv`.
-- **Open:** the 11 s bursts were not seen on 2026-12-21, but it is not known that they have the same cause. Frames of up to about 120 ms are left at
+- **First normal play session with `79bb82b`** (session 154348, 2026-12-22, 18 minutes with menus, Faster drawing on, frame rate display off):
+  the player saw nothing broken, apart from problem 10. No crash report, no new log kinds, and no burst of 4 or more frames over 140 ms.
+  **But the frame rate was lower than in the sessions before:** 10 s blocks have a median of 62 fps and a 10th percentile of 40 (session 125603: 86 and 63), with
+  whole minutes at 37 to 50 fps, and 6.3 frames over 0.1 s a minute (3.0). The place was not noted, so this can be the area.
+  It is not the new comparison: in the walk test of the same day, seconds with few comparisons ran at 83 fps (median) with it and 85 without,
+  10th percentile 68 and 55. A run of slot 03 against the earlier 61 fps would settle it for the engine as a whole.
+- **Open:** the 11 s bursts were not seen on 2026-12-21 or 2026-12-22, but it is not known that they have the same cause. Frames of up to about 120 ms are left at
   the subway exit. String calls are now less than about 10% of the time there (an estimate from the counts and the cost of a call), so more
   work on strings is not worth it. The rest is probably the game's own code.
 - **Method, for slow stretches that a player must walk through:** do not compare separate runs, because no two walks are the same. The test
@@ -1813,13 +1840,13 @@ results into this repository or the fork without PipeKnight's agreement.
 
 ### What to do next, in order
 
-1. **Start here: a normal play session on `79bb82b`** (the app in `build/`), 20 minutes or more, in several areas. Look for:
+1. **Start here: publish 0.6.0**, when it is known why session 154348 was slower (section "The slowdown bursts"). In each play session, look for:
    - missing or cut text, odd names, another order in lists, missing textures or sounds: signs of a fault in the new `qsort`, string lengths or comparisons;
    - bursts of about 11 s: do they still happen, when, and where?
    - new kinds of log messages and crash reports, as after each session.
 
    The order:
-   - A release, 0.6.0, when that session is clean.
+   - Problem 10, a notification that takes the mouse.
    - Fewer mode switches on the job threads, for the steady frame rate: the context acquire and release, then groups of small
      OpenGL calls. Expect 5 to 15% at most: these threads and Rosetta set the limit, and the GPU is at 58%.
 

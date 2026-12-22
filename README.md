@@ -9,8 +9,8 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
 - Steam checks that you own the game, as usual.
 - It is an early version. The game has been played through the first mission, with saving
   and loading. Version 0.2.0 was played for about 20 minutes, in Detroit, that of
-  0.3.0 for about 10 minutes, two builds leading up to 0.4.0 for about an hour, and the
-  runtime of 0.5.0 for about half an hour. Later parts of the game have not been tested.
+  0.3.0 for about 10 minutes, two builds leading up to 0.4.0 for about an hour, the
+  runtime of 0.5.0 for about half an hour, and that of 0.6.0 for about 20 minutes. Later parts of the game have not been tested.
 
 ## What you need
 
@@ -22,7 +22,7 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
 
 ## Install and play
 
-1. **[Download DXHR Launcher 0.5.0](https://github.com/jaysonvirissimo/dxhr-mac-launcher/releases/download/v0.5.0/DXHR-Launcher-0.5.0-mac32-3cf5fb5.zip)**
+1. **[Download DXHR Launcher 0.6.0](https://github.com/jaysonvirissimo/dxhr-mac-launcher/releases/download/v0.6.0/DXHR-Launcher-0.6.0-mac32-79bb82b.zip)**
    and open the zip. Move **DXHR Launcher** to your Applications folder.
 2. Open **DXHR Launcher**. macOS blocks it the first time, because the launcher is not
    registered with Apple. Click **Done**.
@@ -55,6 +55,9 @@ default and was played for about an hour, without a problem: if colors, light or
   **Show frame rate** first, then shadows, then anti-aliasing and SSAO.
 - The game stopped once at start, and once hung in the intro movies. Neither came back. If
   it happens, quit the game (Option-Command-Escape if necessary) and click **Play** again.
+- When a notification from another application (seen with Slack) appears during play, the mouse can stop
+  controlling the game for a short time. A Focus such as **Do Not Disturb**, turned on in Control Center
+  before you play, keeps notifications off the screen.
 - Game controllers are not supported.
 
 ## Report a problem
