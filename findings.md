@@ -936,6 +936,7 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 
 - It pins mac32 `399359c`: mouse movement goes on after a notification (problem 10). That is the only change in the engine since 0.6.0.
 - Played before it: about 3 minutes with the same engine.
+- The zip, built from `6b98b28`: all 96 test results pass with the engine unpacked from it.
 
 ## Checkpoints
 
@@ -1643,7 +1644,7 @@ results into this repository or the fork without PipeKnight's agreement.
 - Saves used for measuring, not to be overwritten: slot 03 (busy Detroit street, standing still) and slot 04 (in the subway, near
   the exit). Backups are next to the one named below: `dxhr-backup-2026-12-20-subway` has both.
 - Open problems: 4 (one hang during the intro movies) and 7 (one crash at start),
-  each seen once, and 10 (a notification takes the mouse for a while). Performance is measured above.
+  each seen once. Performance is measured above.
 - Preferences in use (2026-12-18): 1920x1080 fullscreen, VSync off, `AntiAliasingMode` 0, `SSAO` 0,
   `ShadowMode` 0, `UseMTGL` 1. Older copies are next to the file (`Preferences Data.real`,
   `Preferences Data.before-*`). A backup of the saves and preferences from before the runs of

@@ -71,6 +71,7 @@ until the maintainer answers there: do not prepare them before we know that they
   `d3f2083` `391c703` `1e67a89` `cfbe460` `25de864` `d6c6470` `3205155` `3cf5fb5` `0a38bb2` `89de5a0` `79bb82b`. All are generic, and each
   behaviour has a test. Send corrections together with what they correct (`1e67a89` with `391c703`, `d6c6470` with `cfbe460`,
   `3cf5fb5` with `3205155`). `399359c` (2026-12-22) is not performance work: mouse movement reaches the program while a
-  notification covers its window. It belongs with the Carbon input group, and its test is `carbon_mouse_covered`. They would be groups 15 and later: host calls and thread keys, OpenGL waits, signature checks,
+  notification covers its window. It belongs with the Carbon input group, and its test is `carbon_mouse_covered`.
+  The performance commits would be groups 15 and later: host calls and thread keys, OpenGL waits, signature checks,
   sorting and strings. `0a38bb2` helps every program that sorts,
   but needs `0d75a23`, which binds the 32-bit versions.
