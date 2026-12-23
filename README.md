@@ -55,9 +55,9 @@ default and was played for about an hour, without a problem: if colors, light or
   **Show frame rate** first, then shadows, then anti-aliasing and SSAO.
 - The game stopped once at start, and once hung in the intro movies. Neither came back. If
   it happens, quit the game (Option-Command-Escape if necessary) and click **Play** again.
-- When a notification from another application (seen with Slack) appears during play, the mouse can stop
-  controlling the game for a short time. A Focus such as **Do Not Disturb**, turned on in Control Center
-  before you play, keeps notifications off the screen.
+- When a notification from another application appears during play, moving the mouse can stop turning
+  the view. Click once to get it back; in the game, that click also fires your weapon. **Do Not Disturb**,
+  turned on in Control Center before you play, should keep most notifications off the screen.
 - Game controllers are not supported.
 
 ## Report a problem
