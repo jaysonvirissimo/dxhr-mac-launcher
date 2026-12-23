@@ -1819,6 +1819,10 @@ results into this repository or the fork without PipeKnight's agreement.
 - So less work on the job threads or the main thread cannot raise the frame rate here. It could in a scene where they are the limit; that was not measured.
 - What the worker does (run 3, share of its samples): draw calls about 36%, `glBlitFramebuffer` 11%, `glProgramLocalParameters4fvEXT` 6%.
   37% of the samples have no readable stack, so the true shares may be higher.
+  **The cause was our sampler** (found by PipeKnight, pull requests 54 and 57; checked here 2026-12-23): it cut the frame pointer to 32 bits for all
+  code below 4 GB, but OpenGL also runs 64-bit code between `0xf0000000` and 4 GB. Every unreadable sample of the workers is one address in
+  that range: 2,766 of 2,766 in run 3, 3,024 of 3,024 in run 4. Corrected in `tools/sample-guest.c`: in a test program with such code, the
+  caller is found in 981 of 981 samples (0 before). `tools/worker-shares.rb` prints the shares. These two recordings cannot be repaired.
 - Data: `baseline/frameintervals-call-queue-2026-12-22.csv`, `baseline/threads-call-queue-2026-12-22.csv`.
 
 ### The slowdown bursts: work of the main game thread (2026-12-20)
@@ -1872,7 +1876,8 @@ results into this repository or the fork without PipeKnight's agreement.
   system's answers: every pair of ASCII characters, random strings and ranges, edits, addresses used again, threads. `MAC32_HOST_STRINGS=1` turns
   it off, together with the lengths.
 - **In the game** (2026-12-22, 12:39, in and out of the subway; the engine changed between old and new comparisons, lengths in 32-bit code in both).
-  One slow stretch ran in both states with the same work, 1.35 million comparisons:
+  One slow stretch ran in both states with the same work, 1.35 million comparisons. The table counts its main part only. The data file
+  also has the tail after a pause of about 0.7 s, so it says 1.57 million comparisons, and 3.2 to 3.4 s against 2.9 s (noticed by PipeKnight, pull request 46):
 
   | | Old, 3 times | New, once |
   |---|---|---|
@@ -1921,7 +1926,7 @@ results into this repository or the fork without PipeKnight's agreement.
      - A counting run in slot 03 comes first: how many draw calls, framebuffer copies and parameter calls a frame has, and how many repeat the call before.
      - `glBlitFramebuffer` (11% of the worker's samples): which copies the game makes, and if a graphics setting removes some.
      - `glProgramLocalParameters4fvEXT` (6%): do the values change each time? The setting for shared fragment constants removed such repeats before.
-     - 37% of the worker's samples have no readable stack. Find out what that is before trusting the shares.
+     - The shares above are too low: 37% of the samples had no readable stack, a fault of our sampler, now corrected. Record again before using them.
      - The queue (`perf/call-queue`) again, if the worker gets faster or in a scene where the job threads are the limit. It saves about 1.7 ms of
        their work a frame. The context lock and unlock (about 5,000 calls a frame) still go to the host; moving them is riskier, since AppKit takes the same lock.
      - The crash history change (`3369014`, 8% less per host call) is separate from the queue and could be merged alone. Its effect in the game was not measured.
