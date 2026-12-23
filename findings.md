@@ -944,6 +944,7 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - It pins mac32 `dc952d3`: two corrections for texture uploads and the result of `HIGetMousePosition` (section "Safer texture uploads").
   No change in speed.
 - Run before it: two timed runs in slot 03 with these corrections, standing still. No play session yet.
+- The zip, built from `9cd8c69`: all 96 test results pass with the engine unpacked from it.
 
 ## Checkpoints
 
