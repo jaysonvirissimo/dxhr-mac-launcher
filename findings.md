@@ -640,7 +640,7 @@ Problems found in M4. 1, 2, 3, 5, 6, 8 and 9 are solved; 4 and 7 are open:
    other users (M7) must explain this question.
 10. **A notification takes the mouse for a while** (reported by the player on 2026-12-22, launcher on `79bb82b`). When a
    notification comes during play, moving the mouse no longer turns the view. **It is not new: the published 0.5.0 (`3cf5fb5`) has it too.**
-   The cause is narrowed down, not proved.
+   **Cause proved and corrected on 2026-12-22 (mac32 `399359c`, local branch `fix/mouse-under-notification`); a play session with it is still to do, and it is not in a release yet.**
    - Session 154348, fullscreen, from the macOS log (times and process names only): Slack notifications at 15:58:41, 15:59:00, 16:01:16,
      16:01:22 and 16:01:40. The player did not note which of them took the mouse.
    - From 15:58:30 on, the window server made no other application the front one until 15:59:14, when it was the launcher, and mac32
@@ -650,10 +650,22 @@ Problems found in M4. 1, 2, 3, 5, 6, 8 and 9 are solved; 4 and 7 are open:
      click fired the weapon and gave the aiming back, both times. mac32 stayed the front application throughout (checked every 0.5 s).
    - So clicks reach the game and movement does not. In the engine both go through `event_to_carbon` (`src/carbon_windows.m`): a click as
      `NSEventTypeLeftMouseDown`, movement as `NSEventTypeMouseMoved`, whose delta becomes `kEventParamMouseDelta`. Two possible causes:
-     1. The movement events still come, but without the game's window (`ev.window` nil). `event_to_carbon` drops those. Then the
-        correction is small: while the program holds the pointer (`mouse_detached`), use the key window, as is done for keys.
+     1. The movement events still come, but without the game's window (`ev.window` nil), and `event_to_carbon` drops them.
      2. The window server sends no movement events to the game after the banner, until a click.
-   - To tell them apart: log each mouse event with its type and window number, send a test notification, move, then click.
+   - **It is the first.** A logging engine (each mouse event with its window number) and three test notifications in the game, 22:07:15,
+     22:07:46 and 22:08:16. When a notification comes, Notification Center puts a window over the pointer (layer 21; it seems to cover the
+     whole screen), and movement comes with that window's number. mac32 stays active and its window stays the key window. After a click, movement has
+     the game's window number again.
+
+     | Notification | Engine | Movement events until the click | Dropped | Aiming |
+     |---|---|---|---|---|
+     | 1 | as published | 1,112 | 978 | stopped |
+     | 2 | as published | 1,762 | 1,762 | stopped |
+     | 3 | trial correction, only while the game holds the pointer | 1,686 | 160, all in the menu afterwards | worked |
+
+   - So the fault is in mac32, not in the game.
+   - The correction (`399359c`): movement without a window of the program goes to the key window while the program holds the pointer, or while
+     the pointer is over that window (menus). Clicks are handled as before. Test: `carbon_mouse_covered` (fails with `79bb82b`); all 96 tests pass.
    - Until then: a Focus (Do Not Disturb) while playing. That it helps is expected, not tested.
 
 
@@ -1854,13 +1866,13 @@ results into this repository or the fork without PipeKnight's agreement.
 
 ### What to do next, in order
 
-1. **Start here: correct problem 10** (one logging run first); 0.6.0 is published. In each play session, look for:
+1. **Start here: a play session with the correction for problem 10** (mac32 `399359c`), also in the menus after a notification; then merge it and prepare 0.6.1. In each play session, look for:
    - missing or cut text, odd names, another order in lists, missing textures or sounds: signs of a fault in the new `qsort`, string lengths or comparisons;
    - bursts of about 11 s: do they still happen, when, and where?
    - new kinds of log messages and crash reports, as after each session.
 
    The order:
-   - Problem 10, a notification that takes the mouse.
+   - Problem 10, a notification that takes the mouse: corrected, to be checked in play and released.
    - Fewer mode switches on the job threads, for the steady frame rate: the context acquire and release, then groups of small
      OpenGL calls. Expect 5 to 15% at most: these threads and Rosetta set the limit, and the GPU is at 58%.
 
