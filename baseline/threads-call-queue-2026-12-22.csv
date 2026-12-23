@@ -1,0 +1,9 @@
+run,gl_queue,group,cpu_percent,at_least_one_runs_percent
+3,2,OpenGL worker,108.5,99.7
+3,2,main thread,70.9,73.9
+3,2,job threads,105.3,86.7
+3,2,all threads,290.2,
+4,0,OpenGL worker,108.1,99.1
+4,0,main thread,71.5,76.0
+4,0,job threads,117.1,98.8
+4,0,all threads,302.3,

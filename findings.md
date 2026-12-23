@@ -1787,6 +1787,40 @@ results into this repository or the fork without PipeKnight's agreement.
   of the change). 2.9 frames over 0.1 s a minute, as before. The "occasional slowdowns" are bursts of 20 frames of 150 to 530 ms over
   about 11 s; there were two here (13:07, 13:11) and two in session 100733 (10:18, 10:23), so they come from something else (next section).
 
+**Small OpenGL calls in groups: no gain in the street, because OpenGL is now the limit (2026-12-22, fork branch `perf/call-queue`, not merged).**
+
+- **The change** (`aaa60f0`, local branch): eight kinds of small calls (set and clear the context, vertex attribute pointers, program parameters,
+  texture, buffer and program bindings) wait in 32-bit code, and the next call that needs the host runs them first, in order.
+  `MAC32_GL_QUEUE=0` turns it off, 1 is for the context calls only. The commit before it, `3369014`, makes the crash history cheaper: about 11 ns (8%) less per host call.
+- **By itself it works:** lock, set, seven calls, unlock and clear took 1,646 ns before and 841 after, about 89 ns less for each call that waits (`tools/callcost.c`).
+- **Tests:** all 97 checks pass with the queue at 0, 1 and 2. The new `call_queue` finds the five faults put in on purpose that give wrong results.
+  With `MAC32_HOSTCALLS=1`, `sort_order` fails, as it did before this change: that switch selects the old sort.
+- **Slot 03, standing still, frame rate display off**, 60 s each, one engine, in this order:
+
+  | `MAC32_GL_QUEUE` | Average fps | 1% low | Median |
+  |---|---|---|---|
+  | 0 | 62.4 | 57.4 | 16.01 ms |
+  | 2 | 62.4 | 56.3 | 16.00 ms |
+  | 2 | 60.9 | 54.5 | 16.39 ms |
+  | 0 | 62.0 | 54.8 | 16.09 ms |
+
+  In the third run the save was loaded twice, because the mouse had moved. The rule was: keep it if both runs with it are at least 1 fps faster. **Not kept.**
+- **Why:** after the timed minute, 20 s of thread samples in runs 3 (queue on) and 4 (off):
+
+  | | Queue on | Queue off |
+  |---|---|---|
+  | OpenGL's worker runs | 99.7% of the time | 99.1% |
+  | At least one job thread runs | 86.7% | 98.8% |
+  | Processor use of the job threads | 105% | 117% |
+  | GPU | 57% | 58% |
+
+  The job threads do about 1.7 ms less work a frame, close to the 1.6 ms expected. But OpenGL's worker (`gleCmdProcessor`, `UseMTGL` 1) has no time
+  left, so nothing gets faster. On 2026-12-20 OpenGL's threads were at 85%. The faster texture upload since then probably used that room.
+- So less work on the job threads or the main thread cannot raise the frame rate here. It could in a scene where they are the limit; that was not measured.
+- What the worker does (run 3, share of its samples): draw calls about 36%, `glBlitFramebuffer` 11%, `glProgramLocalParameters4fvEXT` 6%.
+  37% of the samples have no readable stack, so the true shares may be higher.
+- Data: `baseline/frameintervals-call-queue-2026-12-22.csv`, `baseline/threads-call-queue-2026-12-22.csv`.
+
 ### The slowdown bursts: work of the main game thread (2026-12-20)
 
 - **Not one-off work.** The two long bursts of session 125603 have the same frame times one by one (338, 336, 229, 534, 170 ms and 335, 336, 229,
@@ -1874,15 +1908,25 @@ results into this repository or the fork without PipeKnight's agreement.
 
 ### What to do next, in order
 
-1. **Start here: fewer mode switches on the job threads**; 0.6.1 is published. In each play session, look for:
+1. **Start here: less work for OpenGL's worker thread**, which sets the frame rate in the street; 0.6.1 is published. In each play session, look for:
    - missing or cut text, odd names, another order in lists, missing textures or sounds: signs of a fault in the new `qsort`, string lengths or comparisons;
    - bursts of about 11 s: do they still happen, when, and where?
    - new kinds of log messages and crash reports, as after each session.
 
    The order:
    - Problem 10, a notification that takes the mouse: corrected in 0.6.1. Does the highlight in a menu follow the mouse after a notification, without a click?
-   - Fewer mode switches on the job threads, for the steady frame rate: the context acquire and release, then groups of small
-     OpenGL calls. Expect 5 to 15% at most: these threads and Rosetta set the limit, and the GPU is at 58%.
+   - OpenGL's worker, for the steady frame rate: first find out which calls cost it most (draw calls, `glBlitFramebuffer`, program parameters)
+     and whether any of them are redundant and can be left out. How much there is to gain is not known.
+     Leads, none of them measured yet:
+     - A counting run in slot 03 comes first: how many draw calls, framebuffer copies and parameter calls a frame has, and how many repeat the call before.
+     - `glBlitFramebuffer` (11% of the worker's samples): which copies the game makes, and if a graphics setting removes some.
+     - `glProgramLocalParameters4fvEXT` (6%): do the values change each time? The setting for shared fragment constants removed such repeats before.
+     - 37% of the worker's samples have no readable stack. Find out what that is before trusting the shares.
+     - The queue (`perf/call-queue`) again, if the worker gets faster or in a scene where the job threads are the limit. It saves about 1.7 ms of
+       their work a frame. The context lock and unlock (about 5,000 calls a frame) still go to the host; moving them is riskier, since AppKit takes the same lock.
+     - The crash history change (`3369014`, 8% less per host call) is separate from the queue and could be merged alone. Its effect in the game was not measured.
+     - For the thread samples: `tools/sample-guest.c`. Start it after the timed minute, so that it does not disturb the timing.
+   - Fewer mode switches on the job threads: done, no gain in the street, not merged (branch `perf/call-queue`).
 
    Finished: `TrackSharedFragmentShaderConstState` (Faster drawing, about 7%; more than two hours of play without a fault), the vertex
    setting (about 0.5%, not used). Sending `glProgramEnvParameter4fvARB` in groups is not worth it with Faster drawing on: 952 calls per
