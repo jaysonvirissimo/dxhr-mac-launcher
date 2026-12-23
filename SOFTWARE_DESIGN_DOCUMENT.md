@@ -4,7 +4,7 @@
 |---|---|
 | Document status | Draft |
 | Document owner | Jayson Virissimo |
-| Target release | Launcher v0.6.0 |
+| Target release | Launcher v0.6.1 |
 | Target machine | Mac Mini M1, macOS 26.7.3 (25G342), Rosetta 2 installed |
 | Target game | Deus Ex: Human Revolution – Director's Cut, Steam app 238010, build 235963 |
 | Repositories | Refer to section 6.1 |
@@ -222,7 +222,7 @@ No monitoring or alerting is necessary. The software runs on one machine.
 
 ## 13. Optional work: performance
 
-Started 2026-12-17. Players get the results with each launcher release. All frame rates here are from Detroit, standing still, at 1920x1080, with shadows, SSAO and anti-aliasing off. 0.2.0 went from about 33 to 45 fps. A busier street, with **Faster drawing** on and the frame rate display off, went from 56.4 (before the buffer sizes) to about 61 fps in 0.5.0. Item 2.8 is in 0.6.0 (2026-12-22). **The next step is to check and release the correction for problem 10 in `findings.md` (a notification stops mouse movement), then fewer mode switches on the job threads.** The steps and how to measure are in `findings.md`, "How to pick this up": start there.
+Started 2026-12-17. Players get the results with each launcher release. All frame rates here are from Detroit, standing still, at 1920x1080, with shadows, SSAO and anti-aliasing off. 0.2.0 went from about 33 to 45 fps. A busier street, with **Faster drawing** on and the frame rate display off, went from 56.4 (before the buffer sizes) to about 61 fps in 0.5.0. Item 2.8 is in 0.6.0 (2026-12-22). The correction for problem 10 (a notification stopped mouse movement) is in 0.6.1. **The next step is fewer mode switches on the job threads.** The steps and how to measure are in `findings.md`, "How to pick this up": start there.
 
 Avoiding Rosetta or drawing with Metal directly is not in this list: refer to section 12 for the reasons.
 

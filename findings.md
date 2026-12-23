@@ -640,7 +640,7 @@ Problems found in M4. 1, 2, 3, 5, 6, 8 and 9 are solved; 4 and 7 are open:
    other users (M7) must explain this question.
 10. **A notification takes the mouse for a while** (reported by the player on 2026-12-22, launcher on `79bb82b`). When a
    notification comes during play, moving the mouse no longer turns the view. **It is not new: the published 0.5.0 (`3cf5fb5`) has it too.**
-   **Cause proved and corrected on 2026-12-22 (mac32 `399359c`, local branch `fix/mouse-under-notification`); a play session with it is still to do, and it is not in a release yet.**
+   **Cause proved and corrected on 2026-12-22 (mac32 `399359c`), for launcher 0.6.1.**
    - Session 154348, fullscreen, from the macOS log (times and process names only): Slack notifications at 15:58:41, 15:59:00, 16:01:16,
      16:01:22 and 16:01:40. The player did not note which of them took the mouse.
    - From 15:58:30 on, the window server made no other application the front one until 15:59:14, when it was the launcher, and mac32
@@ -666,7 +666,8 @@ Problems found in M4. 1, 2, 3, 5, 6, 8 and 9 are solved; 4 and 7 are open:
    - So the fault is in mac32, not in the game.
    - The correction (`399359c`): movement without a window of the program goes to the key window while the program holds the pointer, or while
      the pointer is over that window (menus). Clicks are handled as before. Test: `carbon_mouse_covered` (fails with `79bb82b`); all 96 tests pass.
-   - Until then: a Focus (Do Not Disturb) while playing. That it helps is expected, not tested.
+   - Checked in the game with `399359c` (about 3 minutes, 22:22 to 22:26, two test notifications): aiming went on without a click. No crash report and
+     no new faults in the log. The pause menu after a notification is not checked in the game, only by the test.
 
 
 Preferences at the end of the session (2026-12-11): `Fullscreen` = 1, `FullScreen` = 1,
@@ -930,6 +931,11 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - Played before it: 44 minutes with `89de5a0` (session 222819), then an 11 minute walk test and 18 minutes (session 154348) with `79bb82b`.
 - The zip, built from `9620a4f`: all 95 test results pass with the engine unpacked from it. Published as the pre-release `v0.6.0` on
   2026-12-22; the public zip has the checksum of the local one. Still not tested on another Mac.
+
+**Version 0.6.1 (prepared on 2026-12-22, not published yet).**
+
+- It pins mac32 `399359c`: mouse movement goes on after a notification (problem 10). That is the only change in the engine since 0.6.0.
+- Played before it: about 3 minutes with the same engine.
 
 ## Checkpoints
 
@@ -1622,8 +1628,8 @@ results into this repository or the fork without PipeKnight's agreement.
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
   M7, a release for other users: 0.1.0 to 0.6.0 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `79bb82b` (2026-12-22), released in 0.6.0. One normal play session with it had no faults (2026-12-22). The app in
-  `build/` has it and calls itself 0.6.0. Release 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
+- `launcher/runtime.conf` pins mac32 `399359c` (2026-12-22), for 0.6.1. The app in
+  `build/` has it and calls itself 0.6.1. Release 0.6.0 has `79bb82b`; 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
   0.3.0 has `1e67a89`; 0.2.0 has `391c703` and 0.1.0 has `eb66515`. The earlier
   corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
@@ -1866,19 +1872,19 @@ results into this repository or the fork without PipeKnight's agreement.
 
 ### What to do next, in order
 
-1. **Start here: a play session with the correction for problem 10** (mac32 `399359c`), also in the menus after a notification; then merge it and prepare 0.6.1. In each play session, look for:
+1. **Start here: publish 0.6.1**, then fewer mode switches on the job threads. In each play session, look for:
    - missing or cut text, odd names, another order in lists, missing textures or sounds: signs of a fault in the new `qsort`, string lengths or comparisons;
    - bursts of about 11 s: do they still happen, when, and where?
    - new kinds of log messages and crash reports, as after each session.
 
    The order:
-   - Problem 10, a notification that takes the mouse: corrected, to be checked in play and released.
+   - Problem 10, a notification that takes the mouse: corrected in 0.6.1. Does the highlight in a menu follow the mouse after a notification, without a click?
    - Fewer mode switches on the job threads, for the steady frame rate: the context acquire and release, then groups of small
      OpenGL calls. Expect 5 to 15% at most: these threads and Rosetta set the limit, and the GPU is at 58%.
 
    Finished: `TrackSharedFragmentShaderConstState` (Faster drawing, about 7%; more than two hours of play without a fault), the vertex
    setting (about 0.5%, not used). Sending `glProgramEnvParameter4fvARB` in groups is not worth it with Faster drawing on: 952 calls per
-   frame are left, of 15,892. The control engine is `79bb82b`. Runs are with the frame rate display off.
+   frame are left, of 15,892. The control engine is `399359c`. Runs are with the frame rate display off.
 2. **Small, only if wanted:**
    - `__isnanf` and `__isfinitef` in guest code (7,420 calls per frame in Detroit, at most about 0.8 ms over all
      threads). Read pull request 7 first.
