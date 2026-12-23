@@ -1860,12 +1860,25 @@ results into this repository or the fork without PipeKnight's agreement.
   | Nothing (the limit) | 2.02, 1.01, 1.27 | 2.02, 1.01, 1.26 |
 
   The picture is the same in all modes that send. So the worker saves 0.7 to 1.1 ms a frame, and the calling threads do 0.3 to 1.1 ms more. In the street
-  (16.4 ms a frame, worker 93 to 96% busy) that is at most 4 to 7%, and less if the job threads become the limit. Not tried in the game.
+  (16.4 ms a frame, worker 93 to 96% busy) that is at most 4 to 7%, and less if the job threads become the limit.
   A second counting run in slot 03 (1,451 frames): all writes to a program come from one context, although several threads take turns. The changed vectors
   lie close together: joined over gaps of up to 4, 36,000 vectors in 3,420 calls a frame would do, instead of 353,000 in 2,853.
 - **In the fork: `4ecc0ec`** (local branch `perf/local-params`, on top of `fix/upload-bounds`). `src/gl_params.c` keeps the values of each program and sends
   only what changed; the first call after another context wrote goes out whole. `MAC32_GL_PARAMS=0` turns it off, `check` compares with OpenGL.
-  `tests/gl_program_params.c` catches three faults put in on purpose. All 100 test results pass. **Not timed in the game yet:** `private-notes/scripts/params-run.sh`.
+  `tests/gl_program_params.c` catches three faults put in on purpose. All 100 test results pass.
+- **In the game it is slower, so it is not merged.** Slot 03, one engine, `MAC32_GL_PARAMS` 0/1/1/0:
+
+  | Run | Setting | Mean fps | 1% low | Median frame | Worker active | Local parameters, share of the worker |
+  |---|---|---|---|---|---|---|
+  | 1 | off | 60.7 | 45.7 | 16.39 ms | 95.4% | 5.3% |
+  | 2 | on | 59.5 | 51.3 | 16.75 ms | 88.0% | 1.6% |
+  | 3 | on | 59.5 | 51.6 | 16.77 ms | 87.6% | 1.3% |
+  | 4 | off | 60.7 | 52.4 | 16.42 ms | 95.0% | 5.5% |
+
+  The worker does have less to do, but the frame takes 0.35 ms longer. Likely reason, not proven: the comparison runs on the threads that make
+  the calls (2 to 3% of the samples of several of them), and these now set the frame rate. The 1% low differs as much between the two runs without
+  it, so it says nothing. The pictures looked the same. The planned run with `check` was left out, since the change is dropped: its values were
+  compared with OpenGL only in the test, not in the game.
 - Data: `baseline/frameintervals-upload-checks-2026-12-23.csv`, `baseline/gl-counts-street-2026-12-23.csv`.
 
 ### The slowdown bursts: work of the main game thread (2026-12-20)
@@ -1965,10 +1978,10 @@ results into this repository or the fork without PipeKnight's agreement.
    - Problem 10, a notification that takes the mouse: corrected in 0.6.1. Does the highlight in a menu follow the mouse after a notification, without a click?
    - OpenGL's worker, for the steady frame rate: first find out which calls cost it most (draw calls, `glBlitFramebuffer`, program parameters)
      and whether any of them are redundant and can be left out. How much there is to gain is not known.
-     Leads, none of them measured yet:
-     - **First: send only the changed part of `glProgramLocalParameters4fvEXT`.** 93% of the vectors repeat the value already there (counted 2026-12-23,
-       section "Safer texture uploads"). In a test program the worker saves 0.7 to 1.1 ms a frame. It is in the fork (`4ecc0ec`,
-       branch `perf/local-params`). Next: time it in the game, off/on/on/off. Keep it only if both runs with it are at least 1 fps faster.
+     Leads:
+     - Sending only the changed part of `glProgramLocalParameters4fvEXT`: done, 1.2 fps slower in the street, not merged (`4ecc0ec`, branch
+       `perf/local-params`; section "Safer texture uploads"). It frees the worker but loads the calling threads.
+     - That change together with the queue (`perf/call-queue`), which takes work off the calling threads: each alone gave no gain, the pair was not tried.
      - `glBlitFramebuffer` (10%): 7 copies a frame, none of them a plain repeat. Whether a graphics setting removes some was not tried.
      - The queue (`perf/call-queue`) again, if the worker gets faster or in a scene where the job threads are the limit. It saves about 1.7 ms of
        their work a frame. The context lock and unlock (about 5,000 calls a frame) still go to the host; moving them is riskier, since AppKit takes the same lock.
