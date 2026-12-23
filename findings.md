@@ -1861,8 +1861,11 @@ results into this repository or the fork without PipeKnight's agreement.
 
   The picture is the same in all modes that send. So the worker saves 0.7 to 1.1 ms a frame, and the calling threads do 0.3 to 1.1 ms more. In the street
   (16.4 ms a frame, worker 93 to 96% busy) that is at most 4 to 7%, and less if the job threads become the limit. Not tried in the game.
-  Not known: how the changed vectors lie in the game's calls. A risk: programs are shared by several contexts and threads, so our copy of the
-  values must follow the order in which OpenGL gets them.
+  A second counting run in slot 03 (1,451 frames): all writes to a program come from one context, although several threads take turns. The changed vectors
+  lie close together: joined over gaps of up to 4, 36,000 vectors in 3,420 calls a frame would do, instead of 353,000 in 2,853.
+- **In the fork: `4ecc0ec`** (local branch `perf/local-params`, on top of `fix/upload-bounds`). `src/gl_params.c` keeps the values of each program and sends
+  only what changed; the first call after another context wrote goes out whole. `MAC32_GL_PARAMS=0` turns it off, `check` compares with OpenGL.
+  `tests/gl_program_params.c` catches three faults put in on purpose. All 100 test results pass. **Not timed in the game yet:** `private-notes/scripts/params-run.sh`.
 - Data: `baseline/frameintervals-upload-checks-2026-12-23.csv`, `baseline/gl-counts-street-2026-12-23.csv`.
 
 ### The slowdown bursts: work of the main game thread (2026-12-20)
@@ -1964,8 +1967,8 @@ results into this repository or the fork without PipeKnight's agreement.
      and whether any of them are redundant and can be left out. How much there is to gain is not known.
      Leads, none of them measured yet:
      - **First: send only the changed part of `glProgramLocalParameters4fvEXT`.** 93% of the vectors repeat the value already there (counted 2026-12-23,
-       section "Safer texture uploads"). In a test program the worker saves 0.7 to 1.1 ms a frame. Next: count how the changed vectors lie in the calls,
-       and which threads and contexts write to one program; then try it in the game.
+       section "Safer texture uploads"). In a test program the worker saves 0.7 to 1.1 ms a frame. It is in the fork (`4ecc0ec`,
+       branch `perf/local-params`). Next: time it in the game, off/on/on/off. Keep it only if both runs with it are at least 1 fps faster.
      - `glBlitFramebuffer` (10%): 7 copies a frame, none of them a plain repeat. Whether a graphics setting removes some was not tried.
      - The queue (`perf/call-queue`) again, if the worker gets faster or in a scene where the job threads are the limit. It saves about 1.7 ms of
        their work a frame. The context lock and unlock (about 5,000 calls a frame) still go to the host; moving them is riskier, since AppKit takes the same lock.
