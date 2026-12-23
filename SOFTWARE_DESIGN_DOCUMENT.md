@@ -222,7 +222,7 @@ No monitoring or alerting is necessary. The software runs on one machine.
 
 ## 13. Optional work: performance
 
-Started 2026-12-17. Players get the results with each launcher release. All frame rates here are from Detroit, standing still, at 1920x1080, with shadows, SSAO and anti-aliasing off. 0.2.0 went from about 33 to 45 fps. A busier street, with **Faster drawing** on and the frame rate display off, went from 56.4 (before the buffer sizes) to about 61 fps in 0.5.0. Item 2.8 is not in a release yet. **The next step is to publish 0.6.0, which has it.** The steps and how to measure are in `findings.md`, "How to pick this up": start there.
+Started 2026-12-17. Players get the results with each launcher release. All frame rates here are from Detroit, standing still, at 1920x1080, with shadows, SSAO and anti-aliasing off. 0.2.0 went from about 33 to 45 fps. A busier street, with **Faster drawing** on and the frame rate display off, went from 56.4 (before the buffer sizes) to about 61 fps in 0.5.0. Item 2.8 is in 0.6.0 (2026-12-22). **The next step is problem 10 in `findings.md` (a notification stops mouse movement), then fewer mode switches on the job threads.** The steps and how to measure are in `findings.md`, "How to pick this up": start there.
 
 Avoiding Rosetta or drawing with Metal directly is not in this list: refer to section 12 for the reasons.
 
