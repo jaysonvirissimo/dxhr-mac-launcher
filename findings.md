@@ -1849,6 +1849,20 @@ results into this repository or the fork without PipeKnight's agreement.
   - **353,000 local parameter vectors (5.7 MB) in 2,802 calls, 126 a call. 93% have the value that the program already has.** Whole calls are
     rarely the same; most of each call is. Sending only the part that changed would leave the picture as it is. What it would save is not measured:
     the calls are only 5 to 6% of the workers' time, but the draw calls may also spend time on passing these values on.
+- **Sending only the changed vectors makes OpenGL's worker cheaper, in a test program** (`tools/local-params.c`, M1, no game: the draws, binds and parameter
+  calls of a street frame, 9 of 126 vectors new in each call, almost no work for the GPU). Two runs agree within 0.1 ms. First run, ms per frame:
+
+  | Sent | Changed vectors together: whole frame, caller, worker | Changed vectors spread out: the same |
+  |---|---|---|
+  | All, as the game does | 4.60, 0.73, 4.76 | 4.60, 0.73, 4.76 |
+  | First to last changed | 3.78, 0.98, 3.66 | 4.49, 1.13, 4.66 |
+  | Each changed run | 3.80, 1.12, 3.66 | 4.00, 1.86, 4.04 |
+  | Nothing (the limit) | 2.02, 1.01, 1.27 | 2.02, 1.01, 1.26 |
+
+  The picture is the same in all modes that send. So the worker saves 0.7 to 1.1 ms a frame, and the calling threads do 0.3 to 1.1 ms more. In the street
+  (16.4 ms a frame, worker 93 to 96% busy) that is at most 4 to 7%, and less if the job threads become the limit. Not tried in the game.
+  Not known: how the changed vectors lie in the game's calls. A risk: programs are shared by several contexts and threads, so our copy of the
+  values must follow the order in which OpenGL gets them.
 - Data: `baseline/frameintervals-upload-checks-2026-12-23.csv`, `baseline/gl-counts-street-2026-12-23.csv`.
 
 ### The slowdown bursts: work of the main game thread (2026-12-20)
@@ -1950,7 +1964,8 @@ results into this repository or the fork without PipeKnight's agreement.
      and whether any of them are redundant and can be left out. How much there is to gain is not known.
      Leads, none of them measured yet:
      - **First: send only the changed part of `glProgramLocalParameters4fvEXT`.** 93% of the vectors repeat the value already there (counted 2026-12-23,
-       section "Safer texture uploads"). Test first in a small program whether draw calls get cheaper with it.
+       section "Safer texture uploads"). In a test program the worker saves 0.7 to 1.1 ms a frame. Next: count how the changed vectors lie in the calls,
+       and which threads and contexts write to one program; then try it in the game.
      - `glBlitFramebuffer` (10%): 7 copies a frame, none of them a plain repeat. Whether a graphics setting removes some was not tried.
      - The queue (`perf/call-queue`) again, if the worker gets faster or in a scene where the job threads are the limit. It saves about 1.7 ms of
        their work a frame. The context lock and unlock (about 5,000 calls a frame) still go to the host; moving them is riskier, since AppKit takes the same lock.
