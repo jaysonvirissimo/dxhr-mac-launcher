@@ -1825,6 +1825,32 @@ results into this repository or the fork without PipeKnight's agreement.
   caller is found in 981 of 981 samples (0 before). `tools/worker-shares.rb` prints the shares. These two recordings cannot be repaired.
 - Data: `baseline/frameintervals-call-queue-2026-12-22.csv`, `baseline/threads-call-queue-2026-12-22.csv`.
 
+### Safer texture uploads, and what a street frame asks of OpenGL (2026-12-23)
+
+- **mac32 branch `fix/upload-bounds`** (local, `7e70e40`, `e119c01`, `dc952d3`; reported by PipeKnight, pull requests 27, 45 and 49):
+  an upload whose row length is below its width goes to OpenGL as it is (before, the copy ran past our buffer and OpenGL refused the upload);
+  OpenGL is asked once whether each upload buffer has its size, one buffer for each power of two; `HIGetMousePosition` returns its point.
+  None of the three was seen as a fault in the game. All 96 test results pass.
+- **No change in speed.** Slot 03, standing still, frame rate display off, 60 s each, in this order:
+
+  | Engine | Average fps | 1% low | Median |
+  |---|---|---|---|
+  | `399359c` | 60.4 | 45.5 | 16.48 ms |
+  | `dc952d3` | 60.7 | 46.2 | 16.39 ms |
+  | `dc952d3` | 60.5 | 45.6 | 16.45 ms |
+  | `399359c` | 60.6 | 50.6 | 16.41 ms |
+
+- **What OpenGL's workers do**, with the corrected sampler (four runs, share of their samples; no unreadable stacks): draw calls 68 to 69%,
+  `glBlitFramebuffer` 10%, `glProgramLocalParameters4fvEXT` 5 to 6%. A worker runs 93 to 96% of the time (99% on 2026-12-22).
+- **A counting run** (`dc952d3` with counters, 1,310 frames, `MAC32_GL_BUFFERS=check` found no difference), per frame:
+  - 2,122 draw calls. 575 have the arguments of the draw before, but only 2 follow it directly.
+  - 7 framebuffer copies, all 1920 x 1080. None repeats the one before without a draw or another target between, so none can simply be left out.
+  - 1,856 environment vectors, 1,853 of them with the value already there. The setting for shared vertex constants removes these (about 0.5%, see above).
+  - **353,000 local parameter vectors (5.7 MB) in 2,802 calls, 126 a call. 93% have the value that the program already has.** Whole calls are
+    rarely the same; most of each call is. Sending only the part that changed would leave the picture as it is. What it would save is not measured:
+    the calls are only 5 to 6% of the workers' time, but the draw calls may also spend time on passing these values on.
+- Data: `baseline/frameintervals-upload-checks-2026-12-23.csv`, `baseline/gl-counts-street-2026-12-23.csv`.
+
 ### The slowdown bursts: work of the main game thread (2026-12-20)
 
 - **Not one-off work.** The two long bursts of session 125603 have the same frame times one by one (338, 336, 229, 534, 170 ms and 335, 336, 229,
@@ -1923,10 +1949,9 @@ results into this repository or the fork without PipeKnight's agreement.
    - OpenGL's worker, for the steady frame rate: first find out which calls cost it most (draw calls, `glBlitFramebuffer`, program parameters)
      and whether any of them are redundant and can be left out. How much there is to gain is not known.
      Leads, none of them measured yet:
-     - A counting run in slot 03 comes first: how many draw calls, framebuffer copies and parameter calls a frame has, and how many repeat the call before.
-     - `glBlitFramebuffer` (11% of the worker's samples): which copies the game makes, and if a graphics setting removes some.
-     - `glProgramLocalParameters4fvEXT` (6%): do the values change each time? The setting for shared fragment constants removed such repeats before.
-     - The shares above are too low: 37% of the samples had no readable stack, a fault of our sampler, now corrected. Record again before using them.
+     - **First: send only the changed part of `glProgramLocalParameters4fvEXT`.** 93% of the vectors repeat the value already there (counted 2026-12-23,
+       section "Safer texture uploads"). Test first in a small program whether draw calls get cheaper with it.
+     - `glBlitFramebuffer` (10%): 7 copies a frame, none of them a plain repeat. Whether a graphics setting removes some was not tried.
      - The queue (`perf/call-queue`) again, if the worker gets faster or in a scene where the job threads are the limit. It saves about 1.7 ms of
        their work a frame. The context lock and unlock (about 5,000 calls a frame) still go to the host; moving them is riskier, since AppKit takes the same lock.
      - The crash history change (`3369014`, 8% less per host call) is separate from the queue and could be merged alone. Its effect in the game was not measured.
