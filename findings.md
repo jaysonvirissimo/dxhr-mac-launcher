@@ -943,7 +943,9 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 
 - It pins mac32 `dc952d3`: two corrections for texture uploads and the result of `HIGetMousePosition` (section "Safer texture uploads").
   No change in speed.
-- Run before it: two timed runs in slot 03 with these corrections, standing still. No play session yet.
+- Run before it: two timed runs in slot 03 with these corrections, standing still.
+- Played with the 0.6.2 app itself: about 20 minutes on 2026-12-24 (session 215426). No crash report, and no kind of log message that the
+  12 sessions before it did not have.
 - The zip, built from `9cd8c69`: all 96 test results pass with the engine unpacked from it.
 
 ## Checkpoints

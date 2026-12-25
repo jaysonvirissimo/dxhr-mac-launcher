@@ -12,7 +12,7 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
   0.3.0 for about 10 minutes, two builds leading up to 0.4.0 for about an hour, the
   runtime of 0.5.0 for about half an hour, and that of 0.6.0 for about 20 minutes.
   0.6.1 changes only how mouse movement is handled, and was played for a few minutes.
-  0.6.2 makes texture uploads safer, and has only been run in short tests, standing still in Detroit. Later parts of the game have not been tested.
+  0.6.2 makes texture uploads safer, and was played for about 20 minutes. Later parts of the game have not been tested.
 
 ## What you need
 
