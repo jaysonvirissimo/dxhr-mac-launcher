@@ -939,14 +939,15 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - The zip, built from `6b98b28`: all 96 test results pass with the engine unpacked from it. Published as the pre-release `v0.6.1` on
   2026-12-22; the public zip is the same as the local one. Still not tested on another Mac.
 
-**Version 0.6.2 (prepared on 2026-12-23, not published yet).**
+**Version 0.6.2 (2026-12-24).**
 
 - It pins mac32 `dc952d3`: two corrections for texture uploads and the result of `HIGetMousePosition` (section "Safer texture uploads").
   No change in speed.
 - Run before it: two timed runs in slot 03 with these corrections, standing still.
 - Played with the 0.6.2 app itself: about 20 minutes on 2026-12-24 (session 215426). No crash report, and no kind of log message that the
   12 sessions before it did not have.
-- The zip, built from `9cd8c69`: all 96 test results pass with the engine unpacked from it.
+- The zip, built from `9cd8c69`: all 96 test results pass with the engine unpacked from it. Published as the pre-release `v0.6.2` on
+  2026-12-24; the public zip is the same as the local one. Still not tested on another Mac.
 
 ## Checkpoints
 
@@ -1637,9 +1638,9 @@ results into this repository or the fork without PipeKnight's agreement.
   clean exits for in-game Quit and Command-Q; Command-Q then cancel goes on. M6
   waits: group 1, the test harness, is open upstream as pull request 2 (2026-12-15), and
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
-  M7, a release for other users: 0.1.0 to 0.6.1 are published as pre-releases (section M7
+  M7, a release for other users: 0.1.0 to 0.6.2 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `dc952d3` (2026-12-23), for 0.6.2. The app in
+- `launcher/runtime.conf` pins mac32 `dc952d3` (2026-12-23), released in 0.6.2. The app in
   `build/` has it and calls itself 0.6.2. Release 0.6.1 has `399359c`; 0.6.0 has `79bb82b`; 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
   0.3.0 has `1e67a89`; 0.2.0 has `391c703` and 0.1.0 has `eb66515`. The earlier
   corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
@@ -1978,7 +1979,7 @@ results into this repository or the fork without PipeKnight's agreement.
 
 ### What to do next, in order
 
-1. **Start here: less work for OpenGL's worker thread**, which sets the frame rate in the street; 0.6.1 is published. In each play session, look for:
+1. **Start here: less work for OpenGL's worker thread**, which sets the frame rate in the street; 0.6.2 is published. In each play session, look for:
    - missing or cut text, odd names, another order in lists, missing textures or sounds: signs of a fault in the new `qsort`, string lengths or comparisons;
    - bursts of about 11 s: do they still happen, when, and where?
    - new kinds of log messages and crash reports, as after each session.
