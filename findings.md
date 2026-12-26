@@ -953,6 +953,8 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 
 - It pins mac32 `67a77b9`: each thread has its own `errno` (section "Each thread has its own errno"). That is the only change in the engine since 0.6.2.
 - Run before it: two timed runs in slot 03 with this change, standing still, driven by screen control. Nobody has played it or listened to it yet.
+- The zip, built from `012eadc`: all 97 test results pass with the engine unpacked from it. Published as the pre-release `v0.6.3` on
+  2026-12-26. Not started with **Play** from the launcher before that, and still not tested on another Mac.
 
 ## Checkpoints
 
