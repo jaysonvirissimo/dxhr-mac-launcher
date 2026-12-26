@@ -949,6 +949,11 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - The zip, built from `9cd8c69`: all 96 test results pass with the engine unpacked from it. Published as the pre-release `v0.6.2` on
   2026-12-24; the public zip is the same as the local one. Still not tested on another Mac.
 
+**Version 0.6.3 (2026-12-26).**
+
+- It pins mac32 `67a77b9`: each thread has its own `errno` (section "Each thread has its own errno"). That is the only change in the engine since 0.6.2.
+- Run before it: two timed runs in slot 03 with this change, standing still, driven by screen control. Nobody has played it or listened to it yet.
+
 ## Checkpoints
 
 Record one row for each fork commit that changes behavior.
@@ -1638,10 +1643,10 @@ results into this repository or the fork without PipeKnight's agreement.
   clean exits for in-game Quit and Command-Q; Command-Q then cancel goes on. M6
   waits: group 1, the test harness, is open upstream as pull request 2 (2026-12-15), and
   the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
-  M7, a release for other users: 0.1.0 to 0.6.2 are published as pre-releases (section M7
+  M7, a release for other users: 0.1.0 to 0.6.3 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `dc952d3` (2026-12-23), released in 0.6.2. The app in
-  `build/` has it and calls itself 0.6.2. Release 0.6.1 has `399359c`; 0.6.0 has `79bb82b`; 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
+- `launcher/runtime.conf` pins mac32 `67a77b9` (2026-12-26), released in 0.6.3. The app in
+  `build/` has it and calls itself 0.6.3. Release 0.6.2 has `dc952d3`; 0.6.1 has `399359c`; 0.6.0 has `79bb82b`; 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
   0.3.0 has `1e67a89`; 0.2.0 has `391c703` and 0.1.0 has `eb66515`. The earlier
   corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
@@ -1891,6 +1896,30 @@ results into this repository or the fork without PipeKnight's agreement.
   compared with OpenGL only in the test, not in the game.
 - Data: `baseline/frameintervals-upload-checks-2026-12-23.csv`, `baseline/gl-counts-street-2026-12-23.csv`.
 
+### Each thread has its own errno (2026-12-26)
+
+- **The fault, found by PipeKnight** (DiRT 3 launcher 0.8.1, `c6f10c78`): `__error()` gave all threads one word, and copied the host's errno over it at each call.
+  A program that clears errno, reads 0 bytes and looks again could see an old error, and take the end of a file for a failed read. In DiRT 3 this silenced voices.
+- **In this game:** `libfmodex.dylib` has the same Vorbis code (`0x97e8a`), but the sounds are FSB4 banks, and a 5.5 GB sample of the data had no
+  "vorbis". Three threads ask for errno during the start. No symptom was known, and none was seen to change.
+- **mac32 `67a77b9`:** the word is above each thread's guest stack, and each host call takes it from there and puts it back. `tests/thread_errno.c` fails on `dc952d3`
+  (exit 3). All 97 test results pass.
+- **Cost per host call** (`tools/callcost.c`, 8 alternated runs, M1): a first version, with its own thread-local variable, cost 15 ns more, or 31 ns on a thread that had
+  used errno. With the address in one structure with the recent calls of the crash report, a call costs 9 ns less than before, or 4 ns more.
+- **In the street** (slot 03, standing still, frame rate display off):
+
+  | Run | Engine | fps | 1% low | Median frame |
+  |---|---|---|---|---|
+  | 1 | `dc952d3` | 61.5 | 54.0 | 16.24 ms |
+  | 2 | `67a77b9` | 62.3 | 55.6 | 16.02 ms |
+  | 3 | `67a77b9` | 62.3 | 56.1 | 16.02 ms |
+  | 4 | `dc952d3` | 61.4 | 56.9 | 16.28 ms |
+
+- **Sound**, measured in the callback that fills the output: the same level in all four runs (RMS 0.025, 0.025, 0.025, 0.025), no silent second in the street. This shows that
+  the sound is there, not that each voice is.
+- Known limit, as before: a value that a callback writes to errno with no host call after it is lost.
+- Data: `baseline/frameintervals-errno-2026-12-26.csv`.
+
 ### The slowdown bursts: work of the main game thread (2026-12-20)
 
 - **Not one-off work.** The two long bursts of session 125603 have the same frame times one by one (338, 336, 229, 534, 170 ms and 335, 336, 229,
@@ -1979,7 +2008,8 @@ results into this repository or the fork without PipeKnight's agreement.
 
 ### What to do next, in order
 
-1. **Start here: less work for OpenGL's worker thread**, which sets the frame rate in the street; 0.6.2 is published. In each play session, look for:
+1. **Start here: less work for OpenGL's worker thread**, which sets the frame rate in the street; 0.6.3 is published. In each play session, look for:
+   - missing voices or sounds, or files that do not load: signs of a fault in the new `errno` (0.6.3);
    - missing or cut text, odd names, another order in lists, missing textures or sounds: signs of a fault in the new `qsort`, string lengths or comparisons;
    - bursts of about 11 s: do they still happen, when, and where?
    - new kinds of log messages and crash reports, as after each session.

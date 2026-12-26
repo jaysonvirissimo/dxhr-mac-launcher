@@ -12,7 +12,8 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
   0.3.0 for about 10 minutes, two builds leading up to 0.4.0 for about an hour, the
   runtime of 0.5.0 for about half an hour, and that of 0.6.0 for about 20 minutes.
   0.6.1 changes only how mouse movement is handled, and was played for a few minutes.
-  0.6.2 makes texture uploads safer, and was played for about 20 minutes. Later parts of the game have not been tested.
+  0.6.2 makes texture uploads safer, and was played for about 20 minutes.
+  0.6.3 corrects how errors are reported to the game, and has only been run in short tests, standing still in Detroit. Later parts of the game have not been tested.
 
 ## What you need
 
@@ -24,7 +25,7 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
 
 ## Install and play
 
-1. **[Download DXHR Launcher 0.6.2](https://github.com/jaysonvirissimo/dxhr-mac-launcher/releases/download/v0.6.2/DXHR-Launcher-0.6.2-mac32-dc952d3.zip)**
+1. **[Download DXHR Launcher 0.6.3](https://github.com/jaysonvirissimo/dxhr-mac-launcher/releases/download/v0.6.3/DXHR-Launcher-0.6.3-mac32-67a77b9.zip)**
    and open the zip. Move **DXHR Launcher** to your Applications folder.
 2. Open **DXHR Launcher**. macOS blocks it the first time, because the launcher is not
    registered with Apple. Click **Done**.
