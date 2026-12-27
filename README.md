@@ -14,7 +14,8 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
   0.6.1 changes only how mouse movement is handled, and was played for a few minutes.
   0.6.2 makes texture uploads safer, and was played for about 20 minutes.
   0.6.3 corrects how errors are reported to the game, and was played for about 10 minutes; the voices sound fine.
-  0.6.4 brings the runtime up to date with the main mac32 project. It was played for about 15 minutes. Later parts of the game have not been tested.
+  0.6.4 brings the runtime up to date with the main mac32 project. It was played for about 15 minutes.
+  0.6.5 draws faster: about 6% more frames per second in a street in Detroit. It was tested standing there, but has not been played yet. Later parts of the game have not been tested.
 
 ## What you need
 
@@ -26,7 +27,7 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
 
 ## Install and play
 
-1. **[Download DXHR Launcher 0.6.4](https://github.com/jaysonvirissimo/dxhr-mac-launcher/releases/download/v0.6.4/DXHR-Launcher-0.6.4-mac32-4973fc4.zip)**
+1. **[Download DXHR Launcher 0.6.5](https://github.com/jaysonvirissimo/dxhr-mac-launcher/releases/download/v0.6.5/DXHR-Launcher-0.6.5-mac32-3b0d84a.zip)**
    and open the zip. Move **DXHR Launcher** to your Applications folder.
 2. Open **DXHR Launcher**. macOS blocks it the first time, because the launcher is not
    registered with Apple. Click **Done**.
@@ -54,7 +55,7 @@ default and was played for about an hour, without a problem: if colors, light or
 ## Known problems
 
 - The game can be slow in places. On the tested Mac at 1920x1080, with shadows, SSAO and
-  anti-aliasing off, a busy street in Detroit runs at about 61 frames per second standing still,
+  anti-aliasing off, a busy street in Detroit runs at about 66 frames per second standing still,
   with **Faster drawing** on and **Show frame rate** off. If the game is slow, turn off
   **Show frame rate** first, then shadows, then anti-aliasing and SSAO.
 - The game stopped once at start, and once hung in the intro movies. Neither came back. If
