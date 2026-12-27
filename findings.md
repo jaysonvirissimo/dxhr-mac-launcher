@@ -978,12 +978,15 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - The zip, built from `983be93`: all 106 test results pass with the engine unpacked from it. Published as the pre-release
   `v0.6.5` on 2026-12-26. Still not tested on another Mac.
 
-**Version 0.6.6 (2026-12-27, not published).**
+**Version 0.6.6 (2026-12-27).**
 
 - It pins mac32 `ddc8582`: the comparison of four vectors without a loop, and errno first used in a callback (sections of those names). Meant as the version for the
   playthrough in January 2027.
 - Run before it: two timed runs in slot 03 with the first change, standing still, driven by screen control. The errno change has not run in the game.
-- All 107 test results pass on `ddc8582`. **Not played yet.**
+- Played with the 0.6.6 app itself: about 35 minutes with menus on 2026-12-27 (session 132153), with saves. The player noticed no issues. A clean exit, no crash
+  report, and no new kind of log message. This is also the first session of more than a few minutes with the drawing change of 0.6.5.
+- The zip, built from `f1b465b`: all 107 test results pass with the engine unpacked from it, and its app is the same, file by file, as the one that was played.
+  Published as the pre-release `v0.6.6` on 2026-12-27. Still not tested on another Mac.
 
 ## Checkpoints
 
@@ -1674,10 +1677,10 @@ results into this repository or the fork without PipeKnight's agreement.
   clean exits for in-game Quit and Command-Q; Command-Q then cancel goes on. M6
   goes on: group 1, the test harness, was merged upstream on 2026-12-26 (pull request 2), and
   pull request 22 has the first part of group 3 (see `upstream-plan.md`).
-  M7, a release for other users: 0.1.0 to 0.6.5 are published as pre-releases (section M7
+  M7, a release for other users: 0.1.0 to 0.6.6 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `3b0d84a` (2026-12-26), released in 0.6.5. The app in
-  `build/` has it and calls itself 0.6.5. Release 0.6.4 has `4973fc4`; 0.6.3 has `67a77b9`; 0.6.2 has `dc952d3`; 0.6.1 has `399359c`; 0.6.0 has `79bb82b`; 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
+- `launcher/runtime.conf` pins mac32 `ddc8582` (2026-12-27), released in 0.6.6. The app in
+  `build/` has it and calls itself 0.6.6. Release 0.6.5 has `3b0d84a`; 0.6.4 has `4973fc4`; 0.6.3 has `67a77b9`; 0.6.2 has `dc952d3`; 0.6.1 has `399359c`; 0.6.0 has `79bb82b`; 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
   0.3.0 has `1e67a89`; 0.2.0 has `391c703` and 0.1.0 has `eb66515`. The earlier
   corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
@@ -2140,7 +2143,7 @@ results into this repository or the fork without PipeKnight's agreement.
 The aim since 2026-12-27 is the playthrough in January 2027 (design document, M8). Steps 2 to 5 below are for later, unless the playthrough needs them.
 
 1. **Start here: make the version for the playthrough, and play it.**
-   - The version is 0.6.6. If a session with it is not clean, go back to 0.6.5 (`build/release-0.6.5/`).
+   - The version is 0.6.6. Its first session, about 35 minutes on 2026-12-27, was clean. If a later one is not, go back to 0.6.5 (`build/release-0.6.5/`).
    - Play at least one session of an hour or more, with saves, loads and a change of area, with it before the playthrough starts. 0.6.5 has had only a short one.
    - Copy the saves. Then keep that version for the whole playthrough, and correct only faults that stop play, lose progress, or spoil the picture or sound.
    - If a slow frame can be felt in play, note the place and the time: that is worth work. Candidates: the frame of about 150 ms near 117.6 s, and stops when entering an area.
