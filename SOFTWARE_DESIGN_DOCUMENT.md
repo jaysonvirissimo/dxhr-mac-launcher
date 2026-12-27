@@ -4,7 +4,7 @@
 |---|---|
 | Document status | Draft |
 | Document owner | Jayson Virissimo |
-| Target release | Launcher v0.6.5 |
+| Target release | Launcher v0.6.6 |
 | Target machine | Mac Mini M1, macOS 26.7.3 (25G342), Rosetta 2 installed |
 | Target game | Deus Ex: Human Revolution – Director's Cut, Steam app 238010, build 235963 |
 | Repositories | Refer to section 6.1 |
@@ -76,8 +76,8 @@ Total: 2 to 4 weeks of work up to M6, and about one more week for M7. M3 and M4 
 What is known: the first mission is complete, and the sessions after it were in Detroit, the Sarif building and the FEMA camp. Later areas have not been played here. So
 faults in later areas are a larger risk than the frame rate, which is about 66 fps in a busy street.
 
-1. **One last engine change before the playthrough.** Candidate: mac32 `b48781b` (faster comparison) and `a7992e0` (errno first used in a callback). Merge them, pass
-   all tests, build a launcher, and play a normal session with it. If anything looks wrong, stay on 0.6.5.
+1. **One last engine change before the playthrough.** Launcher 0.6.6 with mac32 `ddc8582`: `b48781b` (faster comparison) and `a7992e0` (errno first used in a callback).
+   Play a normal session with it. If anything looks wrong, stay on 0.6.5.
 2. **Longer sessions before the start.** 0.6.5 changed nearly all drawing and was played for only about 5 minutes. Play at least one session of an hour or more, with
    saves, loads and a change of area. Look for the faults listed in `findings.md`, "What to do next".
 3. **Slow frames.** Only what a player feels: stops while an area loads or while walking. The mean frame rate in one street is no longer a target.

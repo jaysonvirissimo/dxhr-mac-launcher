@@ -978,6 +978,13 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - The zip, built from `983be93`: all 106 test results pass with the engine unpacked from it. Published as the pre-release
   `v0.6.5` on 2026-12-26. Still not tested on another Mac.
 
+**Version 0.6.6 (2026-12-27, not published).**
+
+- It pins mac32 `ddc8582`: the comparison of four vectors without a loop, and errno first used in a callback (sections of those names). Meant as the version for the
+  playthrough in January 2027.
+- Run before it: two timed runs in slot 03 with the first change, standing still, driven by screen control. The errno change has not run in the game.
+- All 107 test results pass on `ddc8582`. **Not played yet.**
+
 ## Checkpoints
 
 Record one row for each fork commit that changes behavior.
@@ -2024,7 +2031,7 @@ results into this repository or the fork without PipeKnight's agreement.
 - **The fault, found by PipeKnight:** a thread has no errno of the program until it calls `__error()`. If it does that for the first time inside a callback, the host function
   does not get what the callback wrote, so its next callback sees an old value, and the program does not see an error that the host function has after the callback.
   No symptom in this game is known.
-- **mac32 `a7992e0`** (branch `fix/errno-first-use`, local, not merged): `gcallv` and `dispatch` look again when the callback or the call returns. Calls that waited in the
+- **mac32 `a7992e0`** (merged into `master` as `ddc8582`): `gcallv` and `dispatch` look again when the callback or the call returns. Calls that waited in the
   queue still leave errno alone. `tests/callback_errno_first.c` uses `scandir`; it fails on `3b0d84a` in both ways. All 107 test results pass.
 - **Cost** (`tools/errnocost.c`, M1, no game, 20 rounds with the order changed, median of the differences in the same round). "Noise" is a second copy of the old engine:
 
@@ -2039,7 +2046,7 @@ results into this repository or the fork without PipeKnight's agreement.
 
   So 0.5 to 2.3 ns more for a host call, at most about 2%. That is small but real: 16 to 19 of the 20 rounds were slower. The callback that got faster does less new work than
   the others, but why it is faster is not known; the place of the code in memory can do that. Its effect on the frame rate was not measured.
-- **Decision:** worth having, because a wrong errno is hard to find later and the cost is small. Merge it with `b48781b` for the last version before the playthrough.
+- **Decision:** worth having, because a wrong errno is hard to find later and the cost is small. It is in 0.6.6 with `b48781b`, meant as the last version before the playthrough.
 - Data: `baseline/hostcalls-errno-first-use-2026-12-27.csv`.
 
 ### The slowdown bursts: work of the main game thread (2026-12-20)
@@ -2133,8 +2140,8 @@ results into this repository or the fork without PipeKnight's agreement.
 The aim since 2026-12-27 is the playthrough in January 2027 (design document, M8). Steps 2 to 5 below are for later, unless the playthrough needs them.
 
 1. **Start here: make the version for the playthrough, and play it.**
-   - Merge mac32 `a7992e0` into `master` (`b48781b`), pass all tests on the result, and build the launcher with it. If a session with it is not clean, stay on 0.6.5.
-   - Play at least one session of an hour or more, with saves, loads and a change of area, before the playthrough starts. 0.6.5 has had only a short one.
+   - The version is 0.6.6. If a session with it is not clean, go back to 0.6.5 (`build/release-0.6.5/`).
+   - Play at least one session of an hour or more, with saves, loads and a change of area, with it before the playthrough starts. 0.6.5 has had only a short one.
    - Copy the saves. Then keep that version for the whole playthrough, and correct only faults that stop play, lose progress, or spoil the picture or sound.
    - If a slow frame can be felt in play, note the place and the time: that is worth work. Candidates: the frame of about 150 ms near 117.6 s, and stops when entering an area.
 
