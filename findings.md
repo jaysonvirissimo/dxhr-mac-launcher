@@ -963,6 +963,8 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - It pins mac32 `4973fc4`: upstream's `master` (`af4ba86`) merged in, and the errno of a callback kept (section "Upstream merged into the fork").
   No change that a player can see is known.
 - Run before it: two timed runs in slot 03 with this engine, standing still, driven by screen control. Not played yet.
+- The zip, built from `8d587d6`: all 99 test results pass with the engine unpacked from it. The app itself was started once with **Play**, loaded slot 03 and
+  quit cleanly.
 
 ## Checkpoints
 
