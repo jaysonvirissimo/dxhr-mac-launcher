@@ -8,7 +8,7 @@
 | Target machine | Mac Mini M1, macOS 26.7.3 (25G342), Rosetta 2 installed |
 | Target game | Deus Ex: Human Revolution – Director's Cut, Steam app 238010, build 235963 |
 | Repositories | Refer to section 6.1 |
-| Last updated | 2026-12-22 |
+| Last updated | 2026-12-27 |
 
 ## 1. Overview
 
@@ -23,6 +23,10 @@ This project does two things:
 
 This document is in the launcher repository. It is the design for the two repositories.
 
+**Priority, decided 2026-12-27:** the launcher works as well as possible on the target machine for the owner's playthrough of the
+game in January 2027 (milestone M8). Work that does not help the playthrough waits until after it. The move of all the
+corrections for this game into PipeKnight's general launcher is a long-term stretch goal (section 14).
+
 ## 2. Context
 
 - The game is a Feral Interactive port. The main program is `i386` only.
@@ -36,6 +40,7 @@ This document is in the launcher repository. It is the design for the two reposi
 
 ### Goals
 
+- **First:** the owner can play the full game on the target machine in January 2027, without faults that stop play or lose progress, and with as few slow frames as possible (M8).
 - The game starts from the launcher on the target machine.
 - v0.1.0 gameplay acceptance requires completing the first mission, saving, quitting, and loading that save after relaunch.
 - Steam continues to do the ownership check. The game files on disk do not change.
@@ -44,6 +49,7 @@ This document is in the launcher repository. It is the design for the two reposi
 
 ### Non-goals
 
+- Before the playthrough: work for other Macs, upstream or the general launcher, and measurements that do not lead to a change in play here.
 - Support for other Macs, other macOS versions, or other game builds before M7.
 - Game controllers, Game Center, in-app purchases, and force feedback.
 - A notarized release with a Developer ID. M7 decides whether it is worth the cost.
@@ -59,10 +65,29 @@ This document is in the launcher repository. It is the design for the two reposi
 | M3. Main menu | The game shows its main menu. | 3 to 7 days | Done |
 | M4. Gameplay | The first mission is complete. A save loads after a restart. | 3 to 10 days | Done (2026-12-13): the first mission is complete, and its save loads after a relaunch on mac32 `8d8f136` |
 | M5. Launcher | The launcher application starts the game. | 1 to 2 days | Done (2026-12-13): the launcher starts the game and reports a clean exit (in-game Quit and Command-Q; Command-Q then cancel goes on); a start without Steam opens Steam and stops; a first run without preferences starts in fullscreen at the display's mode |
-| M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days | In progress. Pull request 2, the test harness, was merged on 2026-12-26. Pull request 22, float-to-text in libc++, is open. Ask the maintainer how the other groups are wanted before they are prepared |
-| M7. Release for other users | A non-technical user downloads the launcher, opens it, and plays, with the README as the only help. | 3 to 5 days | In progress (started 2026-12-15) |
+| M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days | In progress. Pull request 2, the test harness, was merged on 2026-12-26. Pull request 22, float-to-text in libc++, is open. Ask the maintainer how the other groups are wanted before they are prepared. No new groups before M8 is done |
+| M7. Release for other users | A non-technical user downloads the launcher, opens it, and plays, with the README as the only help. | 3 to 5 days | In progress (started 2026-12-15). Waits for M8, except for reports from users |
+| **M8. The playthrough (first priority)** | The owner plays the full game on the target machine. | January 2027 | Preparation started 2026-12-27 |
 
 Total: 2 to 4 weeks of work up to M6, and about one more week for M7. M3 and M4 have the largest risk. The results of each step are in `findings.md`.
+
+### M8. The playthrough
+
+What is known: the first mission is complete, and the sessions after it were in Detroit, the Sarif building and the FEMA camp. Later areas have not been played here. So
+faults in later areas are a larger risk than the frame rate, which is about 66 fps in a busy street.
+
+1. **One last engine change before the playthrough.** Candidate: mac32 `b48781b` (faster comparison) and `a7992e0` (errno first used in a callback). Merge them, pass
+   all tests, build a launcher, and play a normal session with it. If anything looks wrong, stay on 0.6.5.
+2. **Longer sessions before the start.** 0.6.5 changed nearly all drawing and was played for only about 5 minutes. Play at least one session of an hour or more, with
+   saves, loads and a change of area. Look for the faults listed in `findings.md`, "What to do next".
+3. **Slow frames.** Only what a player feels: stops while an area loads or while walking. The mean frame rate in one street is no longer a target.
+4. **Freeze.** When the playthrough starts, keep one version of the launcher. Keep the version before it as the way back. Do not update macOS during the playthrough
+   without a copy of the saves and a test of the start.
+5. **Copies of the saves** before the start and after each session, outside the folder that Steam synchronizes.
+6. **During the playthrough:** correct only faults that stop play, lose progress or spoil the picture or sound. After each session, look at the log for new kinds of
+   messages and crash reports. Each correction passes the tests before it goes into the version in use. Other findings go on a list for later.
+
+Done when the ending is reached. The areas played and the faults found are then recorded in `findings.md`.
 
 ### M7. Release for other users
 
@@ -222,7 +247,7 @@ No monitoring or alerting is necessary. The software runs on one machine.
 
 ## 13. Optional work: performance
 
-Started 2026-12-17. Players get the results with each launcher release. All frame rates here are from Detroit, standing still, at 1920x1080, with shadows, SSAO and anti-aliasing off. 0.2.0 went from about 33 to 45 fps. A busier street, with **Faster drawing** on and the frame rate display off, went from 56.4 (before the buffer sizes) to about 61 fps in 0.5.0. Item 2.8 is in 0.6.0 (2026-12-22). The correction for problem 10 (a notification stopped mouse movement) is in 0.6.1. **The next step is fewer mode switches on the job threads.** The steps and how to measure are in `findings.md`, "How to pick this up": start there.
+Started 2026-12-17. Players get the results with each launcher release. All frame rates here are from Detroit, standing still, at 1920x1080, with shadows, SSAO and anti-aliasing off. 0.2.0 went from about 33 to 45 fps. A busier street, with **Faster drawing** on and the frame rate display off, went from 56.4 (before the buffer sizes) to about 61 fps in 0.5.0. Item 2.8 is in 0.6.0 (2026-12-22). The correction for problem 10 (a notification stopped mouse movement) is in 0.6.1. 0.6.5 has the call queue and the changed parameters (66 fps in the busy street). **Since 2026-12-27 performance work continues only where it helps the playthrough (M8): slow frames that a player feels, not the mean frame rate in one street.** How to measure is in `findings.md`, "How to pick this up".
 
 Avoiding Rosetta or drawing with Metal directly is not in this list: refer to section 12 for the reasons.
 
@@ -246,9 +271,11 @@ State at the start, on 2026-12-17 ("Shader cache, stutter and CPU profile" in `f
 
 Done when a measurement shows the gain at the place of the report, and `make test` passes.
 
-## 14. Later work: the general launcher
+## 14. Stretch goal: the general launcher
 
-Decided 2026-12-15: after M6 and M7, we try to move our work into `PipeKnight/mac32-game-launcher`, a general launcher in the pattern of the DiRT 3 launcher and this one.
+Long-term stretch goal (changed 2026-12-27): all the corrections for this game are in PipeKnight's general launcher, so that it plays there as well as here. It has no date, and starts after the playthrough (M8) at the earliest. Until then, we answer PipeKnight's questions when that costs little, and faults that PipeKnight finds in our code still count.
+
+Decided 2026-12-15: we try to move our work into `PipeKnight/mac32-game-launcher`, a general launcher in the pattern of the DiRT 3 launcher and this one.
 
 State on 2026-12-15, from its README and source:
 
