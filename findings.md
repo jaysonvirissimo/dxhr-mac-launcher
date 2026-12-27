@@ -1911,6 +1911,31 @@ results into this repository or the fork without PipeKnight's agreement.
 - Data: `baseline/frameintervals-upload-checks-2026-12-23.csv`, `baseline/gl-counts-street-2026-12-23.csv`,
   `baseline/frameintervals-local-params-2026-12-23.csv` (`changed_only`: the value of `MAC32_GL_PARAMS`).
 
+### The call queue and the changed parameters together: 6% more in the street (2026-12-26)
+
+- **Each alone gave no gain** (sections above): the queue frees the job threads while OpenGL's worker is full, and the parameter change frees the worker
+  but loads the job threads. Together both sides have less to do.
+- **mac32 branch `perf/queue-and-params`** (local, `3b0d84a`, on `4973fc4`): the two changes, with
+  - **the comparison four vectors at a time.** One at a time took 0.64 ms a street frame in a test program, four at a time 0.24 ms. The difference is about the
+    0.35 ms that the parameter change lost in the game on 2026-12-23;
+  - **errno left alone by calls that waited**, since the program may have written it after it made them.
+- **Tests:** all 106 results pass. `call_queue` also checks errno, `gl_program_params` one changed number at each of the 256 places. Four faults put in on purpose are
+  found (two in the comparison, two in errno).
+- **Slot 03, standing still, frame rate display off**, 60 s each, one engine, in this order:
+
+  | Run | `MAC32_GL_QUEUE`, `MAC32_GL_PARAMS` | Mean fps | 1% low | Median frame | Worker active | Local parameters, share of the worker | GPU |
+  |---|---|---|---|---|---|---|---|
+  | 1 | 0, 0 | 62.2 | 54.9 | 16.05 ms | 97.7% | 5.8% | 58% |
+  | 2 | 2, 1 | 66.2 | 59.5 | 15.09 ms | 98.1% | 1.7% | 63% |
+  | 3 | 2, 1 | 66.0 | 59.2 | 15.13 ms | 97.9% | 1.7% | 62% |
+  | 4 | 0, 0 | 62.2 | 55.1 | 16.03 ms | 97.2% | 5.7% | 58% |
+
+  3.9 fps more (6.3%), and 0.9 ms less a frame. Same picture and sound level, no crash report, no new kinds of log message except the changes' own.
+- **A fifth run with `MAC32_GL_PARAMS=check`** in the same street: no difference from OpenGL's values, in all of the first 5,000 calls and one in 101 after that.
+- **The worker is still the limit**, at 98%: draw calls are now 73% of its samples, `glBlitFramebuffer` 10%, local parameters 2%.
+- **Not tested:** normal play, other places, and which of the two parts does how much now.
+- Data: `baseline/frameintervals-queue-and-params-2026-12-26.csv`.
+
 ### Each thread has its own errno (2026-12-26)
 
 - **The fault, found by PipeKnight** (DiRT 3 launcher 0.8.1, `c6f10c78`): `__error()` gave all threads one word, and copied the host's errno over it at each call.
@@ -2063,7 +2088,7 @@ results into this repository or the fork without PipeKnight's agreement.
      Leads:
      - Sending only the changed part of `glProgramLocalParameters4fvEXT`: done, 1.2 fps slower in the street, not merged (`4ecc0ec`, branch
        `perf/local-params`; section "Safer texture uploads"). It frees the worker but loads the calling threads.
-     - That change together with the queue (`perf/call-queue`), which takes work off the calling threads: each alone gave no gain, the pair was not tried.
+     - That change together with the queue: **6% more in the street**, branch `perf/queue-and-params`. Next: a play session with it.
      - `glBlitFramebuffer` (10%): 7 copies a frame, none of them a plain repeat. Whether a graphics setting removes some was not tried.
      - The queue (`perf/call-queue`) again, if the worker gets faster or in a scene where the job threads are the limit. It saves about 1.7 ms of
        their work a frame. The context lock and unlock (about 5,000 calls a frame) still go to the host; moving them is riskier, since AppKit takes the same lock.
