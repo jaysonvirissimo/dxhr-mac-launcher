@@ -968,12 +968,15 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - The zip, built from `8d587d6`: all 99 test results pass with the engine unpacked from it. The app itself was started once with **Play**, loaded slot 03 and
   quit cleanly. Published as the pre-release `v0.6.4` on 2026-12-26. Still not tested on another Mac.
 
-**Version 0.6.5 (prepared 2026-12-26, not published).**
+**Version 0.6.5 (2026-12-26).**
 
 - It pins mac32 `3b0d84a`: small OpenGL calls wait for the next host call, and only the changed local parameters go to OpenGL (section "The call queue and the
   changed parameters together"). About 6% more frames per second in the street.
-- Run before it: two timed runs in slot 03 with both on, and one that compared the values with OpenGL's, standing still, driven by screen control. Not played yet.
-- The zip, built from `983be93`: all 106 test results pass with the engine unpacked from it.
+- Run before it: two timed runs in slot 03 with both on, and one that compared the values with OpenGL's, standing still, driven by screen control.
+- Played with the 0.6.5 app itself: about 5 minutes with menus on 2026-12-26 (session 234201), with a save. The player reports that everything looked good. No crash
+  report, and no new kind of log message except the two of the change itself. This is a short session for a change to nearly all drawing: keep looking for faults.
+- The zip, built from `983be93`: all 106 test results pass with the engine unpacked from it. Published as the pre-release
+  `v0.6.5` on 2026-12-26. Still not tested on another Mac.
 
 ## Checkpoints
 
@@ -1664,9 +1667,9 @@ results into this repository or the fork without PipeKnight's agreement.
   clean exits for in-game Quit and Command-Q; Command-Q then cancel goes on. M6
   goes on: group 1, the test harness, was merged upstream on 2026-12-26 (pull request 2), and
   pull request 22 has the first part of group 3 (see `upstream-plan.md`).
-  M7, a release for other users: 0.1.0 to 0.6.4 are published as pre-releases (section M7
+  M7, a release for other users: 0.1.0 to 0.6.5 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `3b0d84a` (2026-12-26), for 0.6.5, which is not published. The app in
+- `launcher/runtime.conf` pins mac32 `3b0d84a` (2026-12-26), released in 0.6.5. The app in
   `build/` has it and calls itself 0.6.5. Release 0.6.4 has `4973fc4`; 0.6.3 has `67a77b9`; 0.6.2 has `dc952d3`; 0.6.1 has `399359c`; 0.6.0 has `79bb82b`; 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
   0.3.0 has `1e67a89`; 0.2.0 has `391c703` and 0.1.0 has `eb66515`. The earlier
   corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
@@ -1922,7 +1925,7 @@ results into this repository or the fork without PipeKnight's agreement.
 
 - **Each alone gave no gain** (sections above): the queue frees the job threads while OpenGL's worker is full, and the parameter change frees the worker
   but loads the job threads. Together both sides have less to do.
-- **mac32 branch `perf/queue-and-params`** (local, `3b0d84a`, on `4973fc4`): the two changes, with
+- **mac32 branch `perf/queue-and-params`** (`3b0d84a`, now in `master`, on `4973fc4`): the two changes, with
   - **the comparison four vectors at a time.** One at a time took 0.64 ms a street frame in a test program, four at a time 0.24 ms. The difference is about the
     0.35 ms that the parameter change lost in the game on 2026-12-23;
   - **errno left alone by calls that waited**, since the program may have written it after it made them.
@@ -1940,7 +1943,7 @@ results into this repository or the fork without PipeKnight's agreement.
   3.9 fps more (6.3%), and 0.9 ms less a frame. Same picture and sound level, no crash report, no new kinds of log message except the changes' own.
 - **A fifth run with `MAC32_GL_PARAMS=check`** in the same street: no difference from OpenGL's values, in all of the first 5,000 calls and one in 101 after that.
 - **The worker is still the limit**, at 98%: draw calls are now 73% of its samples, `glBlitFramebuffer` 10%, local parameters 2%.
-- **Not tested:** normal play, other places, and which of the two parts does how much now.
+- **Not tested:** long play, the speed in other places, and which of the two parts does how much now.
 - Data: `baseline/frameintervals-queue-and-params-2026-12-26.csv`.
 
 ### Each thread has its own errno (2026-12-26)
@@ -2082,7 +2085,7 @@ results into this repository or the fork without PipeKnight's agreement.
 
 ### What to do next, in order
 
-1. **Start here: less work for OpenGL's worker thread**, which sets the frame rate in the street; 0.6.5 is prepared, and needs a play session before it is published. In each play session, look for:
+1. **Start here: less work for OpenGL's worker thread**, which sets the frame rate in the street; 0.6.5 is published. In each play session, look for:
    - wrong colours or light, flicker, objects in the wrong place or shape: signs of a fault in the queue or the parameters (0.6.5). `MAC32_GL_QUEUE=0` and
      `MAC32_GL_PARAMS=0` turn them off, to find which one;
    - missing voices or sounds, or files that do not load: signs of a fault in the new `errno` (0.6.3);
@@ -2097,7 +2100,7 @@ results into this repository or the fork without PipeKnight's agreement.
      Leads:
      - Sending only the changed part of `glProgramLocalParameters4fvEXT`: done, 1.2 fps slower in the street, not merged (`4ecc0ec`, branch
        `perf/local-params`; section "Safer texture uploads"). It frees the worker but loads the calling threads.
-     - That change together with the queue: **6% more in the street**, branch `perf/queue-and-params`. Next: a play session with it.
+     - That change together with the queue: **6% more in the street**, in 0.6.5.
      - `glBlitFramebuffer` (10%): 7 copies a frame, none of them a plain repeat. Whether a graphics setting removes some was not tried.
      - The queue (`perf/call-queue`) again, if the worker gets faster or in a scene where the job threads are the limit. It saves about 1.7 ms of
        their work a frame. The context lock and unlock (about 5,000 calls a frame) still go to the host; moving them is riskier, since AppKit takes the same lock.
