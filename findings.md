@@ -1908,7 +1908,8 @@ results into this repository or the fork without PipeKnight's agreement.
   the calls (2 to 3% of the samples of several of them), and these now set the frame rate. The 1% low differs as much between the two runs without
   it, so it says nothing. The pictures looked the same. The planned run with `check` was left out, since the change is dropped: its values were
   compared with OpenGL only in the test, not in the game.
-- Data: `baseline/frameintervals-upload-checks-2026-12-23.csv`, `baseline/gl-counts-street-2026-12-23.csv`.
+- Data: `baseline/frameintervals-upload-checks-2026-12-23.csv`, `baseline/gl-counts-street-2026-12-23.csv`,
+  `baseline/frameintervals-local-params-2026-12-23.csv` (`changed_only`: the value of `MAC32_GL_PARAMS`).
 
 ### Each thread has its own errno (2026-12-26)
 
