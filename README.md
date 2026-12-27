@@ -13,7 +13,7 @@ which runs 32-bit Mac programs in a 64-bit process under Rosetta 2.
   runtime of 0.5.0 for about half an hour, and that of 0.6.0 for about 20 minutes.
   0.6.1 changes only how mouse movement is handled, and was played for a few minutes.
   0.6.2 makes texture uploads safer, and was played for about 20 minutes.
-  0.6.3 corrects how errors are reported to the game, and has only been run in short tests, standing still in Detroit. Later parts of the game have not been tested.
+  0.6.3 corrects how errors are reported to the game, and was played for about 10 minutes; the voices sound fine. Later parts of the game have not been tested.
 
 ## What you need
 
