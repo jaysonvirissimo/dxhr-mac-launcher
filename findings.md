@@ -973,6 +973,7 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - It pins mac32 `3b0d84a`: small OpenGL calls wait for the next host call, and only the changed local parameters go to OpenGL (section "The call queue and the
   changed parameters together"). About 6% more frames per second in the street.
 - Run before it: two timed runs in slot 03 with both on, and one that compared the values with OpenGL's, standing still, driven by screen control. Not played yet.
+- The zip, built from `983be93`: all 106 test results pass with the engine unpacked from it.
 
 ## Checkpoints
 
