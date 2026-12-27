@@ -1,0 +1,361 @@
+round,engine,call,errno_used,ns
+1,3b0d84a,getpid,no,100.28
+1,3b0d84a,CGLGetCurrentContext,no,110.13
+1,3b0d84a,pthread_once+callback,no,261.80
+1,3b0d84a,getpid,yes,112.68
+1,3b0d84a,CGLGetCurrentContext,yes,121.88
+1,3b0d84a,pthread_once+callback,yes,283.85
+1,a7992e0,getpid,no,100.88
+1,a7992e0,CGLGetCurrentContext,no,112.67
+1,a7992e0,pthread_once+callback,no,262.70
+1,a7992e0,getpid,yes,112.97
+1,a7992e0,CGLGetCurrentContext,yes,123.28
+1,a7992e0,pthread_once+callback,yes,283.35
+1,3b0d84a (second copy),getpid,no,100.23
+1,3b0d84a (second copy),CGLGetCurrentContext,no,109.93
+1,3b0d84a (second copy),pthread_once+callback,no,276.95
+1,3b0d84a (second copy),getpid,yes,111.92
+1,3b0d84a (second copy),CGLGetCurrentContext,yes,121.48
+1,3b0d84a (second copy),pthread_once+callback,yes,290.30
+2,3b0d84a,getpid,no,101.07
+2,3b0d84a,CGLGetCurrentContext,no,110.65
+2,3b0d84a,pthread_once+callback,no,262.05
+2,3b0d84a,getpid,yes,113.65
+2,3b0d84a,CGLGetCurrentContext,yes,122.78
+2,3b0d84a,pthread_once+callback,yes,284.15
+2,3b0d84a (second copy),getpid,no,99.23
+2,3b0d84a (second copy),CGLGetCurrentContext,no,110.00
+2,3b0d84a (second copy),pthread_once+callback,no,259.90
+2,3b0d84a (second copy),getpid,yes,112.27
+2,3b0d84a (second copy),CGLGetCurrentContext,yes,121.42
+2,3b0d84a (second copy),pthread_once+callback,yes,282.55
+2,a7992e0,getpid,no,101.03
+2,a7992e0,CGLGetCurrentContext,no,112.48
+2,a7992e0,pthread_once+callback,no,262.25
+2,a7992e0,getpid,yes,112.82
+2,a7992e0,CGLGetCurrentContext,yes,122.95
+2,a7992e0,pthread_once+callback,yes,280.35
+3,3b0d84a (second copy),getpid,no,99.52
+3,3b0d84a (second copy),CGLGetCurrentContext,no,109.78
+3,3b0d84a (second copy),pthread_once+callback,no,262.85
+3,3b0d84a (second copy),getpid,yes,111.82
+3,3b0d84a (second copy),CGLGetCurrentContext,yes,121.52
+3,3b0d84a (second copy),pthread_once+callback,yes,283.40
+3,3b0d84a,getpid,no,99.18
+3,3b0d84a,CGLGetCurrentContext,no,109.82
+3,3b0d84a,pthread_once+callback,no,260.10
+3,3b0d84a,getpid,yes,112.35
+3,3b0d84a,CGLGetCurrentContext,yes,121.90
+3,3b0d84a,pthread_once+callback,yes,282.80
+3,a7992e0,getpid,no,100.47
+3,a7992e0,CGLGetCurrentContext,no,111.95
+3,a7992e0,pthread_once+callback,no,262.80
+3,a7992e0,getpid,yes,112.73
+3,a7992e0,CGLGetCurrentContext,yes,122.62
+3,a7992e0,pthread_once+callback,yes,281.55
+4,3b0d84a (second copy),getpid,no,99.98
+4,3b0d84a (second copy),CGLGetCurrentContext,no,109.92
+4,3b0d84a (second copy),pthread_once+callback,no,260.55
+4,3b0d84a (second copy),getpid,yes,112.60
+4,3b0d84a (second copy),CGLGetCurrentContext,yes,121.92
+4,3b0d84a (second copy),pthread_once+callback,yes,283.00
+4,a7992e0,getpid,no,100.05
+4,a7992e0,CGLGetCurrentContext,no,111.98
+4,a7992e0,pthread_once+callback,no,262.30
+4,a7992e0,getpid,yes,112.77
+4,a7992e0,CGLGetCurrentContext,yes,123.42
+4,a7992e0,pthread_once+callback,yes,280.50
+4,3b0d84a,getpid,no,99.52
+4,3b0d84a,CGLGetCurrentContext,no,109.85
+4,3b0d84a,pthread_once+callback,no,261.35
+4,3b0d84a,getpid,yes,112.43
+4,3b0d84a,CGLGetCurrentContext,yes,121.42
+4,3b0d84a,pthread_once+callback,yes,285.20
+5,a7992e0,getpid,no,100.08
+5,a7992e0,CGLGetCurrentContext,no,112.38
+5,a7992e0,pthread_once+callback,no,262.40
+5,a7992e0,getpid,yes,112.18
+5,a7992e0,CGLGetCurrentContext,yes,123.13
+5,a7992e0,pthread_once+callback,yes,280.50
+5,3b0d84a (second copy),getpid,no,99.90
+5,3b0d84a (second copy),CGLGetCurrentContext,no,109.73
+5,3b0d84a (second copy),pthread_once+callback,no,260.05
+5,3b0d84a (second copy),getpid,yes,111.98
+5,3b0d84a (second copy),CGLGetCurrentContext,yes,121.55
+5,3b0d84a (second copy),pthread_once+callback,yes,283.40
+5,3b0d84a,getpid,no,99.83
+5,3b0d84a,CGLGetCurrentContext,no,111.80
+5,3b0d84a,pthread_once+callback,no,259.35
+5,3b0d84a,getpid,yes,112.28
+5,3b0d84a,CGLGetCurrentContext,yes,122.65
+5,3b0d84a,pthread_once+callback,yes,283.55
+6,a7992e0,getpid,no,99.78
+6,a7992e0,CGLGetCurrentContext,no,112.05
+6,a7992e0,pthread_once+callback,no,262.40
+6,a7992e0,getpid,yes,113.28
+6,a7992e0,CGLGetCurrentContext,yes,123.07
+6,a7992e0,pthread_once+callback,yes,280.25
+6,3b0d84a,getpid,no,100.87
+6,3b0d84a,CGLGetCurrentContext,no,111.07
+6,3b0d84a,pthread_once+callback,no,261.35
+6,3b0d84a,getpid,yes,112.88
+6,3b0d84a,CGLGetCurrentContext,yes,122.90
+6,3b0d84a,pthread_once+callback,yes,283.90
+6,3b0d84a (second copy),getpid,no,99.62
+6,3b0d84a (second copy),CGLGetCurrentContext,no,109.90
+6,3b0d84a (second copy),pthread_once+callback,no,261.25
+6,3b0d84a (second copy),getpid,yes,112.60
+6,3b0d84a (second copy),CGLGetCurrentContext,yes,121.33
+6,3b0d84a (second copy),pthread_once+callback,yes,284.80
+7,3b0d84a,getpid,no,99.23
+7,3b0d84a,CGLGetCurrentContext,no,110.10
+7,3b0d84a,pthread_once+callback,no,260.05
+7,3b0d84a,getpid,yes,112.63
+7,3b0d84a,CGLGetCurrentContext,yes,121.70
+7,3b0d84a,pthread_once+callback,yes,282.30
+7,a7992e0,getpid,no,99.92
+7,a7992e0,CGLGetCurrentContext,no,112.43
+7,a7992e0,pthread_once+callback,no,262.90
+7,a7992e0,getpid,yes,112.65
+7,a7992e0,CGLGetCurrentContext,yes,123.05
+7,a7992e0,pthread_once+callback,yes,282.25
+7,3b0d84a (second copy),getpid,no,99.40
+7,3b0d84a (second copy),CGLGetCurrentContext,no,111.52
+7,3b0d84a (second copy),pthread_once+callback,no,259.60
+7,3b0d84a (second copy),getpid,yes,111.67
+7,3b0d84a (second copy),CGLGetCurrentContext,yes,122.37
+7,3b0d84a (second copy),pthread_once+callback,yes,282.75
+8,3b0d84a,getpid,no,99.72
+8,3b0d84a,CGLGetCurrentContext,no,110.23
+8,3b0d84a,pthread_once+callback,no,259.05
+8,3b0d84a,getpid,yes,112.45
+8,3b0d84a,CGLGetCurrentContext,yes,121.50
+8,3b0d84a,pthread_once+callback,yes,282.90
+8,3b0d84a (second copy),getpid,no,100.03
+8,3b0d84a (second copy),CGLGetCurrentContext,no,109.85
+8,3b0d84a (second copy),pthread_once+callback,no,261.30
+8,3b0d84a (second copy),getpid,yes,112.55
+8,3b0d84a (second copy),CGLGetCurrentContext,yes,121.53
+8,3b0d84a (second copy),pthread_once+callback,yes,283.70
+8,a7992e0,getpid,no,100.42
+8,a7992e0,CGLGetCurrentContext,no,112.18
+8,a7992e0,pthread_once+callback,no,262.50
+8,a7992e0,getpid,yes,113.12
+8,a7992e0,CGLGetCurrentContext,yes,123.58
+8,a7992e0,pthread_once+callback,yes,281.40
+9,3b0d84a (second copy),getpid,no,100.07
+9,3b0d84a (second copy),CGLGetCurrentContext,no,111.57
+9,3b0d84a (second copy),pthread_once+callback,no,260.60
+9,3b0d84a (second copy),getpid,yes,112.32
+9,3b0d84a (second copy),CGLGetCurrentContext,yes,122.62
+9,3b0d84a (second copy),pthread_once+callback,yes,284.55
+9,3b0d84a,getpid,no,99.37
+9,3b0d84a,CGLGetCurrentContext,no,110.13
+9,3b0d84a,pthread_once+callback,no,260.25
+9,3b0d84a,getpid,yes,111.70
+9,3b0d84a,CGLGetCurrentContext,yes,121.52
+9,3b0d84a,pthread_once+callback,yes,282.80
+9,a7992e0,getpid,no,100.82
+9,a7992e0,CGLGetCurrentContext,no,112.67
+9,a7992e0,pthread_once+callback,no,262.00
+9,a7992e0,getpid,yes,112.70
+9,a7992e0,CGLGetCurrentContext,yes,123.28
+9,a7992e0,pthread_once+callback,yes,280.70
+10,3b0d84a (second copy),getpid,no,100.70
+10,3b0d84a (second copy),CGLGetCurrentContext,no,109.52
+10,3b0d84a (second copy),pthread_once+callback,no,260.60
+10,3b0d84a (second copy),getpid,yes,113.60
+10,3b0d84a (second copy),CGLGetCurrentContext,yes,121.53
+10,3b0d84a (second copy),pthread_once+callback,yes,282.75
+10,a7992e0,getpid,no,100.78
+10,a7992e0,CGLGetCurrentContext,no,112.32
+10,a7992e0,pthread_once+callback,no,262.40
+10,a7992e0,getpid,yes,112.77
+10,a7992e0,CGLGetCurrentContext,yes,123.48
+10,a7992e0,pthread_once+callback,yes,280.35
+10,3b0d84a,getpid,no,100.15
+10,3b0d84a,CGLGetCurrentContext,no,109.87
+10,3b0d84a,pthread_once+callback,no,259.30
+10,3b0d84a,getpid,yes,111.37
+10,3b0d84a,CGLGetCurrentContext,yes,121.87
+10,3b0d84a,pthread_once+callback,yes,283.35
+11,a7992e0,getpid,no,101.38
+11,a7992e0,CGLGetCurrentContext,no,112.40
+11,a7992e0,pthread_once+callback,no,262.35
+11,a7992e0,getpid,yes,113.37
+11,a7992e0,CGLGetCurrentContext,yes,124.50
+11,a7992e0,pthread_once+callback,yes,284.25
+11,3b0d84a (second copy),getpid,no,99.68
+11,3b0d84a (second copy),CGLGetCurrentContext,no,111.33
+11,3b0d84a (second copy),pthread_once+callback,no,262.00
+11,3b0d84a (second copy),getpid,yes,111.63
+11,3b0d84a (second copy),CGLGetCurrentContext,yes,122.32
+11,3b0d84a (second copy),pthread_once+callback,yes,285.50
+11,3b0d84a,getpid,no,99.72
+11,3b0d84a,CGLGetCurrentContext,no,109.73
+11,3b0d84a,pthread_once+callback,no,260.25
+11,3b0d84a,getpid,yes,112.43
+11,3b0d84a,CGLGetCurrentContext,yes,121.47
+11,3b0d84a,pthread_once+callback,yes,283.10
+12,a7992e0,getpid,no,101.18
+12,a7992e0,CGLGetCurrentContext,no,112.05
+12,a7992e0,pthread_once+callback,no,264.90
+12,a7992e0,getpid,yes,112.85
+12,a7992e0,CGLGetCurrentContext,yes,122.93
+12,a7992e0,pthread_once+callback,yes,284.70
+12,3b0d84a,getpid,no,99.23
+12,3b0d84a,CGLGetCurrentContext,no,109.98
+12,3b0d84a,pthread_once+callback,no,261.70
+12,3b0d84a,getpid,yes,112.22
+12,3b0d84a,CGLGetCurrentContext,yes,121.78
+12,3b0d84a,pthread_once+callback,yes,284.30
+12,3b0d84a (second copy),getpid,no,99.28
+12,3b0d84a (second copy),CGLGetCurrentContext,no,109.90
+12,3b0d84a (second copy),pthread_once+callback,no,260.75
+12,3b0d84a (second copy),getpid,yes,112.23
+12,3b0d84a (second copy),CGLGetCurrentContext,yes,121.73
+12,3b0d84a (second copy),pthread_once+callback,yes,285.05
+13,3b0d84a,getpid,no,100.13
+13,3b0d84a,CGLGetCurrentContext,no,110.23
+13,3b0d84a,pthread_once+callback,no,258.80
+13,3b0d84a,getpid,yes,111.95
+13,3b0d84a,CGLGetCurrentContext,yes,121.42
+13,3b0d84a,pthread_once+callback,yes,282.45
+13,a7992e0,getpid,no,103.27
+13,a7992e0,CGLGetCurrentContext,no,114.15
+13,a7992e0,pthread_once+callback,no,262.40
+13,a7992e0,getpid,yes,112.52
+13,a7992e0,CGLGetCurrentContext,yes,124.33
+13,a7992e0,pthread_once+callback,yes,280.75
+13,3b0d84a (second copy),getpid,no,99.18
+13,3b0d84a (second copy),CGLGetCurrentContext,no,110.13
+13,3b0d84a (second copy),pthread_once+callback,no,259.65
+13,3b0d84a (second copy),getpid,yes,111.47
+13,3b0d84a (second copy),CGLGetCurrentContext,yes,121.55
+13,3b0d84a (second copy),pthread_once+callback,yes,283.60
+14,3b0d84a,getpid,no,100.98
+14,3b0d84a,CGLGetCurrentContext,no,110.07
+14,3b0d84a,pthread_once+callback,no,259.80
+14,3b0d84a,getpid,yes,113.48
+14,3b0d84a,CGLGetCurrentContext,yes,121.65
+14,3b0d84a,pthread_once+callback,yes,284.95
+14,3b0d84a (second copy),getpid,no,100.98
+14,3b0d84a (second copy),CGLGetCurrentContext,no,111.43
+14,3b0d84a (second copy),pthread_once+callback,no,261.50
+14,3b0d84a (second copy),getpid,yes,112.27
+14,3b0d84a (second copy),CGLGetCurrentContext,yes,123.28
+14,3b0d84a (second copy),pthread_once+callback,yes,284.50
+14,a7992e0,getpid,no,101.32
+14,a7992e0,CGLGetCurrentContext,no,113.10
+14,a7992e0,pthread_once+callback,no,263.45
+14,a7992e0,getpid,yes,113.33
+14,a7992e0,CGLGetCurrentContext,yes,123.47
+14,a7992e0,pthread_once+callback,yes,282.20
+15,3b0d84a (second copy),getpid,no,99.38
+15,3b0d84a (second copy),CGLGetCurrentContext,no,110.03
+15,3b0d84a (second copy),pthread_once+callback,no,260.05
+15,3b0d84a (second copy),getpid,yes,111.90
+15,3b0d84a (second copy),CGLGetCurrentContext,yes,121.77
+15,3b0d84a (second copy),pthread_once+callback,yes,283.15
+15,3b0d84a,getpid,no,99.08
+15,3b0d84a,CGLGetCurrentContext,no,109.85
+15,3b0d84a,pthread_once+callback,no,260.10
+15,3b0d84a,getpid,yes,111.73
+15,3b0d84a,CGLGetCurrentContext,yes,121.27
+15,3b0d84a,pthread_once+callback,yes,283.15
+15,a7992e0,getpid,no,100.57
+15,a7992e0,CGLGetCurrentContext,no,111.78
+15,a7992e0,pthread_once+callback,no,263.95
+15,a7992e0,getpid,yes,112.70
+15,a7992e0,CGLGetCurrentContext,yes,122.52
+15,a7992e0,pthread_once+callback,yes,282.85
+16,3b0d84a (second copy),getpid,no,99.62
+16,3b0d84a (second copy),CGLGetCurrentContext,no,113.85
+16,3b0d84a (second copy),pthread_once+callback,no,259.50
+16,3b0d84a (second copy),getpid,yes,112.63
+16,3b0d84a (second copy),CGLGetCurrentContext,yes,125.17
+16,3b0d84a (second copy),pthread_once+callback,yes,283.40
+16,a7992e0,getpid,no,100.38
+16,a7992e0,CGLGetCurrentContext,no,112.83
+16,a7992e0,pthread_once+callback,no,262.30
+16,a7992e0,getpid,yes,112.53
+16,a7992e0,CGLGetCurrentContext,yes,124.27
+16,a7992e0,pthread_once+callback,yes,280.00
+16,3b0d84a,getpid,no,99.98
+16,3b0d84a,CGLGetCurrentContext,no,110.07
+16,3b0d84a,pthread_once+callback,no,260.05
+16,3b0d84a,getpid,yes,112.37
+16,3b0d84a,CGLGetCurrentContext,yes,121.50
+16,3b0d84a,pthread_once+callback,yes,283.70
+17,a7992e0,getpid,no,100.92
+17,a7992e0,CGLGetCurrentContext,no,112.43
+17,a7992e0,pthread_once+callback,no,262.65
+17,a7992e0,getpid,yes,112.60
+17,a7992e0,CGLGetCurrentContext,yes,123.23
+17,a7992e0,pthread_once+callback,yes,280.60
+17,3b0d84a (second copy),getpid,no,99.72
+17,3b0d84a (second copy),CGLGetCurrentContext,no,109.85
+17,3b0d84a (second copy),pthread_once+callback,no,258.65
+17,3b0d84a (second copy),getpid,yes,112.15
+17,3b0d84a (second copy),CGLGetCurrentContext,yes,121.48
+17,3b0d84a (second copy),pthread_once+callback,yes,283.30
+17,3b0d84a,getpid,no,103.72
+17,3b0d84a,CGLGetCurrentContext,no,113.58
+17,3b0d84a,pthread_once+callback,no,264.15
+17,3b0d84a,getpid,yes,115.77
+17,3b0d84a,CGLGetCurrentContext,yes,125.37
+17,3b0d84a,pthread_once+callback,yes,286.05
+18,a7992e0,getpid,no,100.63
+18,a7992e0,CGLGetCurrentContext,no,112.65
+18,a7992e0,pthread_once+callback,no,262.55
+18,a7992e0,getpid,yes,112.55
+18,a7992e0,CGLGetCurrentContext,yes,123.37
+18,a7992e0,pthread_once+callback,yes,282.70
+18,3b0d84a,getpid,no,99.35
+18,3b0d84a,CGLGetCurrentContext,no,109.78
+18,3b0d84a,pthread_once+callback,no,262.60
+18,3b0d84a,getpid,yes,112.03
+18,3b0d84a,CGLGetCurrentContext,yes,121.78
+18,3b0d84a,pthread_once+callback,yes,283.75
+18,3b0d84a (second copy),getpid,no,101.25
+18,3b0d84a (second copy),CGLGetCurrentContext,no,111.55
+18,3b0d84a (second copy),pthread_once+callback,no,261.65
+18,3b0d84a (second copy),getpid,yes,114.10
+18,3b0d84a (second copy),CGLGetCurrentContext,yes,123.07
+18,3b0d84a (second copy),pthread_once+callback,yes,284.45
+19,3b0d84a,getpid,no,99.65
+19,3b0d84a,CGLGetCurrentContext,no,109.82
+19,3b0d84a,pthread_once+callback,no,259.45
+19,3b0d84a,getpid,yes,112.32
+19,3b0d84a,CGLGetCurrentContext,yes,121.63
+19,3b0d84a,pthread_once+callback,yes,283.35
+19,a7992e0,getpid,no,100.57
+19,a7992e0,CGLGetCurrentContext,no,112.15
+19,a7992e0,pthread_once+callback,no,262.50
+19,a7992e0,getpid,yes,113.17
+19,a7992e0,CGLGetCurrentContext,yes,123.42
+19,a7992e0,pthread_once+callback,yes,280.25
+19,3b0d84a (second copy),getpid,no,100.57
+19,3b0d84a (second copy),CGLGetCurrentContext,no,109.98
+19,3b0d84a (second copy),pthread_once+callback,no,260.55
+19,3b0d84a (second copy),getpid,yes,112.05
+19,3b0d84a (second copy),CGLGetCurrentContext,yes,123.07
+19,3b0d84a (second copy),pthread_once+callback,yes,286.70
+20,3b0d84a,getpid,no,99.12
+20,3b0d84a,CGLGetCurrentContext,no,109.50
+20,3b0d84a,pthread_once+callback,no,259.45
+20,3b0d84a,getpid,yes,111.93
+20,3b0d84a,CGLGetCurrentContext,yes,121.82
+20,3b0d84a,pthread_once+callback,yes,282.80
+20,3b0d84a (second copy),getpid,no,99.98
+20,3b0d84a (second copy),CGLGetCurrentContext,no,109.72
+20,3b0d84a (second copy),pthread_once+callback,no,262.60
+20,3b0d84a (second copy),getpid,yes,112.70
+20,3b0d84a (second copy),CGLGetCurrentContext,yes,121.58
+20,3b0d84a (second copy),pthread_once+callback,yes,284.45
+20,a7992e0,getpid,no,99.58
+20,a7992e0,CGLGetCurrentContext,no,112.10
+20,a7992e0,pthread_once+callback,no,262.35
+20,a7992e0,getpid,yes,112.83
+20,a7992e0,CGLGetCurrentContext,yes,123.50
+20,a7992e0,pthread_once+callback,yes,280.70

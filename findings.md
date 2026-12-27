@@ -1647,10 +1647,10 @@ Downtown Apartments: much lighter than the street, so do not compare the two. Av
   one frame of about 155 ms, 26 s after the loading, moved the window into the quit prompt.
 - Decision: not offered in the launcher. `TrackVertexShaderConstState` was not tried.
 
-## How to pick this up (written 2026-12-11, updated 2026-12-22)
+## How to pick this up (written 2026-12-11, updated 2026-12-27)
 
-**Performance work starts at step 1 of "What to do next".** First look for news, because PipeKnight works on the
-same calls and several results a day are normal:
+**The aim is the player's playthrough on this Mac in January 2027** (design document, M8). Start at step 1 of
+"What to do next". For news about faults in our code, look at PipeKnight's work; several results a day are normal:
 
     gh pr list -R PipeKnight/mac-game-compatibility --state all
     gh pr list -R PipeKnight/mac32-game-launcher --state all
@@ -1975,7 +1975,8 @@ results into this repository or the fork without PipeKnight's agreement.
 - **The errno of a callback, mac32 `4f40f38`:** when a host function calls back into the game, `gcallv` hands errno over on the way in and on the way
   back, so that the last write of the callback stays. Thanks to PipeKnight, who reproduced the case. `tests/callback_errno.c` fails on `67a77b9`. A host call costs
   the same; a callback costs 13 ns more, or 31 ns on a thread that has used errno. In the street, old, new, new, old: 61.8, 62.3, 62.3, 62.4 fps.
-  What is left: when a thread calls `__error()` for the first time inside a callback, a later error of the outer host function is not seen.
+  What is left: when a thread calls `__error()` for the first time inside a callback, a later error of the outer host function is not seen. Corrected in
+  `a7992e0`, section "errno first used in a callback".
 - **The merge, mac32 `4973fc4`:** upstream was 33 commits ahead of the common base (`dcfed5b`), now none. 10 files had conflicts. Both sides had some of the same functions: the
   wide number and character functions, `localeconv`, the `_l` variants and `FSGetCatalogInfo` are now upstream's; `FSSetCatalogInfo` is ours, because upstream's
   accepts only the Finder info. FSSpec records are made and read in one place, `src/file_manager.c`.
@@ -1996,6 +1997,50 @@ results into this repository or the fork without PipeKnight's agreement.
   The sound level is the same in all four (RMS 0.025), there is no new kind of log message, and the game quit cleanly each time.
 - Data: `baseline/frameintervals-callback-errno-2026-12-26.csv` (the engine `3dbd52a` there is `4f40f38` with another commit message) and
   `baseline/frameintervals-upstream-merge-2026-12-26.csv`.
+
+### The comparison of four vectors without a loop (2026-12-27)
+
+- **mac32 `b48781b`** (local `master`, not in a release): clang at the Makefile's `-O1` kept the inner loop of `same4`, which compares the local parameters four
+  vectors at a time. One `#pragma clang loop unroll(full)` removes it. Found by PipeKnight. Checked in the compiled code with Xcode 26.2 (the one for releases) and 27.3.
+- **In the street** (slot 03, standing still, frame rate display off, queue and parameters on as in 0.6.5), 60 s each:
+
+  | Run | Pragma | Mean fps | 1% low | Median frame | 99th percentile |
+  |---|---|---|---|---|---|
+  | 1 | off | 65.9 | 50.1 | 15.11 ms | 15.86 ms |
+  | 2 | on | 66.3 | 50.2 | 15.03 ms | 15.62 ms |
+  | 3 | on | 66.3 | 49.8 | 15.03 ms | 15.62 ms |
+  | 4 | off | 65.8 | 51.0 | 15.16 ms | 15.70 ms |
+
+  0.4 fps more (0.6%), about 0.1 ms a frame. Both runs with it are faster than both without, and the difference is larger than between two runs of one engine. Too small
+  to notice in play; kept because it is one line.
+- **One frame of 145 to 153 ms in each run**, 117.5 to 117.7 s after the start of the frame log, with both engines. It decides the 1% low, which is why that is lower than on
+  2026-12-26. The cause was not traced. The runs were too short to show whether it comes again.
+- **Tests:** all 106 results pass. The saves did not change.
+- One more run is not counted: a click was lost and the game stayed in the menu. Hold the button for a moment.
+- Data: `baseline/frameintervals-unroll-2026-12-27.csv` (`b48781b` has the code of the engine that ran).
+
+### errno first used in a callback (2026-12-27)
+
+- **The fault, found by PipeKnight:** a thread has no errno of the program until it calls `__error()`. If it does that for the first time inside a callback, the host function
+  does not get what the callback wrote, so its next callback sees an old value, and the program does not see an error that the host function has after the callback.
+  No symptom in this game is known.
+- **mac32 `a7992e0`** (branch `fix/errno-first-use`, local, not merged): `gcallv` and `dispatch` look again when the callback or the call returns. Calls that waited in the
+  queue still leave errno alone. `tests/callback_errno_first.c` uses `scandir`; it fails on `3b0d84a` in both ways. All 107 test results pass.
+- **Cost** (`tools/errnocost.c`, M1, no game, 20 rounds with the order changed, median of the differences in the same round). "Noise" is a second copy of the old engine:
+
+  | Call | Thread has used errno | Before | Change | Noise |
+  |---|---|---|---|---|
+  | `getpid` | no | 99.7 ns | +0.7 ns | +0.1 ns |
+  | `CGLGetCurrentContext` | no | 110.1 ns | +2.3 ns | 0.0 ns |
+  | `pthread_once` with a callback | no | 260.1 ns | +2.8 ns | +0.5 ns |
+  | `getpid` | yes | 112.4 ns | +0.5 ns | -0.3 ns |
+  | `CGLGetCurrentContext` | yes | 121.7 ns | +1.6 ns | +0.1 ns |
+  | `pthread_once` with a callback | yes | 283.5 ns | -2.1 ns | +0.7 ns |
+
+  So 0.5 to 2.3 ns more for a host call, at most about 2%. That is small but real: 16 to 19 of the 20 rounds were slower. The callback that got faster does less new work than
+  the others, but why it is faster is not known; the place of the code in memory can do that. Its effect on the frame rate was not measured.
+- **Decision:** worth having, because a wrong errno is hard to find later and the cost is small. Merge it with `b48781b` for the last version before the playthrough.
+- Data: `baseline/hostcalls-errno-first-use-2026-12-27.csv`.
 
 ### The slowdown bursts: work of the main game thread (2026-12-20)
 
@@ -2085,7 +2130,15 @@ results into this repository or the fork without PipeKnight's agreement.
 
 ### What to do next, in order
 
-1. **Start here: less work for OpenGL's worker thread**, which sets the frame rate in the street; 0.6.5 is published. In each play session, look for:
+The aim since 2026-12-27 is the playthrough in January 2027 (design document, M8). Steps 2 to 5 below are for later, unless the playthrough needs them.
+
+1. **Start here: make the version for the playthrough, and play it.**
+   - Merge mac32 `a7992e0` into `master` (`b48781b`), pass all tests on the result, and build the launcher with it. If a session with it is not clean, stay on 0.6.5.
+   - Play at least one session of an hour or more, with saves, loads and a change of area, before the playthrough starts. 0.6.5 has had only a short one.
+   - Copy the saves. Then keep that version for the whole playthrough, and correct only faults that stop play, lose progress, or spoil the picture or sound.
+   - If a slow frame can be felt in play, note the place and the time: that is worth work. Candidates: the frame of about 150 ms near 117.6 s, and stops when entering an area.
+
+   In each play session, look for:
    - wrong colours or light, flicker, objects in the wrong place or shape: signs of a fault in the queue or the parameters (0.6.5). `MAC32_GL_QUEUE=0` and
      `MAC32_GL_PARAMS=0` turn them off, to find which one;
    - missing voices or sounds, or files that do not load: signs of a fault in the new `errno` (0.6.3);
@@ -2093,7 +2146,7 @@ results into this repository or the fork without PipeKnight's agreement.
    - bursts of about 11 s: do they still happen, when, and where?
    - new kinds of log messages and crash reports, as after each session.
 
-   The order:
+   Performance work, for later (OpenGL's worker thread sets the frame rate in the street):
    - Problem 10, a notification that takes the mouse: corrected in 0.6.1. Does the highlight in a menu follow the mouse after a notification, without a click?
    - OpenGL's worker, for the steady frame rate: first find out which calls cost it most (draw calls, `glBlitFramebuffer`, program parameters)
      and whether any of them are redundant and can be left out. How much there is to gain is not known.
@@ -2124,7 +2177,7 @@ results into this repository or the fork without PipeKnight's agreement.
 3. M7: wait for a report from another Mac. Problems 4 and 7, only if they come back.
 4. M6, when the maintainer answers pull request 2: the groups of `upstream-plan.md`, in
    order. For the cursor change, see the limits under problem 6 first.
-5. Later: move our work into PipeKnight's general launcher (design document, section 14).
+5. Stretch goal, long term: all corrections for this game in PipeKnight's general launcher (design document, section 14).
 
 ### Build and run
 
