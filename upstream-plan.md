@@ -7,7 +7,7 @@ Written 2026-12-13 from fork `master` at `8d8f136`, 85 commits after
 open as [pull request 22](https://github.com/Shagulka/mac32/pull/22). The maintainer is active again, so the
 hold is over, but ask how the other groups are wanted before preparing them.
 
-The fork has upstream's `af4ba86` merged in (`4973fc4`, not pushed yet). Make topic branches from the present `upstream/master`.
+The fork has upstream's `af4ba86` merged in (`4973fc4`). Make topic branches from the present `upstream/master`.
 Upstream now has its own versions of the wide number and character functions (part of `b63f401`, group 2) and of
 `FSGetCatalogInfo` (part of `1091936`, group 9): leave those parts out, and take the files as they are after the merge.
 

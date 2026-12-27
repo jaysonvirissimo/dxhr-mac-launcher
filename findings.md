@@ -958,13 +958,15 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - The zip, built from `012eadc`: all 97 test results pass with the engine unpacked from it. Published as the pre-release `v0.6.3` on
   2026-12-26, before the play session. Still not tested on another Mac.
 
-**Version 0.6.4 (prepared 2026-12-26, not published).**
+**Version 0.6.4 (2026-12-26).**
 
 - It pins mac32 `4973fc4`: upstream's `master` (`af4ba86`) merged in, and the errno of a callback kept (section "Upstream merged into the fork").
   No change that a player can see is known.
-- Run before it: two timed runs in slot 03 with this engine, standing still, driven by screen control. Not played yet.
+- Run before it: two timed runs in slot 03 with this engine, standing still, driven by screen control.
+- Played with the 0.6.4 app itself: about 14 minutes on 2026-12-26 (session 222024). The player reports that it works fine. No crash report, and no kind of
+  log message that earlier sessions did not have.
 - The zip, built from `8d587d6`: all 99 test results pass with the engine unpacked from it. The app itself was started once with **Play**, loaded slot 03 and
-  quit cleanly.
+  quit cleanly. Published as the pre-release `v0.6.4` on 2026-12-26. Still not tested on another Mac.
 
 ## Checkpoints
 
@@ -1655,9 +1657,9 @@ results into this repository or the fork without PipeKnight's agreement.
   clean exits for in-game Quit and Command-Q; Command-Q then cancel goes on. M6
   goes on: group 1, the test harness, was merged upstream on 2026-12-26 (pull request 2), and
   pull request 22 has the first part of group 3 (see `upstream-plan.md`).
-  M7, a release for other users: 0.1.0 to 0.6.3 are published as pre-releases (section M7
+  M7, a release for other users: 0.1.0 to 0.6.4 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `4973fc4` (2026-12-26), for 0.6.4, which is not published. The app in
+- `launcher/runtime.conf` pins mac32 `4973fc4` (2026-12-26), released in 0.6.4. The app in
   `build/` has it and calls itself 0.6.4. Release 0.6.3 has `67a77b9`; 0.6.2 has `dc952d3`; 0.6.1 has `399359c`; 0.6.0 has `79bb82b`; 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
   0.3.0 has `1e67a89`; 0.2.0 has `391c703` and 0.1.0 has `eb66515`. The earlier
   corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
@@ -2047,7 +2049,7 @@ results into this repository or the fork without PipeKnight's agreement.
 
 ### What to do next, in order
 
-1. **Start here: less work for OpenGL's worker thread**, which sets the frame rate in the street; 0.6.4 is prepared, and needs a play session before it is published. In each play session, look for:
+1. **Start here: less work for OpenGL's worker thread**, which sets the frame rate in the street; 0.6.4 is published. In each play session, look for:
    - missing voices or sounds, or files that do not load: signs of a fault in the new `errno` (0.6.3);
    - missing or cut text, odd names, another order in lists, missing textures or sounds: signs of a fault in the new `qsort`, string lengths or comparisons;
    - bursts of about 11 s: do they still happen, when, and where?
