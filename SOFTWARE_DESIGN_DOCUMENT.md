@@ -4,7 +4,7 @@
 |---|---|
 | Document status | Draft |
 | Document owner | Jayson Virissimo |
-| Target release | Launcher v0.6.3 |
+| Target release | Launcher v0.6.4 |
 | Target machine | Mac Mini M1, macOS 26.7.3 (25G342), Rosetta 2 installed |
 | Target game | Deus Ex: Human Revolution – Director's Cut, Steam app 238010, build 235963 |
 | Repositories | Refer to section 6.1 |
@@ -59,7 +59,7 @@ This document is in the launcher repository. It is the design for the two reposi
 | M3. Main menu | The game shows its main menu. | 3 to 7 days | Done |
 | M4. Gameplay | The first mission is complete. A save loads after a restart. | 3 to 10 days | Done (2026-12-13): the first mission is complete, and its save loads after a relaunch on mac32 `8d8f136` |
 | M5. Launcher | The launcher application starts the game. | 1 to 2 days | Done (2026-12-13): the launcher starts the game and reports a clean exit (in-game Quit and Command-Q; Command-Q then cancel goes on); a start without Steam opens Steam and stops; a first run without preferences starts in fullscreen at the display's mode |
-| M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days | Waiting (pull request 2, the test harness, is open since 2026-12-15; no more until the maintainer answers) |
+| M6. Upstream | Pull requests are open from fork topic branches against `Shagulka/mac32`. | 3 to 5 days | In progress. Pull request 2, the test harness, was merged on 2026-12-26. Pull request 22, float-to-text in libc++, is open. Ask the maintainer how the other groups are wanted before they are prepared |
 | M7. Release for other users | A non-technical user downloads the launcher, opens it, and plays, with the README as the only help. | 3 to 5 days | In progress (started 2026-12-15) |
 
 Total: 2 to 4 weeks of work up to M6, and about one more week for M7. M3 and M4 have the largest risk. The results of each step are in `findings.md`.

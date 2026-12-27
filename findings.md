@@ -958,6 +958,12 @@ Checked on 2026-12-12 with a start of the game (launcher on `f185c83`, fullscree
 - The zip, built from `012eadc`: all 97 test results pass with the engine unpacked from it. Published as the pre-release `v0.6.3` on
   2026-12-26, before the play session. Still not tested on another Mac.
 
+**Version 0.6.4 (prepared 2026-12-26, not published).**
+
+- It pins mac32 `4973fc4`: upstream's `master` (`af4ba86`) merged in, and the errno of a callback kept (section "Upstream merged into the fork").
+  No change that a player can see is known.
+- Run before it: two timed runs in slot 03 with this engine, standing still, driven by screen control. Not played yet.
+
 ## Checkpoints
 
 Record one row for each fork commit that changes behavior.
@@ -1645,12 +1651,12 @@ results into this repository or the fork without PipeKnight's agreement.
   on `8d8f136` its save loads after a relaunch (session 194552). The launcher starts
   the game, also with no preferences file (problem 9, launcher `305c0b0`), and reports
   clean exits for in-game Quit and Command-Q; Command-Q then cancel goes on. M6
-  waits: group 1, the test harness, is open upstream as pull request 2 (2026-12-15), and
-  the other groups are on hold until the maintainer answers (see `upstream-plan.md`).
+  goes on: group 1, the test harness, was merged upstream on 2026-12-26 (pull request 2), and
+  pull request 22 has the first part of group 3 (see `upstream-plan.md`).
   M7, a release for other users: 0.1.0 to 0.6.3 are published as pre-releases (section M7
   above). It stays open until a person with another Mac gets it running.
-- `launcher/runtime.conf` pins mac32 `67a77b9` (2026-12-26), released in 0.6.3. The app in
-  `build/` has it and calls itself 0.6.3. Release 0.6.2 has `dc952d3`; 0.6.1 has `399359c`; 0.6.0 has `79bb82b`; 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
+- `launcher/runtime.conf` pins mac32 `4973fc4` (2026-12-26), for 0.6.4, which is not published. The app in
+  `build/` has it and calls itself 0.6.4. Release 0.6.3 has `67a77b9`; 0.6.2 has `dc952d3`; 0.6.1 has `399359c`; 0.6.0 has `79bb82b`; 0.5.0 has `3cf5fb5`; 0.4.0 has `d6c6470`;
   0.3.0 has `1e67a89`; 0.2.0 has `391c703` and 0.1.0 has `eb66515`. The earlier
   corrections are checked in the game: `453e3f4` (tutorial videos, problem 8),
   `b01b28a` (the cursor survives a mode switch), `0fb530c` (`GetDialogWindow`, first
@@ -1921,8 +1927,35 @@ results into this repository or the fork without PipeKnight's agreement.
 
 - **Sound**, measured in the callback that fills the output: the same level in all four runs (RMS 0.025, 0.025, 0.025, 0.025), no silent second in the street. This shows that
   the sound is there, not that each voice is.
-- Known limit, as before: a value that a callback writes to errno with no host call after it is lost.
+- Known limit: a value that a callback writes to errno with no host call after it is lost. Corrected in mac32 `4f40f38`, next section.
 - Data: `baseline/frameintervals-errno-2026-12-26.csv`.
+
+### Upstream merged into the fork, and the errno of a callback (2026-12-26)
+
+- **The errno of a callback, mac32 `4f40f38`:** when a host function calls back into the game, `gcallv` hands errno over on the way in and on the way
+  back, so that the last write of the callback stays. Thanks to PipeKnight, who reproduced the case. `tests/callback_errno.c` fails on `67a77b9`. A host call costs
+  the same; a callback costs 13 ns more, or 31 ns on a thread that has used errno. In the street, old, new, new, old: 61.8, 62.3, 62.3, 62.4 fps.
+  What is left: when a thread calls `__error()` for the first time inside a callback, a later error of the outer host function is not seen.
+- **The merge, mac32 `4973fc4`:** upstream was 33 commits ahead of the common base (`dcfed5b`), now none. 10 files had conflicts. Both sides had some of the same functions: the
+  wide number and character functions, `localeconv`, the `_l` variants and `FSGetCatalogInfo` are now upstream's; `FSSetCatalogInfo` is ours, because upstream's
+  accepts only the Finder info. FSSpec records are made and read in one place, `src/file_manager.c`.
+- **What it brings:** more than 256 Objective-C classes, no `+initialize` while an image loads, the last OpenGL context stays valid, and a build with
+  Xcode 27 (not tried here). **For this game** no effect is known: its log has 53 classes, and no saved log shows the use of the last context.
+- **Tests:** all 99 results pass. `mac32 check --all` gives the same missing functions for the game as before.
+- **Cost** (`tools/callcost.c`, OpenGL part, 8 alternated runs, M1): 144.3 ns for a single call, against 143.9 and 145.9 ns for the old engine measured twice.
+  `CGLSetCurrentContext` costs about 5 ns more, because the context is now retained.
+- **In the street** (slot 03, standing still, frame rate display off):
+
+  | Run | Engine | fps | 1% low | Median frame |
+  |---|---|---|---|---|
+  | 1 | `67a77b9` | 61.8 | 55.2 | 16.15 ms |
+  | 2 | `4973fc4` | 62.3 | 55.5 | 16.02 ms |
+  | 3 | `4973fc4` | 61.8 | 49.6 | 16.13 ms |
+  | 4 | `67a77b9` | 61.8 | 48.7 | 16.12 ms |
+
+  The sound level is the same in all four (RMS 0.025), there is no new kind of log message, and the game quit cleanly each time.
+- Data: `baseline/frameintervals-callback-errno-2026-12-26.csv` (the engine `3dbd52a` there is `4f40f38` with another commit message) and
+  `baseline/frameintervals-upstream-merge-2026-12-26.csv`.
 
 ### The slowdown bursts: work of the main game thread (2026-12-20)
 
@@ -2012,7 +2045,7 @@ results into this repository or the fork without PipeKnight's agreement.
 
 ### What to do next, in order
 
-1. **Start here: less work for OpenGL's worker thread**, which sets the frame rate in the street; 0.6.3 is published. In each play session, look for:
+1. **Start here: less work for OpenGL's worker thread**, which sets the frame rate in the street; 0.6.4 is prepared, and needs a play session before it is published. In each play session, look for:
    - missing voices or sounds, or files that do not load: signs of a fault in the new `errno` (0.6.3);
    - missing or cut text, odd names, another order in lists, missing textures or sounds: signs of a fault in the new `qsort`, string lengths or comparisons;
    - bursts of about 11 s: do they still happen, when, and where?

@@ -2,9 +2,14 @@
 
 Written 2026-12-13 from fork `master` at `8d8f136`, 85 commits after
 `upstream/master` (`dcfed5b`, tag `v0.1`). M6 started on
-2026-12-15 with group 1 (branch `test-harness`), which is open as
-[pull request 2](https://github.com/Shagulka/mac32/pull/2). **Groups 2 to 14 are on hold**
-until the maintainer answers there: do not prepare them before we know that they are wanted.
+2026-12-15 with group 1 (branch `test-harness`), which went out as
+[pull request 2](https://github.com/Shagulka/mac32/pull/2) and was merged on 2026-12-26. `8255e3c` of group 3 is
+open as [pull request 22](https://github.com/Shagulka/mac32/pull/22). The maintainer is active again, so the
+hold is over, but ask how the other groups are wanted before preparing them.
+
+The fork has upstream's `af4ba86` merged in (`4973fc4`, not pushed yet). Make topic branches from the present `upstream/master`.
+Upstream now has its own versions of the wide number and character functions (part of `b63f401`, group 2) and of
+`FSGetCatalogInfo` (part of `1091936`, group 9): leave those parts out, and take the files as they are after the merge.
 
 ## What the list shows
 
